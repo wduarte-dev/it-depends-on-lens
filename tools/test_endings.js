@@ -26,7 +26,7 @@ const { chromium } = require('playwright');
   await clickRe(/Costelas|Runas/); await clickRe(/Elias/); await pg.waitForTimeout(1500);
   res.nome_sem_paginas = await pg.evaluate(() => document.getElementById('text').innerText + ' | ' + [...document.querySelectorAll('#choices .choice')].map(b => b.textContent).join(','));
   // 3. O Nome completo
-  await pg.evaluate(() => { P.knowsName = true; Memory.data.pages = [0, 1, 2]; P.guardianDown = true; P.hints = 3; Dev.go('throne'); });
+  await pg.evaluate(() => { P.knowsName = true; Memory.data.pages = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]; P.guardianDown = true; P.hints = 3; Dev.go('throne'); });
   await clickRe(/Costelas|Runas/); res.nome_click = await clickRe(/Elias/);
   await clickRe(/\[ \.\.\. \]/, 30000);
   let sawThing = false;
