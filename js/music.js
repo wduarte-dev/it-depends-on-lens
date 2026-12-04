@@ -19,22 +19,43 @@ const Mus = {
     return n + '.mp3'; // do disco (file://): tenta pelo nome
   },
   info(f) { return (this.meta && this.meta[f]) || {}; },
-  cands(ctx) { return [ctx, ...[1, 2, 3, 4, 5, 6].map(i => ctx + '_' + i)].filter(n => !this.dead.has(n) && this.file(n)); },
-  level(ctx) { return (this.LEVEL[ctx] || .42) * this.vol; },
+  one(ctx) { return [ctx, ...[1, 2, 3, 4, 5, 6].map(i => ctx + '_' + i)].filter(n => !this.dead.has(n) && this.file(n)); },
+  // luta da camada / tema do chefe EMPILHAM com as gerais: o específico entra 2x no baralho (aparece mais), as gerais continuam tocando
+  cands(ctx) { const m = /^(luta|chefe)_[a-z]/.test(ctx) && ctx.split('_')[0]; if (!m) return this.one(ctx); const own = this.one(ctx); return own.length ? [...own, ...own.map(n => n + '#2'), ...this.one(m)] : this.one(m); },
+  level(ctx) { return (this.LEVEL[ctx] || this.LEVEL[ctx.split('_')[0]] || .42) * this.vol; },
   want() {
     if (!Audio2.ctx) return null;
     if (!P) return 'titulo';
     if (this.mood) return this.mood;
     if (P.dead) return 'morte';
-    if (C && C.active) return C.boss ? 'chefe' : 'luta';
+    if (C && C.active) { // chefe com trilha própria (mus/chefe_guardiao.mp3...) e luta por camada (mus/luta_fungo_1.mp3...), senão a geral
+      const L = P.depth <= 3 ? 'pedra' : P.depth <= 5 ? 'catacumba' : 'fungo', k = C.boss ? 'chefe_' + C.key : 'luta_' + L;
+      return this.one(k).length ? k : C.boss ? 'chefe' : 'luta';
+    }
     if (!P.depth) return 'titulo';
     if (V.scene === 'campfire') return 'fogueira';
     return P.depth >= CFG.throneDepth ? 'trono' : P.depth <= 3 ? 'pedra' : P.depth <= 5 ? 'catacumba' : 'fungo';
   },
+  // Baralho por contexto: toca TODAS as faixas antes de repetir (luta 1, 3, 2, 4...), e lembra entre sessões. Nunca a mesma duas vezes seguidas.
+  next(ctx, c) {
+    let D = {}; try { D = JSON.parse(localStorage.getItem('idol_musdeck')) || {}; } catch (e) {}
+    let deck = (D[ctx] || []).filter(n => c.includes(n));
+    const base = n => (n || '').replace('#2', '');
+    if (!deck.length) {
+      deck = c.slice().sort(() => Math.random() - .5);
+      for (let i = 0; i < deck.length; i++) { // nunca a mesma faixa duas vezes seguidas (nem na virada do baralho)
+        const prev = i ? deck[i - 1] : D['_' + ctx]; if (base(deck[i]) !== base(prev)) continue;
+        const j = deck.findIndex((x, k) => k > i && base(x) !== base(prev) && base(x) !== base(deck[i + 1])); if (j > 0) [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+    }
+    const n = deck.shift(); D[ctx] = deck; D['_' + ctx] = n;
+    try { localStorage.setItem('idol_musdeck', JSON.stringify(D)); } catch (e) {}
+    return n;
+  },
   // --- uma faixa = <audio> + ganho WebAudio ---
   mk(ctx) {
     const c = this.cands(ctx); if (!c.length) return null;
-    const pool = c.filter(n => n !== this.last[ctx]), n = pick(pool.length ? pool : c), f = this.file(n); this.last[ctx] = n;
+    const n = this.next(ctx, c).replace('#2', ''), f = this.file(n); this.last[ctx] = n;
     const a = new Audio('mus/' + f); a.preload = 'auto';
     const t = { a, f, n, ctx, one: this.ONESHOT.includes(ctx), g: null };
     if (Audio2.ctx && location.protocol.startsWith('http')) {
@@ -62,7 +83,7 @@ const Mus = {
   },
   // --- troca de contexto (luta, loja, camada...) ---
   tick() { const w = this.want(); if (w && w !== this.ctx) { const from = this.ctx; this.ctx = w; this.go(w, this.xfBetween(from, w)); } },
-  xfBetween(a, b) { if (b === 'luta' || b === 'chefe') return 1.2; if (this.ONESHOT.includes(b)) return 1.5; if (a === 'luta' || a === 'chefe') return 3; return 3.5; },
+  xfBetween(a, b) { if (/^(luta|chefe)/.test(b)) return 1.2; if (this.ONESHOT.includes(b)) return 1.5; if (/^(luta|chefe)/.test(a || '')) return 3; return 3.5; },
   go(ctx, xf) {
     const old = this.cur;
     if (old) { this.ramp(old, 0, xf); if (!old.one && this.LAYER.includes(old.ctx) && old.ctx !== ctx) this.parked[old.ctx] = { t: old, at: Date.now() }; }

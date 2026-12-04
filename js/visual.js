@@ -40,6 +40,7 @@ function loop() {
     const dd = Math.hypot(p.x - lx, p.y - ly), al = Math.max(0, 1 - dd / (lr || 1)) * .55;
     if (al > .01) { dctx.fillStyle = `rgba(255,220,170,${al.toFixed(3)})`; dctx.beginPath(); dctx.arc(p.x, p.y, p.r, 0, 6.283); dctx.fill(); }
   });
+  GFX.hand();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
@@ -51,7 +52,7 @@ function setLight(r) { V.lightTarget = r; }
 // GFX: overlays recebidos (gfx_*) e mão do jogador (mao_*). Sem o sprite, não faz nada (o flash continua)
 const GFX = {
   pop(name, blend = 'mul', o = {}) {
-    if (name === 'gfx_sangue_2') name = pick(['gfx_sangue_1', 'gfx_sangue_2', 'gfx_sangue_3'].filter(n => SPR[n])) || name; // varia o respingo se houver mais de um
+    if (name === 'gfx_sangue_2') name = pick(['gfx_sangue_1', 'gfx_sangue_2'].filter(n => SPR[n])) || name; // varia o respingo se houver mais de um
     if (!SPR[name]) return;
     const im = document.createElement('img'), s = o.size || 46, rot = o.rot != null ? o.rot : (Math.random() - .5) * 50;
     im.src = SPR[name]; im.className = blend; im.style.width = s + '%';
@@ -64,8 +65,9 @@ const GFX = {
     setTimeout(() => im.remove(), hold + 700);
   },
   swing() { // mão em primeira pessoa entra pelo canto e golpeia
+    this.swingT = Date.now();
     SFX.play('golpe', .55);
-    let h = 'mao_' + ((WEAPONS[P.weapon] || {}).hand || 'punho'); if (SPR[h + '2'] && chance(.5)) h += '2'; if (!SPR[h]) return;
+    let h = 'mao_' + ((WEAPONS[P.weapon] || {}).hand || 'punho'); if (SPR[h + '2'] && chance(.5)) h += '2'; if (!SPR[h]) h = 'mao_punho'; if (!SPR[h]) return;
     const im = document.createElement('img'); im.src = SPR[h]; im.className = 'mul';
     Object.assign(im.style, { width: '100%', left: '0', top: '0', transform: 'translate(28%,34%) rotate(14deg)', transition: 'transform .16s ease-out, opacity .12s' });
     $('gfx').appendChild(im);
@@ -73,7 +75,15 @@ const GFX = {
     setTimeout(() => { im.style.transition = 'transform .35s ease-in, opacity .35s'; im.style.transform = 'translate(20%,40%) rotate(10deg)'; im.style.opacity = 0; }, 230);
     setTimeout(() => im.remove(), 800);
   },
-  clear() { $('gfx').innerHTML = ''; }
+  clear() { $('gfx').innerHTML = ''; },
+  // Mão parada no canto durante a luta (estilo primeira pessoa): balança com a respiração, some no golpe
+  hand() {
+    let el = $('hand-idle'); if (!el) { el = document.createElement('img'); el.id = 'hand-idle'; $('gfx').parentNode.insertBefore(el, $('gfx')); }
+    let h = P ? 'mao_' + ((WEAPONS[P.weapon] || {}).hand || 'punho') : null; if (h && !SPR[h]) h = 'mao_punho'; const on = !!(h && SPR[h] && C && C.active && Date.now() - (this.swingT || 0) > 650);
+    if (on && el.dataset.h !== h) { el.src = SPR[h]; el.dataset.h = h; }
+    el.classList.toggle('on', on);
+    if (on) { const b = Math.sin(V.t * 1.6) * 6, s = Math.sin(V.t * .8) * 4; el.style.transform = `translate(${24 + s * .25}%, ${30 + b * .35}%) rotate(${-4 + s * .3}deg)`; }
+  }
 };
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 
@@ -109,7 +119,7 @@ document.querySelectorAll('img').forEach(img => img.addEventListener('error', ()
 const SPR = {};
 const SPRITE_LIST = ['caverna_0', 'caverna_1', 'caverna_2', 'caverna_maos', 'caverna_poco', 'caverna_porta', 'caverna_altar', 'caverna_bifurcacao',
   'bau', 'rato', 'rato_ataque', 'rato_desvio', 'rato_provoca', 'fantasma', 'fantasma_ataque', 'fantasma_desvio', 'fantasma_provoca',
-  'npc', 'npc_imitador', 'npc_grato', 'npc_revela', 'mercador', 'trono', 'trono_homem', 'sala_vazia', 'isqueiro', 'lanca', 'morte',
+  'npc', 'npc_imitador', 'npc_grato', 'npc_revela2', 'bau_vazio', 'bau_comum', 'mercador', 'trono', 'trono_homem', 'sala_vazia', 'isqueiro', 'lanca', 'morte',
   'titulo', 'itens', 'final_eco', 'final_silencio', 'final_nome',
   ...['ratazana', 'morcego', 'goblin', 'orc'].flatMap(e => ['idle', 'ataque', 'desvio', 'provoca'].map(p => e + '_' + p))];
 // O resto (inimigos novos, painéis, salas, história, GFX, folhas de ícone futuras, mãos) carrega em segundo plano, sem travar o título
@@ -118,15 +128,17 @@ const SPRITE_EXTRA = [
     'imitador', 'lagarto', 'bispo', 'enxame', 'caranguejo', 'faminto', 'rainha_aranha', 'capataz', 'guardiao', 'eco_faminto'].map(e => e + '_idle'),
   ...['agua', 'boca', 'costelas', 'desabada', 'escada', 'fenda', 'grade', 'maos', 'olhos', 'poco', 'porta', 'raizes', 'rosto', 'runas', 'teias', 'velas'].map(e => 'entrada_' + e),
   'cat_ossario', 'cat_tumba', 'cat_grade', 'cat_sarcofago', 'cat_buraco', 'cat_capela', 'fun_cogumelos', 'fun_casulo', 'fun_lago', 'fun_raiz', 'fun_esporos', 'fun_garganta', 'entrada_trilho', 'entrada_elevador', 'entrada_cordas', 'cat_nicho', 'cat_estatuas', 'cat_velario', 'fun_ninho', 'fun_olhos', 'fun_cachoeira',
-  'gfx_sangue_1', 'gfx_sangue_3', 'gfx_rachadura', 'gfx_tinta', 'gfx_maos', 'gfx_rosto', 'gfx_ossos', 'gfx_fumaca', 'gfx_nevoa', 'gfx_chama', 'gfx_olhos', 'gfx_lente',
+  'gfx_sangue_1', 'gfx_rachadura', 'gfx_tinta', 'gfx_maos', 'gfx_rosto', 'gfx_ossos', 'gfx_fumaca', 'gfx_nevoa', 'gfx_chama', 'gfx_olhos', 'gfx_lente',
   'gfx_impacto', 'gfx_garras', 'gfx_sangue_2', 'gfx_faiscas', 'gfx_poeira', 'bau_mimico', 'bau_mimico_aberto',
   ...['poco_desejos', 'altar', 'espelho', 'diario', 'cela', 'cogumelos', 'estatua', 'rio', 'ninho', 'armadilha', 'jogo', 'cadaver', 'cemiterio', 'forja', 'capela',
     'acampamento', 'saida_falsa', 'porta_selada', 'fonte', 'ponte', 'sino'].map(e => 'sala_' + e),
   'elias_queda', 'elias_idolo', 'elias_trono', 'elias_voz', 'pagina_1', 'pagina_2', 'pagina_3', 'itens_2', 'itens_3', 'itens_4', 'itens_5', 'itens_6',
   ...['punho', 'punho2', 'faca', 'adaga', 'espada', 'lamina', 'porrete', 'porrete2', 'haste', 'picareta', 'marreta', 'femur', 'tocha', 'revolver', 'estilingue', 'lanca', 'machado', 'foice'].map(e => 'mao_' + e),
-  'status_vida', 'status_dano', 'status_olhar', 'status_guarda', ...[4, 5, 6, 7, 8, 9, 10].map(i => 'pagina_' + i)];
+  ...['guardiao', 'capataz', 'rainha_aranha', 'eco_faminto'].flatMap(e => ['ataque', 'desvio', 'provoca'].map(x => e + '_' + x)), 'final_eco_f', 'final_eco_n', 'status_vida', 'status_dano', 'status_olhar', 'status_guarda', ...[4, 5, 6, 7, 8, 9, 10].map(i => 'pagina_' + i)];
 // efeitos (gfx_) e mãos (mao_) vêm em .webp com transparência de verdade (sem fundo branco/preto); o resto é .jpg
-const probe = name => new Promise(res => { const exts = /^(gfx|mao|status)_/.test(name) && name !== 'gfx_rosto' ? ['webp', 'jpg'] : ['jpg'];
+// BAD: arquivos com defeito (mao_lanca tem fundo bege, não transparente). Tirar daqui quando chegar o novo.
+const BAD = new Set([]);
+const probe = name => new Promise(res => { if (BAD.has(name)) return res(); const exts = /^(gfx|mao|status)_/.test(name) ? ['webp', 'jpg'] : ['jpg'];
   const tryExt = i => { if (i >= exts.length) return res(); const im = new Image(); im.onload = () => { SPR[name] = im.src; res(); }; im.onerror = () => tryExt(i + 1); im.src = 'img/' + name + '.' + exts[i]; }; tryExt(0); });
 const spritesReady = Promise.all(SPRITE_LIST.map(probe)).then(() => { if (SPR.titulo) $('title-bg').style.backgroundImage = `url(${SPR.titulo})`; });
 const extrasReady = spritesReady.then(async () => { for (let i = 0; i < SPRITE_EXTRA.length; i += 6) await Promise.all(SPRITE_EXTRA.slice(i, i + 6).map(probe)); });

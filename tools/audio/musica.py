@@ -20,7 +20,7 @@ def env_db(x, win=.1):
     e = np.sqrt((m[:n * w].reshape(n, w) ** 2).mean(1)) + 1e-9
     return 20 * np.log10(e), win
 
-meta = {}
+meta = json.load(open(os.path.join(OUT, "index.json"))) if os.path.exists(os.path.join(OUT, "index.json")) else {}  # soma às faixas que já existem
 for f in sorted(glob.glob(os.path.join(SRC, '*.mp3')) + glob.glob(os.path.join(SRC, '*.wav')) + glob.glob(os.path.join(SRC, '*.ogg'))):
     name = os.path.splitext(os.path.basename(f))[0]
     x = decode(f)

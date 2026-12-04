@@ -58,7 +58,8 @@ const Throne = {
   },
   async take() {
     Mus.mood = 'final_eco';
-    if (!showImg('final_eco')) $('room-fig').innerHTML = Draw.throneFig(true); flash('rgba(170,90,255,.6)', 700, .6); Audio2.tone(440, 2, 'sine', .08, true);
+    const fe = P.g === 'm' ? 'final_eco' : SPR['final_eco_' + P.g] ? 'final_eco_' + P.g : SPR.final_eco_n ? 'final_eco_n' : 'trono'; // a imagem é VOCÊ no trono
+    if (!showImg(fe)) $('room-fig').innerHTML = Draw.throneFig(true); flash('rgba(170,90,255,.6)', 700, .6); Audio2.tone(440, 2, 'sine', .08, true);
     await narr('Seus dedos fecham em volta do objeto. Está quente. Pulsando.');
     await voice('Obrigado.');
     await wait(600); setLight(14);
@@ -72,6 +73,7 @@ const Throne = {
   async breakLens() {
     Mus.mood = 'final_silencio';
     showImg('final_silencio');
+    GFX.pop('gfx_rachadura', 'mul', { size: 100, x: 0, y: -10, rot: 0, hold: 2500, op: .85 });
     await narr('Você arranca a lente do olho e esmaga contra os ossos.');
     shake(34); Audio2.hit(2); Audio2.noise(1.5, .4, 2000, .5);
     await voice('*NÃO NÃO NÃO NÃO*');
@@ -99,6 +101,7 @@ const Throne = {
     return this.end('FINAL: O NOME', `Você lembrou a ele quem ele era.\nA maldição não passou pra ninguém. Pela primeira vez.`, true);
   },
   async end(title, text, post) {
+    Profile.over((Memory.data.endings || []).slice(-1)[0] || 'fim');
     Audio2.heartbeat(0);
     await narr(`${title}\n\n${text}`);
     await narr(`Finais encontrados: ${[...new Set(Memory.data.endings)].length}/4 · Tentativas: ${Memory.data.runs}`);
