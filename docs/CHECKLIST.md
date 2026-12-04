@@ -3,6 +3,8 @@
 > Ler isto no começo de todo chat novo. Atualizar a cada pedido.
 
 ## Regras permanentes
+- Preferir a solução esperta/simples ("gambiarra" bem pensada) a caçar tecnologia nova. Ex.: esquiva que escurece o cenário pra disfarçar o fundo remendado.
+- VISUAL: sempre mostrar (imagem/vídeo de preview) e pedir a opinião do dono antes de integrar ou seguir. Olhar humano é superior.
 - Tudo que ficar ambíguo: PERGUNTAR antes de fazer (AskUserQuestion, recomendado primeiro). Não fazer o que não foi pedido.
 - Sprite específico não se generaliza: antes de usar num contexto (ex.: "menina"), conferir se o sprite bate (sexo, idade, situação).
 - Bicho novo: mandar os prompts já com idle + ataque + desvio + provocação, no mesmo bloco (um bloco de imagem, um de música).
@@ -20,6 +22,11 @@
 - [x] Precisão por bicho/chefe e sorteada a cada luta (`QTE.prec`): anel da esquiva bem mais apertado (piso 90 ms), zona da barra encolhe, alvo some mais rápido (piso 420 ms).
 - [x] Fantasmas que não batem com o sprite (velho mineiro) viram silhueta, com pista de quem é ("Gritos de uma menina ecoam..."). Só "O MINERADOR" mostra o rosto.
 - [x] Música de luta não troca mais no meio da batalha.
+
+## Em andamento
+- [x] Esquiva refeita: bicho separado do fundo (26 bichos, skill `separar-sprite`); na esquiva o bicho fica transparente e o escuro engole o cenário (opção C, aprovada).
+- [x] QTE "brecha" no clima do jogo (brilho de vela + traço de nanquim, em cima do corpo do bicho). Aguardando aprovação no vídeo.
+- [x] Removidos QTE barra e martelar. Anel da esquiva do jogador mantido.
 
 ## PRÓXIMO CHAT: expansão (aprovada, falta detalhar com o dono)
 - [ ] **Run 20+ profundidades** com áreas bem definidas e memoráveis (hoje o trono é na 8: `CFG.throneDepth`).

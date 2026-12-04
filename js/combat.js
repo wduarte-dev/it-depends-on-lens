@@ -9,10 +9,14 @@ const Combat = {
     out.onlyIdle = !out.has.attack && !out.has.dodge && !out.has.taunt; return out;
   },
   // esquiva estilo Sans: o corpo inteiro escorrega pro lado, rápido e nítido, e volta pro lugar
-  sansDodge(el, base) {
-    C.side = -(C.side || 1); el.classList.add('sans');
-    el.style.transform = `translateX(${22 * C.side}%) scale(${base})`;
-    clearTimeout(el._sans); el._sans = setTimeout(() => { el.style.transform = `scale(${base})`; setTimeout(() => el.classList.remove('sans'), 200); }, 520 / TURBO);
+  // bichos só-idle com recorte (img/<k>_cut.webp + <k>_fundo.jpg, gerados por tools/sprites/separar.py): o fundo fica parado e só o bicho mexe
+  CUTS: new Set('afogado aranha bispo cao capataz caranguejo carnical centopeia cultista eco_faminto enxame esqueleto faminto guardiao imitador lagarto limo mineiro olho rainha_aranha ratazana sanguessuga sapo sombra toupeira verme'.split(' ')),
+  // esquiva: o bicho fica transparente por um instante e volta (com recorte, o cenário fica firme atrás)
+  fadeDodge(el, base) {
+    // o escuro engole: o bicho fica bem transparente e o cenário escurece junto (disfarça o fundo remendado atrás dele)
+    const bg = $('pose-bg'), f0 = C.imgFilter || '';
+    el.classList.add('fade'); bg.classList.add('fade'); el.style.transform = `scale(${base})`; el.style.opacity = .35; bg.style.filter = f0 + ' brightness(.42)';
+    clearTimeout(el._fade); el._fade = setTimeout(() => { el.style.opacity = ''; bg.style.filter = f0; setTimeout(() => { el.classList.remove('fade'); bg.classList.remove('fade'); }, 260); }, 560 / TURBO);
   },
   setPose(pose) {
     if (!C) return;
@@ -22,7 +26,7 @@ const Combat = {
       el.classList.add('visible'); el.classList.remove('anim-attack', 'anim-taunt'); void el.offsetWidth;
       el.style.filter = C.imgFilter || ''; el.style.opacity = '';
       if (pose === 'attack') { el.classList.add('anim-attack'); el.style.transform = `scale(${(1.12 * base).toFixed(3)})`; }
-      else if (pose === 'dodge') this.sansDodge(el, base);
+      else if (pose === 'dodge') { if (C.cut) this.fadeDodge(el, base); else el.style.transform = `scale(${(.97 * base).toFixed(3)})`; }
       else if (pose === 'taunt') { el.classList.add('anim-taunt'); el.style.transform = `scale(${(1.03 * base).toFixed(3)})`; }
       else el.style.transform = `scale(${base})`;
       return;
@@ -34,7 +38,6 @@ const Combat = {
         const sc = p !== pose ? 1 : pose === 'attack' ? 1.08 : pose === 'dodge' ? .98 : pose === 'taunt' ? 1.04 : 1;
         el.style.transform = `scale(${(sc * base).toFixed(3)})`;
       });
-      if (pose === 'dodge') this.sansDodge($('pose-dodge'), base);
     } else {
       const f = $('room-fig'); f.style.transition = 'transform .25s ease, opacity .25s';
       f.style.transform = pose === 'attack' ? 'scale(1.28)' : pose === 'dodge' ? 'translateX(9%) scale(.94)' : pose === 'taunt' ? 'scale(1.05) skewX(-2deg)' : 'none';
@@ -91,7 +94,11 @@ const Combat = {
     C.useImgs = !!files; C.codeAnim = !!(files && files.onlyIdle); C.has = files ? files.has : null;
     GFX.clear();
     if (files) {
-      await goScene('rat', () => { ['idle', 'attack', 'dodge', 'taunt'].forEach(p => { const el = $('pose-' + p); setSrc(el, files[p]); el.classList.remove('dead', 'hit', 'shadowy', 'anim-attack', 'anim-taunt'); el.style.opacity = ''; }); $('scene-rat').classList.toggle('ghostly', false); $('blood').style.opacity = 0; });
+      await goScene('rat', () => { ['idle', 'attack', 'dodge', 'taunt'].forEach(p => { const el = $('pose-' + p); setSrc(el, files[p]); el.classList.remove('dead', 'hit', 'shadowy', 'anim-attack', 'anim-taunt'); el.style.opacity = ''; }); $('scene-rat').classList.toggle('ghostly', false); $('blood').style.opacity = 0;
+        const bg = $('pose-bg'), k = typeof def.sprite === 'string' ? def.sprite : '';
+        C.cut = C.codeAnim || (C.has && !C.has.dodge) ? (this.CUTS.has(k) ? k : null) : null;
+        if (C.cut) { setSrc(bg, `img/${k}_fundo.jpg`); bg.style.display = ''; bg.style.filter = C.imgFilter || ''; setSrc($('pose-idle'), `img/${k}_cut.webp`); } else bg.style.display = 'none';
+      });
     } else if (kind !== 'ghost') {
       const fig = { bat: Draw.batFig, goblin: Draw.goblinFig, orc: Draw.orcFig }[kind] || Draw.goblinFig;
       await goScene('room', () => roomSet(null, null, () => fig.call(Draw)));
@@ -254,6 +261,10 @@ const Combat = {
     enxame_idle: [[38, 10, 62, 88], [50, 40, 4.5]], caranguejo_idle: [[12, 15, 88, 80], [50, 52, 4.5]], faminto_idle: [[28, 10, 74, 88], [50, 65, 5.5]], rainha_aranha_idle: [[25, 15, 78, 85], [50, 25, 4.5]],
     capataz_idle: [[30, 8, 70, 88], [50, 15, 4.5]], guardiao_idle: [[28, 10, 80, 88], [50, 45, 3.5]], eco_faminto_idle: [[35, 5, 68, 88], [50, 40, 4.5]], bau_mimico: [[38, 40, 64, 88], [47, 72, 4.5]]
   },
+  bodyBox() { // [corpo, ponto fraco] da criatura atual, em % da imagem
+    const sp = C && C.useImgs && this.spriteFiles(C), base = sp ? sp.idle.split('/').pop().replace(/\.\w+$/, '') : '';
+    return this.BODY[base] || [[35, 15, 65, 85], [50, 35, 4.5]];
+  },
   aim(mode) { // devolve 'weak' | 'hit' | 'miss' | 'late'
     const rg = this.ranged(), win = mode === 'race' ? this.timing().wind + 150 : mode === 'taunt' ? (rg ? 1300 : 1500) : (rg ? 650 : 780), t = Flow.tok;
     if (TURBO > 1) return Promise.resolve(weighted(['weak', 'hit', 'miss', 'late'], [10, 50, 20, 20]));
@@ -308,7 +319,7 @@ const Combat = {
         if (chance(Math.min(.9, Math.max(.1, .5 + (this.pFM() - C.firstMove) * CFG.firstMoveSpread)))) { this.hurtEnemy(1); msg = 'Ambos atacam! Você é mais ágil e acerta primeiro!'; }
         else { this.hurtPlayer(1); msg = `Ambos atacam! Mas ${nm} é mais ágil e te acerta primeiro!`; }
       }
-    } else if (pa === '1' && ea === '2' && (r1 = await (chance(.5) ? QTE.target(chance(.5) ? 2 : 3) : QTE.bar('ACOMPANHE A ESQUIVA'))) && r1 !== 'miss' && r1 !== 'late') { // mais rápido que a esquiva dele
+    } else if (pa === '1' && ea === '2' && (r1 = await QTE.target(chance(.5) ? 2 : 3)) && r1 !== 'miss' && r1 !== 'late') { // mais rápido que a esquiva dele
       C.antiDodge = 0; this.setPose('dodge'); this.hurtEnemy(r1 === 'weak' ? 2 : 1);
       msg = r1 === 'weak' ? `Em cheio! Você pega ${nm} no meio da esquiva.` : `${cap(nm)} tenta esquivar, mas você ${G('é mais rápido', 'é mais rápida', 'chega antes')}.`;
     } else if (pa === '1' && ea === '2') {
@@ -316,15 +327,10 @@ const Combat = {
       if (chance(C.reaction)) { setTimeout(() => this.setPose('attack'), 280); this.hurtPlayer(1.5); msg = `Você ataca, ${nm} se esquiva e contra-ataca antes de você se recompor!`; }
       else { Audio2.tone(180, .2, 'sine', .05); msg = `Você ataca, mas ${nm} se esquiva. Você se recompõe rápido.`; }
     } else if (pa === '1' && ea === '3') { // a provocação abre tempo; errar o tempo ou o alvo perde a brecha
-      C.antiDodge = 0; const q = Math.random(), r = await (q < .45 ? this.aim('taunt') : q < .75 ? QTE.bar('ACERTE A BRECHA') : QTE.target(2)); this.setPose('taunt');
+      C.antiDodge = 0; const r = await (chance(.6) ? this.aim('taunt') : QTE.target(2)); this.setPose('taunt');
       if (r === 'weak') { this.hurtEnemy(2.5); msg = `${cap(nm)} te provoca... e você acerta exatamente onde dói.`; }
       else if (r === 'hit') { this.hurtEnemy(1.25); msg = `${cap(nm)} te provoca... você aproveita a brecha e acerta com toda força!`; }
       else { this.wasted(); C.dmg = n2(C.dmg * 1.025); msg = r === 'late' ? `Você hesita. A brecha fecha, e ${nm} ri de você.` : `Você erra o golpe. ${cap(nm)} ri e fica mais confiante.`; }
-    } else if (pa === '2' && ea === '1' && /beast|human|orc|undead|rat/.test(C.kind) && chance(.22)) { // agarrão: martele pra se soltar
-      C.antiDodge = 0; const Nm = cap(nm);
-      this.setPose('attack'); await narr(`${Nm} te agarra!`); const g = await QTE.mash();
-      if (g === 'hit') { this.setPose('dodge'); this.hurtEnemy(1); msg = `Você se solta com um tranco e ainda acerta ${nm}!`; }
-      else { this.hurtPlayer(1.3); msg = `${Nm} te esmaga antes de você conseguir se soltar.`; }
     } else if (pa === '2' && ea === '1') { // esquiva com timing: o bicho arma o golpe, você toca na janela certa
       C.antiDodge = 0; const Nm = cap(nm);
       const r = await this.parry();

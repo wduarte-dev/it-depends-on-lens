@@ -1,18 +1,13 @@
 // ---------- QTEs variados (luta) ----------
-// alvo que pula (target), barra de precisão (bar), martelar (mash). A precisão depende do bicho/chefe e varia a cada luta,
+// brecha (target): um ponto do corpo do bicho brilha e você tem que tocar nele antes de fechar. A precisão depende do bicho/chefe e varia a cada luta,
 // pra ninguém decorar o ritmo. Resultados no mesmo formato do aim(): 'weak' (crítico) | 'hit' | 'miss' | 'late'.
 const QTE = {
   css: `#qte{position:absolute;inset:0;z-index:60;touch-action:none;cursor:crosshair}
-#qte .tg{position:absolute;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:50%;border:3px solid #e8d9b0;background:radial-gradient(circle,#c33 0 22%,transparent 24% 46%,#e8d9b0 48% 52%,transparent 54%);box-shadow:0 0 18px #c33a;animation:qpop .18s ease-out}
-#qte .tg i{position:absolute;inset:-9px;border-radius:50%;border:2px solid #e8d9b066;animation:qshrink linear forwards}
-#qte .bar{position:absolute;left:18%;right:18%;bottom:24%;height:22px;border:2px solid #b8a888;background:#0009}
-#qte .zone{position:absolute;top:0;bottom:0;background:#7a2a2a}#qte .crit{position:absolute;top:0;bottom:0;background:#e8c35a}
-#qte .ndl{position:absolute;top:-8px;bottom:-8px;width:3px;margin-left:-1px;background:#fff;box-shadow:0 0 8px #fff}
-#qte .lbl{position:absolute;left:0;right:0;bottom:calc(24% + 34px);text-align:center;color:#e8d9b0;font-size:15px;letter-spacing:3px;text-shadow:0 0 6px #000}
-#qte .mash{position:absolute;left:50%;top:52%;width:150px;height:150px;margin:-75px;border-radius:50%;border:3px solid #e8d9b0;color:#e8d9b0;display:flex;align-items:center;justify-content:center;font-size:18px;letter-spacing:2px;background:#0008;user-select:none}
-#qte .mash.tap{transform:scale(.93)}#qte .fill{position:absolute;left:30%;right:30%;top:calc(52% + 92px);height:10px;border:1px solid #b8a888}#qte .fill b{display:block;height:100%;width:0;background:#c33}
+#qte .tg{position:absolute;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:47% 53% 51% 49%;background:radial-gradient(circle,#fff6d8 0 9%,#e9c98a66 22%,#e9c98a1f 46%,transparent 66%);filter:drop-shadow(0 0 6px #e9c98a88);animation:qflick .32s steps(2) infinite alternate, qpop .2s ease-out}
+#qte .tg i{position:absolute;inset:-14px;border-radius:52% 48% 46% 54%;border:1.5px solid #1a120c;box-shadow:0 0 0 1px #e9c98a55;animation:qshrink linear forwards}
+#qte .lbl{position:absolute;left:0;right:0;bottom:18%;text-align:center;color:#cbb88f;font:italic 15px Georgia,serif;letter-spacing:2px;text-shadow:0 0 6px #000;opacity:.85}
 #qte.ok .lbl,#qte.weak .lbl{color:#e8c35a}#qte.miss .lbl,#qte.late .lbl{color:#c33}
-@keyframes qpop{from{transform:scale(.4);opacity:0}}@keyframes qshrink{from{transform:scale(1.9)}to{transform:scale(1)}}`,
+@keyframes qpop{from{transform:scale(.4);opacity:0}}@keyframes qflick{from{opacity:.75}to{opacity:1}}@keyframes qshrink{from{transform:scale(1.9)}to{transform:scale(1)}}`,
   // precisão do bicho: 1 = normal; menor = mais difícil. Chefe e bicho rápido apertam; cada luta sorteia uma variação.
   prec() {
     if (!C) return 1;
@@ -40,63 +35,24 @@ const QTE = {
     if (TURBO > 1) return Promise.resolve(weighted(['weak', 'hit', 'miss', 'late'], [10, 45, 20, 25]));
     const tok = Flow.tok, per = Math.max(420, Math.round(820 * this.prec())); // piso: difícil, nunca impossível
     return new Promise(res => {
-      const ov = this.open('target'); ov.innerHTML = '<div class="lbl">ACERTE!</div>';
+      const ov = this.open('target'); ov.innerHTML = '<div class="lbl">a brecha...</div>';
       let left = n, t0 = performance.now(), timer, tg;
       const place = () => {
         if (tg) tg.remove(); tg = document.createElement('div'); tg.className = 'tg'; tg.innerHTML = `<i style="animation-duration:${per}ms"></i>`;
-        tg.style.left = (14 + Math.random() * 72) + '%'; tg.style.top = (16 + Math.random() * 58) + '%'; ov.appendChild(tg);
-        clearTimeout(timer); timer = setTimeout(() => this.close(ov, 'late', res, tok, 'LENTO DEMAIS'), per);
+        const [b] = Combat.bodyBox(), vis = document.querySelector('#scene-rat .pose.visible'), R = (vis || $('frame')).getBoundingClientRect(), S = $('stage').getBoundingClientRect();
+        const px = R.left - S.left + R.width * (b[0] + Math.random() * (b[2] - b[0])) / 100, py = R.top - S.top + R.height * (b[1] + Math.random() * (b[3] - b[1])) / 100;
+        tg.style.left = px + 'px'; tg.style.top = py + 'px'; ov.appendChild(tg);
+        clearTimeout(timer); timer = setTimeout(() => this.close(ov, 'late', res, tok, 'a brecha fecha'), per);
       };
       ov.addEventListener('pointerdown', e => {
         e.preventDefault(); e.stopPropagation(); if (ov.dataset.done) return;
-        if (!e.target.closest('.tg')) { clearTimeout(timer); return this.close(ov, 'miss', res, tok, 'ERROU'); }
+        if (!e.target.closest('.tg')) { clearTimeout(timer); return this.close(ov, 'miss', res, tok, 'errou'); }
         Audio2.tone(700 + (n - left) * 120, .05, 'square', .03);
         if (--left > 0) return place();
         clearTimeout(timer); const fast = performance.now() - t0 < n * per * .55;
-        this.close(ov, fast ? 'weak' : 'hit', res, tok, fast ? 'EM CHEIO!' : 'ACERTOU');
+        this.close(ov, fast ? 'weak' : 'hit', res, tok, fast ? 'em cheio' : 'acertou');
       });
       place();
-    });
-  },
-  // Barra de precisão: o ponteiro vai e volta; pare dentro da zona (dourado = crítico). Zona do tamanho da precisão do bicho.
-  bar(label = 'PARE NA ZONA') {
-    if (TURBO > 1) return Promise.resolve(weighted(['weak', 'hit', 'miss', 'late'], [12, 40, 33, 15]));
-    const tok = Flow.tok, p = this.prec(), zw = Math.max(5, 15 * p), cw = Math.max(1.6, zw * .28), zx = 12 + Math.random() * (76 - zw), sweep = Math.round(900 * (.7 + .3 * p));
-    return new Promise(res => {
-      const ov = this.open('bar');
-      ov.innerHTML = `<div class="lbl">${label}</div><div class="bar"><div class="zone" style="left:${zx}%;width:${zw}%"></div><div class="crit" style="left:${zx + zw / 2 - cw / 2}%;width:${cw}%"></div><div class="ndl"></div></div>`;
-      const ndl = ov.querySelector('.ndl'), t0 = performance.now(); let raf;
-      const pos = () => { const ph = ((performance.now() - t0) / sweep) % 2; return (ph < 1 ? ph : 2 - ph) * 100; };
-      const loop = () => { ndl.style.left = pos() + '%'; raf = requestAnimationFrame(loop); }; loop();
-      const stop = e => {
-        if (e) { e.preventDefault(); e.stopPropagation(); } if (ov.dataset.done) return;
-        cancelAnimationFrame(raf); window.removeEventListener('keydown', key, true); clearTimeout(lt);
-        const x = pos(), c = zx + zw / 2;
-        if (Math.abs(x - c) <= cw / 2) this.close(ov, 'weak', res, tok, 'PERFEITO!');
-        else if (x >= zx && x <= zx + zw) this.close(ov, 'hit', res, tok, 'NA ZONA');
-        else this.close(ov, 'miss', res, tok, 'FORA');
-      };
-      const key = e => { if (e.code === 'Space' || e.code === 'Enter') stop(e); };
-      ov.addEventListener('pointerdown', stop); window.addEventListener('keydown', key, true);
-      const lt = setTimeout(() => { cancelAnimationFrame(raf); window.removeEventListener('keydown', key, true); this.close(ov, 'late', res, tok, 'TARDE DEMAIS'); }, sweep * 3);
-    });
-  },
-  // Martelar: toque/aperte várias vezes antes do tempo acabar (bicho te agarrou).
-  mash(label = 'SOLTE-SE!') {
-    if (TURBO > 1) return Promise.resolve(chance(.6) ? 'hit' : 'late');
-    const tok = Flow.tok, need = Math.round(9 / Math.max(.5, this.prec())), ms = 2200;
-    return new Promise(res => {
-      const ov = this.open('mash'); ov.innerHTML = `<div class="lbl">${label}</div><div class="mash">TOQUE!</div><div class="fill"><b></b></div>`;
-      const btn = ov.querySelector('.mash'), fill = ov.querySelector('.fill b'); let n = 0;
-      const tap = e => {
-        if (e) { e.preventDefault(); e.stopPropagation(); } if (ov.dataset.done) return;
-        n++; fill.style.width = Math.min(100, n / need * 100) + '%'; btn.classList.add('tap'); setTimeout(() => btn.classList.remove('tap'), 60);
-        Audio2.tone(300 + n * 25, .03, 'square', .025);
-        if (n >= need) { clearTimeout(lt); window.removeEventListener('keydown', key, true); this.close(ov, 'hit', res, tok, 'SOLTOU!'); }
-      };
-      const key = e => { if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) tap(e); };
-      ov.addEventListener('pointerdown', tap); window.addEventListener('keydown', key, true);
-      const lt = setTimeout(() => { window.removeEventListener('keydown', key, true); this.close(ov, 'late', res, tok, 'NÃO DEU'); }, ms);
     });
   }
 };
