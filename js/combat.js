@@ -86,7 +86,7 @@ const Combat = {
     let files = this.spriteFiles(def);
     if (!files && def.name === 'Ratazana') { files = this.spriteFiles(CFG.enemies.rat); C.imgFilter = 'sepia(.55) contrast(1.3) brightness(.78)'; C.imgBase = 1.14; }
     if (kind === 'ghost' && !files) files = this.spriteFiles({ sprite: { idle: 'fantasma', attack: 'fantasma_ataque', dodge: 'fantasma_desvio', taunt: 'fantasma_provoca' } });
-    if (def.silhouette) C.imgFilter = 'brightness(0) blur(1px)'; // fantasma que não bate com o sprite: só silhueta
+    if (def.silhouette) C.imgFilter = SILH; // fantasma que não bate com o sprite: só silhueta
     AI.start(def);
     C.useImgs = !!files; C.codeAnim = !!(files && files.onlyIdle); C.has = files ? files.has : null;
     GFX.clear();
