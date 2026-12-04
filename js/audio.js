@@ -128,9 +128,12 @@ const SFX = {
     this.amb.spot = name ? this.ambEl(name) : null; if (name) this.fade(this.amb.spot, vol, 1500);
   },
   volAll() { [this.amb.a, this.amb.spot].forEach(a => { if (a && !a._g) a.volume = Audio2.on ? +a.dataset.v : 0; }); if (typeof Mus !== 'undefined' && Mus.cur && !Mus.cur.g) Mus.cur.a.volume = Audio2.on ? Mus.cur.to || 0 : 0; },
+  ambAvail: new Set(['amb_pedra', 'amb_catacumba', 'amb_fungo', 'amb_trono']),
   forScene(id) { // chamado a cada troca de cena
     if (!P) return;
-    const d = P.depth, layer = id === 'throne' || d >= CFG.throneDepth ? 'amb_trono' : d <= 3 ? 'amb_pedra' : d <= 5 ? 'amb_catacumba' : 'amb_fungo';
+    const bio = (id === 'throne' || P.depth >= CFG.throneDepth) ? 'trono' : (typeof Biome !== 'undefined' ? Biome.current() : 'pedra');
+    const b = (typeof BIOMES !== 'undefined' && BIOMES[bio]) || {};
+    const layer = this.ambAvail.has(b.amb) ? b.amb : (b.ambFallback || 'amb_pedra');
     this.ambient(layer); this.spot(id === 'campfire' ? 'amb_fogo' : null);
   },
   creature(def) { // grito da criatura no começo da luta

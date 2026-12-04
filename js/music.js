@@ -5,7 +5,7 @@
 // O volume passa por WebAudio (no iPhone o volume do <audio> é só leitura). Sem arquivos em mus/, nada acontece.
 const Mus = {
   ONESHOT: ['morte', 'final_eco', 'final_silencio', 'final_nome', 'final_saida', 'creditos'],
-  LAYER: ['pedra', 'catacumba', 'fungo', 'trono'],
+  LAYER: ['pedra', 'catacumba', 'inundado', 'fungo', 'magico', 'infernal', 'trono'],
   LEVEL: { luta: .5, chefe: .55, titulo: .48, morte: .6 },
   ctx: null, cur: null, mood: null, meta: null, dead: new Set(), last: {}, parked: {}, vol: 1,
   canOgg: !!new Audio().canPlayType('audio/ogg; codecs="vorbis"'),
@@ -28,13 +28,16 @@ const Mus = {
     if (!P) return 'titulo';
     if (this.mood) return this.mood;
     if (P.dead) return 'morte';
-    if (C && C.active) { // chefe com trilha própria (mus/chefe_guardiao.mp3...) e luta por camada (mus/luta_fungo_1.mp3...), senão a geral
-      const L = P.depth <= 3 ? 'pedra' : P.depth <= 5 ? 'catacumba' : 'fungo', k = C.boss ? 'chefe_' + C.key : 'luta_' + L;
-      return this.one(k).length ? k : C.boss ? 'chefe' : 'luta';
+    const bio = typeof Biome !== 'undefined' ? Biome.current() : (P.depth <= 3 ? 'pedra' : P.depth <= 5 ? 'catacumba' : 'fungo');
+    const fb = typeof BIOMES !== 'undefined' && BIOMES[bio] ? BIOMES[bio].musFallback : 'pedra';
+    if (C && C.active) { // chefe com trilha própria (mus/chefe_guardiao.mp3...) e luta por bioma (mus/luta_inundado_1.mp3...), senão fallback
+      if (C.boss) return this.one('chefe_' + C.key).length ? 'chefe_' + C.key : 'chefe';
+      return this.one('luta_' + bio).length ? 'luta_' + bio : this.one('luta_' + fb).length ? 'luta_' + fb : 'luta';
     }
     if (!P.depth) return 'titulo';
     if (V.scene === 'campfire') return 'fogueira';
-    return P.depth >= CFG.throneDepth ? 'trono' : P.depth <= 3 ? 'pedra' : P.depth <= 5 ? 'catacumba' : 'fungo';
+    if (P.depth >= CFG.throneDepth) return 'trono';
+    return this.one(bio).length ? bio : fb;
   },
   // Baralho por contexto: toca TODAS as faixas antes de repetir (luta 1, 3, 2, 4...), e lembra entre sessões. Nunca a mesma duas vezes seguidas.
   next(ctx, c) {

@@ -20,7 +20,7 @@
   <h1 style="position:relative">It Depends on <em>Lens</em></h1>
   <p style="position:relative">[ clique para cair ]</p>
   <small id="title-run"></small>
-  <small id="title-ver">v1.0</small>
+  <small id="title-ver">v1.1</small>
 </div>
 
 <div id="rotate"><div>⟳</div><p>Gire o celular<br>pra jogar deitado</p></div>
@@ -72,6 +72,9 @@
     </div>
   </div>
 
+  <div id="biome-tint"></div>
+  <div id="biome-fx"></div>
+  <div id="tide-overlay"></div>
   <div id="lighter-mask"></div>
   <div id="hurt-vignette"></div>
   <div id="grain"></div>
@@ -117,12 +120,15 @@
           <button class="mini-btn" onclick="Dev.go('throne')">TRONO</button>
           <button class="mini-btn" onclick="Dev.hp()">VER HP</button>
           <select class="mini-btn" id="dev-sel" onchange="if(this.value){Dev.go(this.value);this.value=''}"><option value="">ir para…</option></select>
+          <select class="mini-btn" id="dev-biome" onchange="Biome.devSet(this.value)"><option value="">bioma: auto</option><option value="pedra">pedra</option><option value="catacumba">catacumba</option><option value="inundado">inundado</option><option value="fungo">fungo</option><option value="magico">mágico</option><option value="infernal">infernal</option><option value="trono">trono</option></select>
           <button class="mini-btn" onclick="Dev.xp()">+XP</button>
           <button class="mini-btn" onclick="Dev.wipe()">APAGAR MEMÓRIA</button>
         </div>
       </div>
     </div>
     <div id="mem-l" class="mem"></div><div id="mem-r" class="mem"></div>
+    <div id="biome-banner"></div>
+    <div id="duo-badge"></div>
     <div id="dialogue">
       <div id="speaker"></div>
       <div id="text"></div>
@@ -138,6 +144,7 @@
 <div id="page" onclick="Page.close()"><div class="paper" id="page-paper"><div class="ink" id="page-ink"></div></div></div>
 <script src="js/config.js"></script>
 <script src="js/core.js"></script>
+<script src="js/biomes.js"></script>
 <script src="js/names.js"></script>
 <script src="js/gender.js"></script>
 <script src="js/profile.js"></script>

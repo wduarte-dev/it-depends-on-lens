@@ -14,13 +14,17 @@ const Game = {
 
   newRun() {
     Flow.bump(); V.busy = false; Text.auto = false; Mus.mood = null; Mem.hide();
+    if (typeof Combat !== 'undefined' && Combat.cleanupFx) Combat.cleanupFx();
     Memory.data.runs++; Memory.save();
     const cp = CFG.player;
     P = { run: Memory.data.runs, hp: cp.hp, hpmax: cp.hp, weapon: 'Soco', xp: 0, hasLens: false, perception: 0, depth: 0,
       lensRefusals: 0, obedience: 0, hints: 0, notes: [], bag: { curativo: 0 }, saved: false, echo: false, metRat: false,
       toldGlow: false, voiceHelp: false, lightBonus: 0, guilt: 0, firstMove: cp.firstMove, reaction: cp.reaction,
       voiceName: Memory.data.echoOf ? 'VOCÊ?' : 'A VOZ', forceFork: false, name: '...', knowsName: !!Memory.data.knowsName, caught: 0, lieNote: null,
-      wpnUses: 0, ammo: 0, wpnBonus: 0, dmgMult: 1, curse: 0, items: {}, tookEgg: false, peek: false, guardianDown: false, usedSp: [], offeredExit: false, g: Memory.data.lastG || 'm' };
+      wpnUses: 0, ammo: 0, wpnBonus: 0, dmgMult: 1, curse: 0, items: {}, tookEgg: false, peek: false, peekTurns: 0, guardianDown: false, usedSp: [], offeredExit: false,
+      route: typeof Biome !== 'undefined' ? Biome.rollRoute() : null, lastBiome: null, devBiome: null, sinceEvent: 0, greedyCurse: false, perfectLens: false,
+      g: Memory.data.lastG || 'm' };
+    if (typeof Biome !== 'undefined') Biome.apply('pedra');
     document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
     this.rollStart(); Profile.start(); this.hud(); this.intro();
   },
@@ -39,14 +43,15 @@ const Game = {
   hud() {
     if (!P) return;
     const eyes = [0, 1, 2, 3].map(i => `<span class="eye ${i < P.perception ? 'on' : ''}"></span>`).join('');
-    $('hud').innerHTML = `TENTATIVA <span class="v">#${P.run}</span> · PROF. <span class="v">${P.depth}/${CFG.throneDepth}</span> · PERCEPÇÃO ${eyes}<br>` +
+    const bName = typeof BIOMES !== 'undefined' && BIOMES[Biome.current()] ? BIOMES[Biome.current()].name : '';
+    $('hud').innerHTML = `TENTATIVA <span class="v">#${P.run}</span> · PROF. <span class="v">${P.depth}/${CFG.throneDepth}</span>${bName ? ` · <span class="v biome-tag">${bName.toUpperCase()}</span>` : ''} · PERCEPÇÃO ${eyes}<br>` +
       `LENTE: <span class="v">${P.hasLens ? 'SIM' : '—'}</span> · ARMA: <span class="v">${P.weapon}</span> · XP: <span class="v">${n2(P.xp)}</span>`;
     const fr = Math.max(0, P.hp) / P.hpmax; // vida escondida: só o corpo avisa
     $('hurt-vignette').style.opacity = fr < .5 ? ((.5 - fr) * 1.8).toFixed(2) : 0;
     Audio2.heartbeat(fr < .4 && fr > 0 ? 1 + (.4 - fr) * 3 : 0);
     if (V.lightTarget > 5) setLight(this.lightR());
   },
-  lightR() { return 40 + P.perception * 2 + P.lightBonus + ((WEAPONS[P.weapon] || {}).light || 0); },
+  lightR() { return Math.max(18, 40 + P.perception * 2 + P.lightBonus + ((WEAPONS[P.weapon] || {}).light || 0)); },
   equip(w) { // troca de arma: zera melhorias da forja, recarrega usos/balas
     P.weapon = w; P.wpnBonus = 0; const a = WEAPONS[w] || {}; P.wpnUses = a.uses || 0; P.ammo = a.ammo || 0; this.hud();
   },
@@ -63,7 +68,7 @@ const Game = {
     return false;
   },
   rollLoot(bonus = 0) { // raridade sobe com a profundidade
-    const d = P.depth + bonus, t = weighted([1, 2, 3], [Math.max(5, 60 - d * 8), 30 + d * 3, Math.max(0, d * 3 - 6)]);
+    const d = P.depth + bonus, t = weighted([1, 2, 3], [Math.max(5, 62 - d * 3.2), 30 + d * 1.6, Math.max(0, d * 1.8 - 8)]);
     return makeWeapon(pick(LOOT(t).filter(w => w !== P.weapon)) || pick(LOOT(1)), rollRarity(bonus));
   },
   async ratMission() { // depois do primeiro rato (vencendo ou fugindo), a Voz dá a missão
@@ -182,30 +187,46 @@ const Game = {
   // --- Encruzilhada ---
   planCross() {
     P.depth++; this.hud(); Mus.mood = null; Profile.progress();
+    const bio = typeof Biome !== 'undefined' ? Biome.current() : 'pedra';
+    if (typeof Biome !== 'undefined') Biome.announce(bio);
     const avail = IMG_CROSS.filter(c => SPR[c.file]);
     let img = null;
     const usePanels = panelsOK();
     if (P.forceFork && SPR.caverna_bifurcacao) img = IMG_CROSS[0];
-    else if (avail.length && P.depth <= 3 && chance(usePanels ? .25 : .45)) img = pick(avail);
+    else if (avail.length && bio === 'pedra' && chance(usePanels ? .25 : .45)) img = pick(avail);
     P.forceFork = false;
     let types, panels = false;
     if (img) types = img.ents.map(e => e[0]);
     else if (usePanels) { panels = true; types = pickPanels(weighted([2, 3, 4], [3, 5, 2]), P.depth); }
     else { const k = weighted([2, 3, 4], [3, 5, 2]); types = ['dentes', 'olhos', 'runas', 'raizes', 'fenda', 'maos'].sort(() => Math.random() - .5).slice(0, k); }
     const w = AI.roomW(Object.assign({}, CFG.roomWeights));
-    if (P.depth <= 2) w.special = 6;
     const taken = [];
     const ents = types.map(type => {
       let room, sp = null;
       const ratNow = !P.metRat && (P.ratFirst || P.hasLens) && !taken.includes('rat');
       if (!P.hasLens && !ratNow && P.depth >= P.lensAt && P.start !== 'rato') room = 'lens';
       else if (ratNow) room = 'combat';
-      else room = weighted(Object.keys(w).filter(k => P.hasLens || k !== 'special'), Object.keys(w).filter(k => P.hasLens || k !== 'special').map(k => w[k])); // sem lente, nada de sala especial
-      if (room === 'special') { sp = pickSpecial(taken); if (sp) taken.push(sp); else room = 'empty'; }
+      else room = weighted(Object.keys(w), Object.keys(w).map(k => w[k]));
+      if (room === 'special') { sp = pickSpecial(taken, !P.hasLens); if (sp) taken.push(sp); else room = 'empty'; }
       return { type, room, sp, glow: '' };
     });
-    // Profundidade 4: a Voz oferece uma "saída" (final secreto), uma vez por run
-    if (P.depth === 4 && P.metRat && !P.offeredExit && chance(.55)) { P.offeredExit = true; const e = ents[Math.floor(Math.random() * ents.length)]; e.room = 'special'; e.sp = 'saida_falsa'; }
+    // Ritmo garantido (anti-seca): 2+ salas sem evento garante ao menos 1 evento na próxima encruzilhada
+    if (P.depth >= 2 && (P.sinceEvent || 0) >= 2) {
+      let have = ents.filter(e => e.room === 'special').length;
+      const need = (P.sinceEvent || 0) >= 3 && ents.length >= 3 ? 2 : 1;
+      if (have < need) {
+        const order = ents.map((_, i) => i).sort(() => Math.random() - .5);
+        for (const i of order) {
+          if (have >= need) break;
+          const e = ents[i];
+          if (e.room === 'lens' || e.room === 'special' || (!P.metRat && e.room === 'combat')) continue;
+          const sp = pickSpecial(taken, !P.hasLens);
+          if (sp) { e.room = 'special'; e.sp = sp; taken.push(sp); have++; }
+        }
+      }
+    }
+    // Profundidade 8-12: a Voz oferece uma "saída" (final secreto), uma vez por run
+    if (P.depth >= 8 && P.depth <= 12 && P.metRat && !P.offeredExit && chance(.45)) { P.offeredExit = true; const e = ents[Math.floor(Math.random() * ents.length)]; e.room = 'special'; e.sp = 'saida_falsa'; }
     // Lente probabilística: indica chance, nunca certeza
     if (P.hasLens && P.perception > 0) {
       const acc = CFG.lensAcc[Math.min(P.perception, 4)], miss = (1 - acc) * CFG.falseGlow;
@@ -222,6 +243,7 @@ const Game = {
         }
       });
     }
+    if (P.peekTurns > 0) { P.peekTurns--; P.peek = true; }
     if (P.echo) { const i = Math.floor(Math.random() * ents.length); ents[i].echo = true; P.echo = false; }
     if (P.peek) { ents.forEach(e => e.echo = true); P.peek = false; }
     let best = -1, bs = -99; // a Voz recomenda o que te mantém fraco e vivo
@@ -230,7 +252,7 @@ const Game = {
     // Mentira: a partir de certa profundidade ela anuncia o que tem lá dentro, e às vezes inventa
     if (plan.voicePick >= 0 && ents[plan.voicePick].sp === 'saida_falsa') plan.claim = { text: 'a saída', lie: true, exit: true };
     else if (plan.voicePick >= 0 && P.depth >= CFG.voiceLieStart && chance(.6)) {
-      const tr = Profile.trust(), e = ents[plan.voicePick], lieP = Math.min(.8, .15 * (P.depth - CFG.voiceLieStart + 1) + (tr != null && tr >= .7 ? .15 : 0)); // quem confia demais ouve mais mentira
+      const tr = Profile.trust(), e = ents[plan.voicePick], lieP = Math.min(.8, .08 * (P.depth - CFG.voiceLieStart + 1) + (tr != null && tr >= .7 ? .15 : 0)); // quem confia demais ouve mais mentira
       const truth = { empty: 'nada', campfire: 'uma fogueira', chest: 'um baú' }[e.room];
       if (truth && !chance(lieP)) plan.claim = { text: truth, lie: false };
       else plan.claim = { text: pick(ROOM_TRUTH_CLAIMS.filter(c => c !== truth)), lie: true };
@@ -261,7 +283,7 @@ const Game = {
       $('cross-svg').innerHTML = plan.ents.map((e, i) => {
         const pn = PANELS[e.type], left = x0 + i * w * (1 - ov), cls = e.echo ? 'echo' : e.glow;
         plan.boxes.push({ left: left + w * .2, top: top + h * .22, width: w * .6, height: h * .52 });
-        return `<div class="panel ${pn.dim ? 'dim' : ''}" style="left:${left.toFixed(2)}%;top:${top.toFixed(2)}%;width:${w.toFixed(2)}%;height:${h.toFixed(2)}%;background-image:url(${SPR[pn.file]})"><div class="img-glow ${cls || ''}"></div></div>`;
+        return `<div class="panel ${pn.dim ? 'dim' : ''}" style="left:${left.toFixed(2)}%;top:${top.toFixed(2)}%;width:${w.toFixed(2)}%;height:${h.toFixed(2)}%"><div class="panel-img" style="background-image:url(${SPR[pn.file]})"></div><div class="img-glow ${cls || ''}"></div></div>`;
       }).join('');
       $('scene-cross').classList.add('panels');
     } else {
@@ -278,7 +300,7 @@ const Game = {
     }
     if (P.lieNote) { const ln = P.lieNote; P.lieNote = null; SFX.play('mentira', .7); await narr(`(Ele disse que lá tinha ${ln}. Não tinha.)`); if (P.caught === 2) { GFX.pop('gfx_rosto', 'scr', { size: 70, x: 15, y: 0, rot: 0, hold: 1100, op: .55 }); await voice('Você está prestando atenção demais.'); } }
     await AI.crossLines(plan); // humor + lembranças
-    if (P.depth === 5 && P.hasLens && P.perception < 3) { P.perception = 3; this.hud(); await narr('Seus olhos se acostumam ao escuro. A Lente parece mais nítida.'); }
+    if (P.depth === 9 && P.hasLens && P.perception < 3) { P.perception = 3; this.hud(); await narr('Seus olhos se acostumam ao escuro. A Lente parece mais nítida.'); }
     const anyGlow = plan.ents.some(e => e.glow);
     if (anyGlow && !P.toldGlow && Memory.once('dicaBrilho')) { P.toldGlow = true; await voice('Vermelho é conflito. Amarelo é comércio. *Provavelmente.*'); }
     if (plan.ents.some(e => e.echo)) await ghostSay('ECO', 'Uma lembrança que não é sua acende uma das entradas.');
@@ -347,15 +369,19 @@ const Game = {
   next() { return this.crossroads(null); },
 
   async room(type, e) {
-    if (type === 'special') return Special.run((e && e.sp) || pickSpecial() || 'acampamento');
+    if (type === 'special') P.sinceEvent = 0;
+    else if (type !== 'lens' && type !== 'throne') P.sinceEvent = (P.sinceEvent || 0) + 1;
+    if (type === 'special') return Special.run((e && e.sp) || pickSpecial([], !P.hasLens) || 'acampamento');
     if (type === 'combat') {
       let key = P.ratKey || 'rat';
       if (P.metRat) {
         const dd = Math.max(1, P.depth + AI.depthShift()); // diretor: às vezes bichos de uma profundidade acima/abaixo
-        const pool = Object.entries(CFG.enemies).filter(([k, e]) => e.w > 0 && dd >= e.minDepth && dd <= (e.maxDepth || 99));
-        const ww = pool.map(([k, e]) => e.w * (k === 'rainha_aranha' && P.tookEgg ? 8 : 1));
+        let pool = Object.entries(CFG.enemies).filter(([k, en]) => en.w > 0 && dd >= en.minDepth && dd <= (en.maxDepth || 99));
+        if (!pool.length) pool = Object.entries(CFG.enemies).filter(([k, en]) => en.w > 0 && !en.boss);
+        const bio = typeof Biome !== 'undefined' ? Biome.current() : 'pedra';
+        const ww = pool.map(([k, en]) => en.w * ((en.biomes || []).includes(bio) ? 3 : 1) * (k === 'rainha_aranha' && P.tookEgg ? 8 : 1));
         key = weighted(pool.map(x => x[0]), ww);
-        if (Memory.data.deaths.length >= 3 && P.depth >= 5 && !P.metEcho && chance(.12)) { key = 'eco_faminto'; P.metEcho = true; }
+        if (Memory.data.deaths.length >= 3 && P.depth >= 10 && !P.metEcho && chance(.12)) { key = 'eco_faminto'; P.metEcho = true; }
       }
       const nem = AI.pickNemesis(); if (nem) key = nem;
       const r = await Combat.start(Object.assign({}, CFG.enemies[key], nem ? { nemesis: true, key: nem } : {}));
@@ -374,7 +400,7 @@ const Game = {
   },
 
   async die(cause, img) {
-    P.dead = true; Mem.hide();
+    P.dead = true; Mem.hide(); if (typeof Combat !== 'undefined' && Combat.cleanupFx) Combat.cleanupFx();
     if (SPR[img || 'morte']) { setSrc($('room-img'), SPR[img || 'morte']); await goScene('room', () => roomSet(img || 'morte')); } shake(28); flash('rgba(190,0,0,.85)', 900, .7); Audio2.hit(1.6); Audio2.tone(42, 2.2, 'sawtooth', .12);
     Audio2.heartbeat(0); setLight(9); SFX.play('morte', .9, { exact: true }); SFX.ambient(null);
     await narr('Sua visão escurece.');
@@ -396,7 +422,7 @@ const Game = {
       const tr = weaponTraits(P.weapon), extra = (P.wpnUses ? ` · ${P.wpnUses} golpes restantes` : '') + (WEAPONS[P.weapon].ammo ? ` · ${P.ammo} balas` : '');
       const pg = (Memory.data.pages || []).length;
       const its = Object.keys(P.items).filter(k => P.items[k] > 0 && ITEMS[k] && !ITEMS[k].use).map(k => `${ITEMS[k].name}${P.items[k] > 1 ? ' x' + P.items[k] : ''}`).join(', ');
-      return `Arma: ${P.weapon} (dano ${Game.pDmg()})${tr ? '\n' + tr : ''}${extra}\nCurativos: ${P.bag.curativo} · XP: ${n2(P.xp)}${its ? '\nItens: ' + its : ''}${pg ? `\nPáginas do diário: ${pg}/3` : ''}\n\nRecados dos mortos:\n${notes}`;
+      return `Arma: ${P.weapon} (dano ${Game.pDmg()})${tr ? '\n' + tr : ''}${extra}\nCurativos: ${P.bag.curativo} · XP: ${n2(P.xp)}${its ? '\nItens: ' + its : ''}${pg ? `\nPáginas do diário: ${pg}/${DIARY.length}` : ''}\n\nRecados dos mortos:\n${notes}`;
     }, () => [
       { icon: 2, label: `[ Usar curativo (+3 HP) ]`, disabled: !P.bag.curativo || (C && C.active), fn: () => { P.bag.curativo--; P.hp = Math.min(P.hpmax, n2(P.hp + 3)); this.hud(); if (!SFX.play('cura', .7)) Audio2.tone(330, .5, 'sine', .06); return 'Você enfaixa as feridas. A respiração fica mais leve.'; } },
       ...Object.keys(ITEMS).filter(k => ITEMS[k].use && P.items[k] > 0).map(k => ({ icon: ITEMS[k].icon, cls: 'item', label: `[ ${k === 'vela' ? 'Acender' : 'Comer'}: ${ITEMS[k].name} (${P.items[k]}) ]`, disabled: (C && C.active) || V.busy, fn: () => this.useItem(k) })),

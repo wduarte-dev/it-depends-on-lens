@@ -163,3 +163,63 @@ Já ligado no código: se existir `luta_<camada>_N`, a luta naquela camada usa e
 | `creditos` | 30-45 s | Post-credits sting: silence, a single heartbeat, a cracked red-stone pulse like a low thump, a very low whisper-like drone and a cold bell, then nothing. |
 
 > Quer ainda mais variação? Dá pra gerar `pedra_4`, `pedra_5`... (até `_6`) com variações dos prompts acima. Elas entram no rodízio sozinhas.
+
+---
+
+## PARTE 3: EXPANSÃO v1.1 (21 profundidades, biomas novos, eventos e lutas)
+
+Tudo abaixo já está ligado no código (`js/biomes.js`, `js/config.js`, `js/data.js`, `js/special.js`, `js/combat.js`, `js/music.js`): é só soltar em `img/` ou `mus/` e rodar `python3 tools/pwa.py` (e `python3 tools/audio/musica.py` pras músicas).
+
+### 3A. 5 Bichos Novos (16:9, `.jpg` — usar o bloco de estilo do topo)
+| Arquivo | Prompt (depois do bloco de estilo) |
+|---|---|
+| `cego_lamparina_idle` | Tall emaciated blind 1897 miner with eyes sewn shut by old twine, clutching a rusted iron hook in one hand and a cracked dead oil lantern in the other, head tilted listening in a dark cave tunnel, centered full body. |
+| `cego_lamparina_ataque` | Same blind sewn-eye 1897 miner lunging violently forward swinging the rusted iron hook toward the viewer, cracked lantern flying back, dark cave tunnel, centered. |
+| `cego_lamparina_desvio` | Same blind sewn-eye 1897 miner stepping sideways into the cave shadows, leaning back sharply with arm raised over face to block light, dark cave tunnel, centered. |
+| `cego_lamparina_provoca` | Same blind sewn-eye 1897 miner standing still with ear turned forward, tapping the rusted hook slowly against the cracked lantern, unsettling grin, dark cave tunnel, centered. |
+| `espelho_vivo_idle` | Tall humanoid figure made of shattered antique silvered mirror shards and dripping liquid mercury, standing upright in a dark cave, featureless reflective face mirroring darkness, centered full body. |
+| `espelho_vivo_ataque` | Same shattered-mirror humanoid thrusting jagged blade-like glass shards forward toward the viewer, silver splinters flying, dark cave, centered. |
+| `espelho_vivo_desvio` | Same shattered-mirror figure splitting and sliding sideways into thin liquid-silver ribbons to evade a blow, dark cave, centered. |
+| `espelho_vivo_provoca` | Same shattered-mirror humanoid mimicking a human stance with arms wide open, head cocked mockingly, dark cave, centered. |
+| `afogado_mare_idle` | Bloated drowned 1897 miner wrapped in heavy rusted iron drainage chains and dark wet rags, standing waist-deep in black subterranean cave water, dripping heavily, hollow staring eyes, centered. |
+| `afogado_mare_ataque` | Same drowned chained 1897 miner surging forward out of black water, swinging heavy rusted chains toward the viewer, water splashing violently, dark cave, centered. |
+| `afogado_mare_desvio` | Same drowned chained 1897 miner sinking half-submerged sideways beneath the black water surface, ripples spreading, dark cave, centered. |
+| `afogado_mare_provoca` | Same drowned chained 1897 miner standing still in black water with arms spread wide, dragging chains upright as water rises around him, head tilted back, dark cave, centered. |
+| `sino_brasa_idle` | Massive towering horror fused from a cracked cast-iron mine bell, charred timber and fused human ribcages, hanging iron clapper inside a cavernous ribcage chest, standing in a dark rocky chamber, centered full body. |
+| `sino_brasa_ataque` | Same giant cast-iron bell monster slamming forward with its heavy iron clapper swinging violently toward the viewer, ash and cracks bursting, dark cave chamber, centered. |
+| `sino_brasa_desvio` | Same giant cast-iron bell monster recoiling heavily sideways, turning its thick iron shell to deflect a strike, dark smoke trailing, dark cave chamber, centered. |
+| `sino_brasa_provoca` | Same giant cast-iron bell monster tolling itself loudly, trembling violently with cracks opening across its dark iron body, dust shaking from the ceiling, dark cave chamber, centered. |
+| `gigante_fungo_idle` | Hulking blind giant made of pale tangled roots, mossy bones and shelf fungi, hunched in a dark cave, with a tiny spindly skeletal fungal imp perched near its shoulder holding a tiny rusted bell, centered full body. |
+| `gigante_fungo_ataque` | Same blind fungal colossus slamming massive root-and-bone fists downward toward the viewer while the tiny imp clings to its back pointing forward, dark cave, centered. |
+| `gigante_fungo_desvio` | Same blind fungal colossus lumbering back behind thick raised root-arms, spores puffing, while the tiny bell-imp ducks behind its neck, dark cave, centered. |
+| `gigante_fungo_provoca` | Same blind fungal colossus roaring silently with head raised while the tiny imp on its shoulder shakes its rusted little bell mockingly at the viewer, dark cave, centered. |
+
+### 3B. 6 Salas de Eventos Novos (16:9, `.jpg` — bloco de estilo do topo)
+| Arquivo | Prompt (depois do bloco de estilo) |
+|---|---|
+| `sala_roleta_coronel` | First-person view inside a cramped mine office chamber, a decaying 1897 military officer skeleton in a tattered coat slumped at a wooden crate table, an antique six-shot revolver and loose brass cartridges laid between him and the viewer, dead candle stubs, dark cave behind. |
+| `sala_fenda_viva` | First-person view of a narrow jagged fissure in a dark mine wall packed with thick tar, bones and glinting metallic scraps, skeletal hand marks scraped around the rim, centered. |
+| `sala_mae_ouro` | Wide shot of a silent vaulted underground cavern with dark mineral veins across the stone walls, a solitary dense sphere of braided gold dust and ash suspended motionless in the center of the chamber, old kneeling marks in the dirt floor. |
+| `sala_gas_grisu` | Cramped low-ceilinged mine gallery lined with rotting timber beams and rusted ventilation pipes, thick heavy haze hanging low along the floor, a dead canary in a small rusted wire cage hanging in the foreground. |
+| `sala_mesa_brandt` | Abandoned 1897 engineer workbench carved into a cave alcove, brass optical instruments, cracked glass lenses, delicate bone calipers, stained surgical cloth and hand-drawn diagrams pinned to the rock, dark cave around. |
+| `sala_fogueira_falsa` | First-person view of an eerie stone-ringed campfire in a dark cave, charred logs burning strangely with smoke curling downward along the floor instead of rising, wet footprints leading into the dark shadows behind it. |
+
+### 3C. 10 Painéis dos Biomas Novos (vertical 768x1376, `.jpg` — chão 72%, bordas escuras, sem brilho)
+| Arquivo | Bioma | Prompt (depois do bloco de estilo) |
+|---|---|---|
+| `inu_comporta` | Inundado | Flooded mine tunnel with a half-open rusted iron floodgate arch, dark black water covering the floor at 72% height, wet dripping stone walls, centered dark passage. |
+| `inu_poco_cheio` | Inundado | Steep stone mine archway descending directly into still black subterranean water, rotten wooden dock planks leading in, hanging wet chains, centered. |
+| `inu_galeria_submersa` | Inundado | Low arched flooded drainage gallery with waterlogged timber supports, stalactites dripping into deep dark water below, centered dark opening. |
+| `mag_cristais` | Mágico | Narrow mine passage framed by jagged dark quartz and raw uncut mineral crystal spires growing from the rock walls, geometric scratches on the floor, centered dark opening. |
+| `mag_arco_runas` | Mágico | Ancient carved stone archway deeper than the 1897 mine, covered in concentric eye-and-lens geometric engravings and cracked brass rings embedded in stone, centered dark passage. |
+| `mag_lentes` | Mágico | Timbered tunnel framed by shattered antique brass surveying frames and broken glass lenses wedged into rock fissures, centered dark passage. |
+| `inf_fornalha` | Infernal | Heavy iron-plated mine tunnel entrance warped by intense heat, cracked scorched basalt walls and soot-blackened stones, centered dark opening. |
+| `inf_fenda_brasa` | Infernal | Jagged split in volcanic-like black rock deep underground, cracked floor stones and scorched bone piles along the threshold, centered dark gap. |
+| `inf_correntes_fogo` | Infernal | Low stone passage draped with thick charred iron chains and melted iron slag frozen on the archway, centered dark opening. |
+| `inf_veio_vermelho` | Infernal | Rough cavern arch veined with thick dark metallic seams resembling tangled arteries across cracked stone, centered dark passage. |
+
+### 3D. 17 Músicas da Expansão (`.mp3` instrumental — bloco de estilo da música no topo)
+- **Inundado (E minor):** `inundado_1`, `inundado_2`, `inundado_3`, `luta_inundado_1`, `luta_inundado_2`
+- **Mágico (G-sharp minor):** `magico_1`, `magico_2`, `magico_3`, `luta_magico_1`, `luta_magico_2`
+- **Infernal (C-sharp minor):** `infernal_1`, `infernal_2`, `infernal_3`, `luta_infernal_1`, `luta_infernal_2`
+- **Chefes novos:** `chefe_sino_brasa` (C-sharp minor, 98 BPM), `chefe_gigante_fungo` (F-sharp minor, 94 BPM)

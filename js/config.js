@@ -1,55 +1,61 @@
 /* IT DEPENDS ON LENS — config: balanceamento, inimigos, armas, falas de combate */
 // ---------- 1. CFG: mexa aqui pra balancear ----------
 const CFG = {
-  player: { hp: 10, firstMove: 0, reaction: 0.35, power: 1.35 },   // power: multiplica todo dano do jogador (lutas mais curtas)      // new_combat_model.py
-  throneDepth: 8,                                        // profundidade do trono de ossos
+  player: { hp: 12, firstMove: 0, reaction: 0.35, power: 1.35 },   // power: multiplica todo dano do jogador (lutas mais curtas)      // new_combat_model.py
+  throneDepth: 21,                                       // profundidade do trono de ossos (expansão 20+)
   lensAcc:   [0, 0.62, 0.74, 0.84, 0.90],                // chance da Lente acertar, por percepção
   falseGlow: 0.35,                                       // quanto do erro vira brilho falso
   fleeChance: 0.5,
   // enemy.py só tem o rato; os outros foram recriados com as armas do items.py. w = peso, minDepth = profundidade mínima
   enemies: {
-    rat:      { name: 'Rato selvagem',   hp: 3,   weapon: 'Mordida fraca',    xp: 0.5, firstMove: 0.1,  kind: 'rat',    w: 40, minDepth: 1,
+    rat:      { name: 'Rato selvagem',   hp: 3,   weapon: 'Mordida fraca',    xp: 0.5, firstMove: 0.1,  kind: 'rat',    w: 40, minDepth: 1, maxDepth: 5, biomes: ['pedra'],
                 sprite: { idle: 'rato', attack: 'rato_ataque', dodge: 'rato_desvio', taunt: 'rato_provoca' } },
-    morcego:  { name: 'Morcego gigante', hp: 2,   weapon: 'Mordida rápida',   xp: 0.6, firstMove: 0.35, kind: 'bat',    w: 22, minDepth: 2, sprite: 'morcego' },
-    ratazana: { name: 'Ratazana',        hp: 5,   weapon: 'Mordida forte',    xp: 0.9, firstMove: 0.1,  kind: 'rat',    w: 22, minDepth: 3, sprite: 'ratazana' },
-    goblin:   { name: 'Goblin',          hp: 4.5, weapon: 'Faca enferrujada', xp: 1.1, firstMove: 0.2,  kind: 'goblin', w: 18, minDepth: 4, sprite: 'goblin' },
-    orc:      { name: 'Orc',             hp: 8,   weapon: 'Testadora',        xp: 2.5, firstMove: 0,    kind: 'orc',    w: 10, minDepth: 6, sprite: 'orc' },
+    morcego:  { name: 'Morcego gigante', hp: 2,   weapon: 'Mordida rápida',   xp: 0.6, firstMove: 0.35, kind: 'bat',    w: 22, minDepth: 2, maxDepth: 9, biomes: ['pedra', 'inundado'], sprite: 'morcego' },
+    ratazana: { name: 'Ratazana',        hp: 5,   weapon: 'Mordida forte',    xp: 0.9, firstMove: 0.1,  kind: 'rat',    w: 22, minDepth: 3, maxDepth: 11, biomes: ['pedra', 'inundado'], sprite: 'ratazana' },
+    goblin:   { name: 'Goblin',          hp: 4.5, weapon: 'Faca enferrujada', xp: 1.1, firstMove: 0.2,  kind: 'goblin', w: 18, minDepth: 4, maxDepth: 14, biomes: ['pedra', 'catacumba'], sprite: 'goblin' },
+    orc:      { name: 'Orc',             hp: 8,   weapon: 'Testadora',        xp: 2.5, firstMove: 0,    kind: 'orc',    w: 10, minDepth: 9, maxDepth: 20, biomes: ['infernal', 'catacumba'], sprite: 'orc' },
     // Novos (só têm a pose idle: ataque/esquiva/provocação/sangue são feitos por código). nm = como o texto chama ele
-    aranha:      { name: 'Aranha da caverna', nm: 'a aranha',      hp: 4,   weapon: 'Presas',          xp: 1.0, firstMove: .25, kind: 'beast', w: 14, minDepth: 3, sprite: 'aranha' },
-    verme:       { name: 'Verme cego',        nm: 'o verme',       hp: 5,   weapon: 'Anéis de dentes', xp: 1.0, firstMove: .05, kind: 'thing', w: 12, minDepth: 3, sprite: 'verme' },
-    cao:         { name: 'Cão sem pele',      nm: 'o cão',         hp: 3,   weapon: 'Mordida fraca',   xp: .9,  firstMove: .4,  kind: 'beast', w: 14, minDepth: 2, maxDepth: 5, sprite: 'cao' },
-    esqueleto:   { name: 'Esqueleto',         nm: 'o esqueleto',   hp: 4.5, weapon: 'Espada lascada',  xp: 1.2, firstMove: .15, kind: 'human', w: 14, minDepth: 4, sprite: 'esqueleto', drop: 'Espada quebrada' },
-    mineiro:     { name: 'Mineiro dos Doze',  nm: 'o mineiro',     hp: 4.5, weapon: 'Picareta',        xp: 1.2, firstMove: .1,  kind: 'human', w: 14, minDepth: 4, sprite: 'mineiro', drop: 'Picareta velha', special: 'name' },
-    sanguessuga: { name: 'Sanguessuga',       nm: 'a sanguessuga', hp: 3.5, weapon: 'Sucção',          xp: .8,  firstMove: .1,  kind: 'thing', w: 10, minDepth: 3, sprite: 'sanguessuga', special: 'leech' },
-    toupeira:    { name: 'Homem-toupeira',    nm: 'o homem-toupeira', hp: 5, weapon: 'Garras',         xp: 1.3, firstMove: .1,  kind: 'beast', w: 10, minDepth: 4, sprite: 'toupeira' },
-    sapo:        { name: 'Sapo albino',       nm: 'o sapo',        hp: 5.5, weapon: 'Língua',          xp: 1.2, firstMove: .3,  kind: 'beast', w: 10, minDepth: 5, sprite: 'sapo' },
-    limo:        { name: 'Limo de piche',     nm: 'o limo',        hp: 6,   weapon: 'Ácido',           xp: 1.4, firstMove: 0,   kind: 'thing', w: 9,  minDepth: 5, sprite: 'limo', special: 'nofist' },
-    cultista:    { name: 'Cultista da Boca',  nm: 'o cultista',    hp: 4.5, weapon: 'Adaga curva',     xp: 1.4, firstMove: .2,  kind: 'human', w: 12, minDepth: 5, sprite: 'cultista', drop: 'Adaga de cultista', special: 'sermon' },
-    centopeia:   { name: 'Centopeia',         nm: 'a centopeia',   hp: 4.5, weapon: 'Pinças',          xp: 1.4, firstMove: .3,  kind: 'beast', w: 10, minDepth: 6, sprite: 'centopeia' },
-    carnical:    { name: 'Carniçal',          nm: 'o carniçal',    hp: 5,   weapon: 'Garras afiadas',  xp: 1.6, firstMove: .3,  kind: 'beast', w: 10, minDepth: 6, sprite: 'carnical' },
-    sombra:      { name: 'Sombra',            nm: 'a sombra',      hp: 3.5, weapon: 'Toque frio',      xp: 1.5, firstMove: .35, kind: 'thing', w: 9,  minDepth: 5, sprite: 'sombra', special: 'shadow' },
-    afogado:     { name: 'Afogado',           nm: 'o afogado',     hp: 5,   weapon: 'Abraço',          xp: 1.3, firstMove: .05, kind: 'human', w: 10, minDepth: 5, sprite: 'afogado' },
-    olho:        { name: 'Olho',              nm: 'o olho',        hp: 2.5, weapon: 'Olhar',           xp: 1.2, firstMove: .4,  kind: 'thing', w: 8,  minDepth: 6, sprite: 'olho', special: 'eye' },
-    lagarto:     { name: 'Lagarto cego',      nm: 'o lagarto',     hp: 5.5, weapon: 'Mordida cega',    xp: 1.5, firstMove: .2,  kind: 'beast', w: 10, minDepth: 6, sprite: 'lagarto' },
-    bispo:       { name: 'Bispo da Boca',     nm: 'o bispo',       hp: 5.5, weapon: 'Incensário',      xp: 2.0, firstMove: .15, kind: 'human', w: 6,  minDepth: 6, sprite: 'bispo', special: 'sermon' },
-    enxame:      { name: 'Enxame',            nm: 'o enxame',      hp: 4,   weapon: 'Mil mordidas',    xp: 1.4, firstMove: .45, kind: 'thing', w: 9,  minDepth: 5, sprite: 'enxame' },
-    caranguejo:  { name: 'Caranguejo de ossos', nm: 'o caranguejo', hp: 6,  weapon: 'Pinça de osso',   xp: 1.8, firstMove: .05, kind: 'beast', w: 8,  minDepth: 6, sprite: 'caranguejo' },
-    faminto:     { name: 'Faminto',           nm: 'o faminto',     hp: 7,   weapon: 'Soco brutal (x3)', xp: 2.2, firstMove: 0,  kind: 'human', w: 6,  minDepth: 6, sprite: 'faminto' },
-    rainha_aranha: { name: 'Rainha-Aranha',   nm: 'a rainha',      hp: 9,   weapon: 'Veneno',          xp: 3.0, firstMove: .25, kind: 'beast', w: 3,  minDepth: 7, sprite: 'rainha_aranha', boss: true },
-    capataz:     { name: 'Capataz Bento Ferraz', nm: 'o capataz',  hp: 9,   weapon: 'Marreta',         xp: 3.0, firstMove: .05, kind: 'human', w: 3,  minDepth: 7, sprite: 'capataz', boss: true, drop: 'Marreta do capataz' },
+    aranha:      { name: 'Aranha da caverna', nm: 'a aranha',      hp: 4,   weapon: 'Presas',          xp: 1.0, firstMove: .25, kind: 'beast', w: 14, minDepth: 4, maxDepth: 16, biomes: ['fungo', 'pedra'], sprite: 'aranha' },
+    verme:       { name: 'Verme cego',        nm: 'o verme',       hp: 5,   weapon: 'Anéis de dentes', xp: 1.0, firstMove: .05, kind: 'thing', w: 12, minDepth: 5, maxDepth: 17, biomes: ['fungo', 'pedra'], sprite: 'verme' },
+    cao:         { name: 'Cão sem pele',      nm: 'o cão',         hp: 3,   weapon: 'Mordida fraca',   xp: .9,  firstMove: .4,  kind: 'beast', w: 14, minDepth: 2, maxDepth: 8, biomes: ['pedra', 'catacumba'], sprite: 'cao' },
+    esqueleto:   { name: 'Esqueleto',         nm: 'o esqueleto',   hp: 4.5, weapon: 'Espada lascada',  xp: 1.2, firstMove: .15, kind: 'human', w: 14, minDepth: 4, maxDepth: 18, biomes: ['catacumba'], sprite: 'esqueleto', drop: 'Espada quebrada' },
+    mineiro:     { name: 'Mineiro dos Doze',  nm: 'o mineiro',     hp: 4.5, weapon: 'Picareta',        xp: 1.2, firstMove: .1,  kind: 'human', w: 14, minDepth: 4, maxDepth: 18, biomes: ['catacumba', 'pedra'], sprite: 'mineiro', drop: 'Picareta velha', special: 'name' },
+    sanguessuga: { name: 'Sanguessuga',       nm: 'a sanguessuga', hp: 3.5, weapon: 'Sucção',          xp: .8,  firstMove: .1,  kind: 'thing', w: 10, minDepth: 4, maxDepth: 16, biomes: ['inundado', 'fungo'], sprite: 'sanguessuga', special: 'leech' },
+    toupeira:    { name: 'Homem-toupeira',    nm: 'o homem-toupeira', hp: 5, weapon: 'Garras',         xp: 1.3, firstMove: .1,  kind: 'beast', w: 10, minDepth: 5, maxDepth: 17, biomes: ['pedra', 'infernal'], sprite: 'toupeira' },
+    sapo:        { name: 'Sapo albino',       nm: 'o sapo',        hp: 5.5, weapon: 'Língua',          xp: 1.2, firstMove: .3,  kind: 'beast', w: 10, minDepth: 6, maxDepth: 18, biomes: ['inundado', 'fungo'], sprite: 'sapo' },
+    limo:        { name: 'Limo de piche',     nm: 'o limo',        hp: 6,   weapon: 'Ácido',           xp: 1.4, firstMove: 0,   kind: 'thing', w: 9,  minDepth: 7, maxDepth: 19, biomes: ['inundado', 'fungo'], sprite: 'limo', special: 'nofist' },
+    cultista:    { name: 'Cultista da Boca',  nm: 'o cultista',    hp: 4.5, weapon: 'Adaga curva',     xp: 1.4, firstMove: .2,  kind: 'human', w: 12, minDepth: 5, maxDepth: 19, biomes: ['catacumba', 'magico', 'infernal'], sprite: 'cultista', drop: 'Adaga de cultista', special: 'sermon' },
+    centopeia:   { name: 'Centopeia',         nm: 'a centopeia',   hp: 4.5, weapon: 'Pinças',          xp: 1.4, firstMove: .3,  kind: 'beast', w: 10, minDepth: 8, maxDepth: 20, biomes: ['fungo'], sprite: 'centopeia' },
+    carnical:    { name: 'Carniçal',          nm: 'o carniçal',    hp: 5,   weapon: 'Garras afiadas',  xp: 1.6, firstMove: .3,  kind: 'beast', w: 10, minDepth: 7, maxDepth: 20, biomes: ['catacumba', 'infernal'], sprite: 'carnical' },
+    sombra:      { name: 'Sombra',            nm: 'a sombra',      hp: 3.5, weapon: 'Toque frio',      xp: 1.5, firstMove: .35, kind: 'thing', w: 9,  minDepth: 7, maxDepth: 20, biomes: ['magico', 'catacumba'], sprite: 'sombra', special: 'shadow' },
+    afogado:     { name: 'Afogado',           nm: 'o afogado',     hp: 5,   weapon: 'Abraço',          xp: 1.3, firstMove: .05, kind: 'human', w: 10, minDepth: 6, maxDepth: 19, biomes: ['inundado'], sprite: 'afogado' },
+    olho:        { name: 'Olho',              nm: 'o olho',        hp: 2.5, weapon: 'Olhar',           xp: 1.2, firstMove: .4,  kind: 'thing', w: 8,  minDepth: 8, maxDepth: 20, biomes: ['magico'], sprite: 'olho', special: 'eye' },
+    lagarto:     { name: 'Lagarto cego',      nm: 'o lagarto',     hp: 5.5, weapon: 'Mordida cega',    xp: 1.5, firstMove: .2,  kind: 'beast', w: 10, minDepth: 9, maxDepth: 20, biomes: ['infernal', 'fungo'], sprite: 'lagarto' },
+    bispo:       { name: 'Bispo da Boca',     nm: 'o bispo',       hp: 5.5, weapon: 'Incensário',      xp: 2.0, firstMove: .15, kind: 'human', w: 6,  minDepth: 9, maxDepth: 20, biomes: ['catacumba', 'infernal'], sprite: 'bispo', special: 'sermon' },
+    enxame:      { name: 'Enxame',            nm: 'o enxame',      hp: 4,   weapon: 'Mil mordidas',    xp: 1.4, firstMove: .45, kind: 'thing', w: 9,  minDepth: 7, maxDepth: 19, biomes: ['fungo', 'inundado'], sprite: 'enxame' },
+    caranguejo:  { name: 'Caranguejo de ossos', nm: 'o caranguejo', hp: 6,  weapon: 'Pinça de osso',   xp: 1.8, firstMove: .05, kind: 'beast', w: 8,  minDepth: 10, maxDepth: 20, biomes: ['infernal', 'catacumba'], sprite: 'caranguejo' },
+    faminto:     { name: 'Faminto',           nm: 'o faminto',     hp: 7,   weapon: 'Soco brutal (x3)', xp: 2.2, firstMove: 0,  kind: 'human', w: 6,  minDepth: 11, maxDepth: 20, biomes: ['infernal'], sprite: 'faminto' },
+    rainha_aranha: { name: 'Rainha-Aranha',   nm: 'a rainha',      hp: 9,   weapon: 'Veneno',          xp: 3.0, firstMove: .25, kind: 'beast', w: 4,  minDepth: 10, maxDepth: 20, biomes: ['fungo'], sprite: 'rainha_aranha', boss: true },
+    capataz:     { name: 'Capataz Bento Ferraz', nm: 'o capataz',  hp: 9,   weapon: 'Marreta',         xp: 3.0, firstMove: .05, kind: 'human', w: 4,  minDepth: 10, maxDepth: 20, biomes: ['catacumba', 'pedra'], sprite: 'capataz', boss: true, drop: 'Marreta do capataz' },
+    // Lutas diferentes da expansão (biomas novos + mecânicas únicas)
+    cego_lamparina: { name: 'Cego da Lamparina', nm: 'o cego',      hp: 6.5, weapon: 'Gancho de ferro',  xp: 2.0, firstMove: .25, kind: 'human', w: 12, minDepth: 3, maxDepth: 15, biomes: ['pedra', 'catacumba', 'inundado'], sprite: 'cego_lamparina', special: 'lightfight', drop: 'Lanterna cega' },
+    afogado_mare:   { name: 'Afogado da Maré',   nm: 'o afogado da maré', hp: 7.5, weapon: 'Corrente submersa', xp: 2.4, firstMove: .15, kind: 'thing', w: 14, minDepth: 6, maxDepth: 20, biomes: ['inundado'], sprite: 'afogado_mare', special: 'tide' },
+    espelho_vivo:   { name: 'Espelho Vivo',      nm: 'o espelho',   hp: 7.0, weapon: 'Reflexo cortante', xp: 2.6, firstMove: .2,  kind: 'thing', w: 14, minDepth: 8, maxDepth: 20, biomes: ['magico'], sprite: 'espelho_vivo', special: 'mirror' },
+    gigante_fungo:  { name: 'Colosso de Esporos', nm: 'o colosso',  hp: 11.0, weapon: 'Punho de raiz',   xp: 3.5, firstMove: .05, kind: 'beast', w: 5,  minDepth: 9, maxDepth: 20, biomes: ['fungo'], sprite: 'gigante_fungo', boss: true, special: 'duo', drop: 'Foice de esporos' },
+    sino_brasa:     { name: 'O Sino de Brasa',   nm: 'o sino',      hp: 11.5, weapon: 'Badalo incandescente', xp: 4.0, firstMove: .1, kind: 'thing', w: 5, minDepth: 13, maxDepth: 20, biomes: ['infernal'], sprite: 'sino_brasa', boss: true, special: 'ember', drop: 'Martelo de forja' },
     // Só aparecem por evento (w: 0)
     imitador:    { name: 'Imitador',          nm: 'o imitador',    hp: 5,   weapon: 'Boca vertical',   xp: 1.8, firstMove: .2,  kind: 'thing', w: 0, minDepth: 99, sprite: 'imitador' },
     mimico:      { name: 'Baú mímico',        nm: 'o baú',         hp: 5,   weapon: 'Dentes de baú',   xp: 1.6, firstMove: .3,  kind: 'thing', w: 0, minDepth: 99, sprite: { idle: 'bau_mimico', attack: 'bau_mimico_aberto', taunt: 'bau_mimico_aberto' } },
     guardiao:    { name: 'Guardião de Ossos', nm: 'o guardião',    hp: 10,  weapon: 'Lança de fêmures', xp: 4.0, firstMove: .1, kind: 'human', w: 0, minDepth: 99, sprite: 'guardiao', boss: true },
     eco_faminto: { name: 'Eco Faminto',       nm: 'o eco faminto', hp: 9,   weapon: 'Muitas mãos',     xp: 4.0, firstMove: .2,  kind: 'thing', w: 0, minDepth: 99, sprite: 'eco_faminto', boss: true }
   },
-  bluff: { base: .1, perDepth: .035, boss: .04, lensSees: .45 }, // chance do inimigo fingir (pista de outra intenção); com percepção >= 3 a Lente às vezes denuncia
+  bluff: { base: .1, perDepth: .015, boss: .04, lensSees: .45 }, // chance do inimigo fingir (pista de outra intenção); com percepção >= 3 a Lente às vezes denuncia
   firstMoveSpread: 2,   // chance de agir primeiro = 0.5 + (seu firstMove - o dele) * isto (antes era sempre o mais rápido)
   manName: 'Elias',     // o nome do homem preso no trono (ponta solta: troque à vontade)
-  voiceLieStart: 3,     // a partir desta profundidade a Voz começa a mentir sobre o que tem nas entradas
-  ghost: { hpBase: 2.4, hpPerDepth: 0.3, dmgScale: 0.6, xp: 1.0, firstMove: 0.05 }, // fantasma herda a arma, mas enfraquecida
+  voiceLieStart: 4,     // a partir desta profundidade a Voz começa a mentir sobre o que tem nas entradas
+  ghost: { hpBase: 2.4, hpPerDepth: 0.14, dmgScale: 0.6, xp: 1.0, firstMove: 0.05 }, // fantasma herda a arma, mas enfraquecida
   campHeal: { mults: [0.1, 0.2, 0.3, 0.4, 0.5], w: [55.4, 20.8, 11.1, 7.2, 5.5] }, // campfire.py
-  roomWeights: { combat: 34, chest: 11, campfire: 10, shop: 9, npc: 9, ghost: 9, empty: 5, special: 24 },
+  roomWeights: { combat: 34, chest: 11, campfire: 11, shop: 9, npc: 9, ghost: 9, empty: 5, special: 28 },
   voiceSave: true,              // a Voz te salva da morte 1x por run (se você obedece)
   voiceHelpAgainstAdvice: 0.75  // chance da Voz ajudar quando você escolhe o caminho que ela desaconselhou
 };
@@ -70,6 +76,7 @@ const WEAPONS = {
   'Toque frio': { dmg: 1.5 }, 'Abraço': { dmg: 1.4 }, 'Olhar': { dmg: 1.2 }, 'Boca vertical': { dmg: 2.0 }, 'Mordida cega': { dmg: 1.6 }, 'Incensário': { dmg: 1.4 },
   'Mil mordidas': { dmg: 1.0 }, 'Pinça de osso': { dmg: 1.6 }, 'Soco brutal (x3)': { dmg: 1.95 }, 'Veneno': { dmg: 2.2 }, 'Marreta': { dmg: 2.6 },
   'Lança de fêmures': { dmg: 2.6 }, 'Muitas mãos': { dmg: 2.4 }, 'Dentes de baú': { dmg: 1.7 },
+  'Gancho de ferro': { dmg: 1.5 }, 'Corrente submersa': { dmg: 1.7 }, 'Reflexo cortante': { dmg: 1.8 }, 'Punho de raiz': { dmg: 2.3 }, 'Badalo incandescente': { dmg: 2.5 }
 };
 // ---------- Arsenal do JOGADOR (roguelike: cada arma tem um traço) ----------
 // tier: 1 raso, 2 meio, 3 raro. icon: 0-7 itens, 8-15 itens_2, 16-23 itens_3, 24-31 itens_4, 32-39 itens_5. hand: sprite mao_<hand>
@@ -111,7 +118,8 @@ const ARSENAL = {
   'Espada do esqueleto': { tier: 2, dmg: .95, icon: 44, hand: 'espada', crit: .12, react: .06, desc: 'O dono não precisa mais.' },
   'Lança de osso':       { tier: 1, dmg: .75, icon: 45, hand: 'haste', fm: .1, desc: 'Leve e comprida.' },
   'Faca do goblin':      { tier: 1, dmg: .65, icon: 46, hand: 'faca', bleed: .2, fm: .08, desc: 'Pequena, suja, rápida.' },
-  'Soco-inglês de ferro': { tier: 2, dmg: .8, icon: 47, hand: 'punho', fm: .12, stun: .08, desc: 'Ferro frio nos nós dos dedos.' }
+  'Soco-inglês de ferro': { tier: 2, dmg: .8, icon: 47, hand: 'punho', fm: .12, stun: .08, desc: 'Ferro frio nos nós dos dedos.' },
+  'Lanterna cega':       { tier: 2, dmg: .9, icon: 37, hand: 'tocha', light: 10, vs: { thing: 1.4 }, desc: 'Quase apagada, mas enxerga o que foge da luz.' }
 };
 for (const k in ARSENAL) WEAPONS[k] = Object.assign({ dmg: (WEAPONS[k] || {}).dmg || .5 }, ARSENAL[k], ARSENAL[k].dmg ? { dmg: ARSENAL[k].dmg } : {});
 const LOOT = t => Object.keys(ARSENAL).filter(k => ARSENAL[k].tier === t);
@@ -132,7 +140,7 @@ const AFFIX = {
   'do Ouro':     a => { a.dmg = n2(a.dmg * 1.4); a.selfDmg = n2((a.selfDmg || 0) + .08); },
   'Eterna':      a => { delete a.uses; }   // só sorteia em arma frágil
 };
-function rollRarity(bonus = 0) { const d = (P ? P.depth : 1) + bonus; return weighted(['comum', 'raro', 'lendario'], [Math.max(30, 74 - d * 4), 22 + d * 2, 3 + d * 1.6]); }
+function rollRarity(bonus = 0) { const d = (P ? P.depth : 1) + bonus; return weighted(['comum', 'raro', 'lendario'], [Math.max(25, 76 - d * 2.2), 20 + d * 1.4, 2 + d * .9]); }
 function makeWeapon(base, rarity) {
   if (!rarity || rarity === 'comum' || !ARSENAL[base] || base === 'Soco') return base;
   const pool = Object.keys(AFFIX).filter(k => k !== 'Eterna' || ARSENAL[base].uses).sort(() => Math.random() - .5);
@@ -158,7 +166,7 @@ function weaponTraits(w) { // texto curto dos traços pra UI
 const isRare = w => (WEAPONS[w] || {}).rarity === 'raro', isLeg = w => (WEAPONS[w] || {}).rarity === 'lendario' || (WEAPONS[w] || {}).tier === 3;
 
 for (const k in CFG.enemies) CFG.enemies[k].key = k;
-Object.assign(CFG.enemies.rat, { maxDepth: 4 }); Object.assign(CFG.enemies.morcego, { maxDepth: 5 });
+Object.assign(CFG.enemies.rat, { maxDepth: 5 }); Object.assign(CFG.enemies.morcego, { maxDepth: 9 });
 CFG.enemies.rainha_aranha.drop = 'Presa da Rainha'; CFG.enemies.eco_faminto.drop = 'Mão do Eco'; CFG.enemies.carnical.drop = 'Fêmur afiado';
 CFG.enemies.faminto.drop = 'Martelo de forja'; CFG.enemies.guardiao.drop = null; CFG.enemies.esqueleto.drop = 'Espada do esqueleto';
 CFG.enemies.goblin.drop = 'Faca do goblin'; CFG.enemies.mineiro.drop = 'Picareta dos Doze'; CFG.enemies.bispo.drop = 'Incensário';
@@ -174,6 +182,11 @@ const ENEMY_INTRO = {
   bispo: 'Um sacerdote balança um incensário. A fumaça tem cheiro de carne.', enxame: 'Mil asinhas. O ar fica preto.',
   caranguejo: 'Uma carapaça feita de crânios se move de lado. Pinças de osso.', faminto: 'Uma coisa enorme e inchada. Ela só sabe uma palavra: fome.',
   rainha_aranha: 'A teia inteira treme. Ela tem um rosto. Quase humano.', capataz: 'Um gigante de colete de couro, com uma marreta. O capataz dos Doze.',
+  cego_lamparina: 'Um mineiro de olhos costurados inclina a cabeça. Ele ouve a chama do seu isqueiro.',
+  afogado_mare: 'Água preta brota pelas frestas do chão. Algo envolto em correntes ergue o rosto.',
+  espelho_vivo: 'Um vulto feito de cacos de espelho e mercúrio imita a sua postura.',
+  gigante_fungo: 'Raízes e ossos se levantam num colosso cego. No ombro dele, algo pequeno sacode um sininho.',
+  sino_brasa: 'Um sino de ferro rachado respira calor. Cada batida faz a brasa subir pela pedra.',
   imitador: 'A pele dele escorre como cera. Uma boca vertical se abre no rosto.', mimico: 'O baú anda. O baú tem língua.',
   guardiao: 'Na frente da última passagem, algo feito de ossos se levanta.', eco_faminto: 'O ar gela. Um coro de vozes conhecidas.'
 };

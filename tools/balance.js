@@ -47,12 +47,12 @@ function fight(ekey, weapon = 'Soco', hp = 10, skill = 1, bonus = 0) {
   return { win: false, php, turns, timeout: true };
 }
 let DEPTH = 1, PERC = 1;
-const N = 3000, skill = +(process.argv[2] || .8);
-const weaponFor = d => d <= 2 ? 'Soco' : d <= 4 ? 'Faca de cozinha' : d <= 6 ? 'Picareta velha' : 'Marreta do capataz';
-console.log(`skill ${skill} | inimigo (prof) arma: vitória% | HP perdido médio (vitórias) | turnos`);
+const N = 3000, skill = +(process.argv[2] || .8), HP0 = CFG.player.hp || 12;
+const weaponFor = d => d <= 3 ? 'Soco' : d <= 7 ? 'Faca de cozinha' : d <= 13 ? 'Picareta velha' : 'Marreta do capataz';
+console.log(`skill ${skill} | HP ${HP0} | inimigo (prof) arma: vitória% | HP perdido médio (vitórias) | turnos`);
 for (const k in CFG.enemies) {
-  const e = CFG.enemies[k], d = e.minDepth > 50 ? 8 : e.minDepth, w = weaponFor(d);
-  DEPTH = d; PERC = d >= 5 ? 3 : 2; let wins = 0, lost = 0, t = 0;
-  for (let i = 0; i < N; i++) { const r = fight(k, w, 10, skill); if (r.win) { wins++; lost += 10 - r.php; } t += r.turns; }
-  console.log(`${k.padEnd(14)} d${String(d).padEnd(2)} ${w.padEnd(20)} ${(wins / N * 100).toFixed(0).padStart(3)}% | -${(lost / Math.max(1, wins)).toFixed(1)} HP | ${(t / N).toFixed(1)} t`);
+  const e = CFG.enemies[k], d = e.minDepth > 50 ? CFG.throneDepth : e.minDepth, w = weaponFor(d);
+  DEPTH = d; PERC = d >= 9 ? 3 : 2; let wins = 0, lost = 0, t = 0;
+  for (let i = 0; i < N; i++) { const r = fight(k, w, HP0, skill); if (r.win) { wins++; lost += HP0 - r.php; } t += r.turns; }
+  console.log(`${k.padEnd(15)} d${String(d).padEnd(2)} ${w.padEnd(20)} ${(wins / N * 100).toFixed(0).padStart(3)}% | -${(lost / Math.max(1, wins)).toFixed(1)} HP | ${(t / N).toFixed(1)} t`);
 }

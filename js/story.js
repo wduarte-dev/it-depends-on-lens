@@ -113,7 +113,7 @@ const Cut = {
 };
 
 const Story = {
-  NEED: 10, PER_RUN: 2, // nome + história inteira pra o nome funcionar no trono
+  NEED: 10, PER_RUN: 3, // nome + história inteira pra o nome funcionar no trono
   pages() { return Memory.data.pages || (Memory.data.pages = []); },
   nextPage() { const p = this.pages(); if (p.length >= DIARY.length || (P && (P.pagesRun || 0) >= this.PER_RUN)) return -1; return p.length; },
   lore() { const n = this.pages().length; return pick(WALL_LORE[Math.min(n, WALL_LORE.length - 1)]); },
