@@ -5,7 +5,8 @@ Roguelike de escolhas numa mina amaldiçoada, no navegador. Uma Voz te guia até
 ## Jogar
 - **Mais fácil:** dê dois cliques no `index.html`. Funciona direto do disco.
 - **Melhor (som com variação de pitch):** na pasta do jogo, rode `python3 -m http.server 8000` e abra `http://localhost:8000`.
-- Use fone. O mouse é a luz do isqueiro. Espaço ou clique no texto pula a digitação.
+- Use fone. O mouse (ou o dedo) é a luz do isqueiro. Cada fala espera um clique/toque (ou Espaço/Enter): o 1º termina de escrever, o 2º passa. Só a pista do inimigo na luta aparece direto com as opções.
+- **No celular:** abra o link do jogo e use **INSTALAR APP** (Android) ou, no iPhone, Compartilhar → *Adicionar à Tela de Início*. O app abre em tela cheia, deitado. **BAIXAR OFFLINE** guarda tudo (~45 MB) pra jogar sem internet.
 
 ## Como funciona
 - **Combate:** leia o que o inimigo faz antes de agir. Quem avança, você desvia; quem recua, você provoca; quem debocha, você bate. Três provocações liberam o Ataque Imprevisível. Cuidado: quanto mais fundo, mais eles **fingem** (com percepção 3+ a Lente às vezes denuncia o blefe).
@@ -22,7 +23,9 @@ Roguelike de escolhas numa mina amaldiçoada, no navegador. Uma Voz te guia até
 | `css/style.css` | visual |
 | `js/` | `config` (balanceamento) · `core` · `audio` · `visual` · `draw` · `data` (textos) · `game` (encruzilhada) · `rooms` (baú, fogueira) · `combat` · `encounters` (fantasma, NPC, loja, sala vazia) · `throne` · `story` (diário, flashbacks, finais) · `special` (22 salas) · `main` |
 | `img/` | sprites |
-| `sfx/` | sons (ElevenLabs), ver `docs/audio.md` |
+| `sfx/` | sons (ElevenLabs), `.ogg` + cópia `.mp3` pro iPhone, ver `docs/audio.md` |
+| `mus/` | músicas que alternam por camada (arquivos `pedra_1.mp3`…), prompts e nomes em `docs/PROMPTS.md` |
+| `manifest.webmanifest`, `sw.js`, `js/pwa.js`, `icons/` | PWA (instalar, tela cheia, offline). `python3 tools/pwa.py` regenera ícones e listas |
 | `tools/` | robôs de teste e balanceamento |
 
 ## Desenvolvimento
@@ -34,3 +37,13 @@ Roguelike de escolhas numa mina amaldiçoada, no navegador. Uma Voz te guia até
   - `node tools/test_endings.js` confere A Saída, O Nome (com e sem páginas) e o pós-créditos.
   - `node tools/bot.js 120` joga sozinho por 2 min e lista erros/travamentos.
   - `node tools/balance.js 0.8` simula cada luta (0.8 = jogador que lê bem as pistas).
+
+## Sistemas recentes
+- **Música** (`mus/`, `js/music.js`): faixas por camada da mina em rodízio. `tools/audio/musica.py` corta silêncio, nivela (-18 LUFS), suaviza finais cortados e mede a cauda de cada faixa (`mus/index.json`). A próxima entra antes do fim em crossfade de potência constante; luta corta por cima e a caverna volta de onde parou.
+- **Esquiva com timing**: ao esquivar um ataque, um anel fecha no centro; tocar na janela vermelha = esquiva perfeita (com contra-ataque). Cada criatura tem ritmo fixo (`Combat.timing`).
+- **IA dos inimigos** (`Combat.think`): personalidade por tipo, lê seus hábitos (repetir a mesma ação vira contra), reage a vida baixa e ao combo carregado.
+- **Memória da luta**: o que você descobre no STATUS fica nos cantos (esquerda = você, direita = inimigo), com a idade da informação.
+- **Replay**: falas já ouvidas não repetem (`Memory.fresh`/`Memory.once`); intro curta e diferente a partir da 2ª tentativa, comentando a última morte/final.
+- **Entradas bloqueadas** (`BLOCKED` em data.js): passar por desabamento, grade, poço etc. é narrado e pode custar vida.
+- **CONFIG**: volume de música/efeitos, som, tela cheia, instalar app, baixar offline e RESETAR TUDO (dois toques).
+- Efeitos `gfx_*` e mãos `mao_*` em `.webp` com transparência real.

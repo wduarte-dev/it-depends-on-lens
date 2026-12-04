@@ -7,7 +7,7 @@ function fitFrame() {
 }
 addEventListener('resize', fitFrame); fitFrame();
 addEventListener('mousemove', e => { V.mx = e.clientX / innerWidth; V.my = e.clientY / innerHeight; });
-addEventListener('touchmove', e => { const t = e.touches[0]; V.mx = t.clientX / innerWidth; V.my = t.clientY / innerHeight; }, { passive: true });
+['touchstart', 'touchmove'].forEach(ev => addEventListener(ev, e => { const t = e.touches[0]; if (t) { V.mx = t.clientX / innerWidth; V.my = t.clientY / innerHeight; } }, { passive: true }));
 
 const dustC = $('dust'), dctx = dustC.getContext('2d'); let dust = [];
 function sizeDust() { dustC.width = innerWidth; dustC.height = innerHeight; dust = Array.from({ length: 60 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 1.6 + .3, vx: (Math.random() - .5) * .15, vy: Math.random() * .2 + .03, a: Math.random() })); }
@@ -26,8 +26,11 @@ function loop() {
   if (!V.busy) {
     let sx = 0, sy = 0;
     if (V.shake > .4) { sx = (Math.random() - .5) * V.shake; sy = (Math.random() - .5) * V.shake; V.shake *= .85; } else V.shake = 0;
-    const px = (.5 - V.cx) * 26 + sx, py = (.5 - V.cy) * 16 + Math.sin(V.t * .9) * 3.5 + sy;
-    $('camera').style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0) scale(1.02)`;
+    // balanço de cabeça leve: respiração (sobe/desce) + oito lento de lado + inclinação mínima; em luta, mais tenso e rápido
+    const tense = C && C.active ? 1.6 : 1, bt = V.t * tense;
+    const bx = Math.sin(bt * .45) * 4, by = Math.sin(bt * .9) * 3.5 + Math.abs(Math.sin(bt * .45)) * 2.5, br = Math.sin(bt * .45 + .6) * .35;
+    const px = (.5 - V.cx) * 26 + sx + bx, py = (.5 - V.cy) * 16 + by + sy;
+    $('camera').style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0) rotate(${br.toFixed(3)}deg) scale(1.025)`;
   }
   // poeira só aparece perto da luz
   dctx.clearRect(0, 0, dustC.width, dustC.height);
@@ -48,6 +51,7 @@ function setLight(r) { V.lightTarget = r; }
 // GFX: overlays recebidos (gfx_*) e mão do jogador (mao_*). Sem o sprite, não faz nada (o flash continua)
 const GFX = {
   pop(name, blend = 'mul', o = {}) {
+    if (name === 'gfx_sangue_2') name = pick(['gfx_sangue_1', 'gfx_sangue_2', 'gfx_sangue_3'].filter(n => SPR[n])) || name; // varia o respingo se houver mais de um
     if (!SPR[name]) return;
     const im = document.createElement('img'), s = o.size || 46, rot = o.rot != null ? o.rot : (Math.random() - .5) * 50;
     im.src = SPR[name]; im.className = blend; im.style.width = s + '%';
@@ -73,6 +77,27 @@ const GFX = {
 };
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 
+// HUD de memória da luta: esquerda = o que você sabe de você, direita = o que sabe do inimigo. "????" até checar no STATUS.
+// É memória, não leitura ao vivo: mostra há quantos turnos você olhou (o valor real já pode ter mudado).
+const ICO = { // ícones desenhados (traço de nanquim)
+  hp: '<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.6-9.2-9C1.3 8.6 3.4 5 6.8 5c2 0 3.4 1.1 5.2 3 1.8-1.9 3.2-3 5.2-3 3.4 0 5.5 3.6 4 7-2.2 4.4-9.2 9-9.2 9z"/></svg>',
+  dmg: '<svg viewBox="0 0 24 24"><path d="M4 20l9-9M13 11l6-6 1 1-6 6M7 15l2 2M5 19l-1 1"/><path d="M16 15c1 1 1 3 0 4M19 13c1.5 2 1.5 5 0 7"/></svg>',
+  eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  guard: '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.4 8.3-7 10-3.6-1.7-7-5-7-10V6z"/><path d="M12 7l-2 4 3 2-2 4"/></svg>'
+};
+const Mem = {
+  show() { $('mem-l').classList.add('on'); $('mem-r').classList.add('on'); this.draw(); },
+  hide() { $('mem-l').classList.remove('on'); $('mem-r').classList.remove('on'); },
+  row(ic, k, m, extra = '') { const age = m ? C.turn - m.t : 0;
+    return `<div class="mrow${m ? '' : ' unk'}">${ICO[ic]}<b>${k}</b><span>${m ? m.v + extra : '????'}</span>${m ? `<i>${age ? 'há ' + age + ' turno' + (age > 1 ? 's' : '') : 'agora'}</i>` : ''}</div>`; },
+  draw(flashIt) {
+    if (!C || !$('mem-l')) return; const m = C.mem;
+    $('mem-l').innerHTML = `<h4>SUA MEMÓRIA</h4>${this.row('hp', 'HP', m.plyrHp)}${this.row('dmg', 'DANO', m.plyrDmg)}`;
+    $('mem-r').innerHTML = `<h4>${(C.name || 'INIMIGO').toUpperCase()}</h4>${this.row('eye', 'HP', m.enemyHp)}${this.row('guard', 'DANO', m.enemyDmg, m.enemyDmg ? ' · ' + m.enemyDmg.w : '')}`;
+    if (flashIt) ['mem-l', 'mem-r'].forEach(id => { const e = $(id); e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash'); });
+  }
+};
+
 // imagens faltando: tenta fallback, senão avisa
 const missing = new Set();
 document.querySelectorAll('img').forEach(img => img.addEventListener('error', () => {
@@ -92,13 +117,16 @@ const SPRITE_EXTRA = [
   ...['aranha', 'verme', 'cao', 'esqueleto', 'mineiro', 'sanguessuga', 'toupeira', 'sapo', 'limo', 'cultista', 'centopeia', 'carnical', 'sombra', 'afogado', 'olho',
     'imitador', 'lagarto', 'bispo', 'enxame', 'caranguejo', 'faminto', 'rainha_aranha', 'capataz', 'guardiao', 'eco_faminto'].map(e => e + '_idle'),
   ...['agua', 'boca', 'costelas', 'desabada', 'escada', 'fenda', 'grade', 'maos', 'olhos', 'poco', 'porta', 'raizes', 'rosto', 'runas', 'teias', 'velas'].map(e => 'entrada_' + e),
-  'cat_ossario', 'cat_tumba', 'cat_grade', 'cat_sarcofago', 'cat_buraco', 'cat_capela', 'fun_cogumelos', 'fun_casulo', 'fun_lago', 'fun_raiz', 'fun_esporos', 'fun_garganta',
-  'gfx_impacto', 'gfx_garras', 'gfx_sangue_2', 'gfx_faiscas', 'gfx_poeira', 'bau_mimico',
+  'cat_ossario', 'cat_tumba', 'cat_grade', 'cat_sarcofago', 'cat_buraco', 'cat_capela', 'fun_cogumelos', 'fun_casulo', 'fun_lago', 'fun_raiz', 'fun_esporos', 'fun_garganta', 'entrada_trilho', 'entrada_elevador', 'entrada_cordas', 'cat_nicho', 'cat_estatuas', 'cat_velario', 'fun_ninho', 'fun_olhos', 'fun_cachoeira',
+  'gfx_sangue_1', 'gfx_sangue_3', 'gfx_rachadura', 'gfx_tinta', 'gfx_maos', 'gfx_rosto', 'gfx_ossos', 'gfx_fumaca', 'gfx_nevoa', 'gfx_chama', 'gfx_olhos', 'gfx_lente',
+  'gfx_impacto', 'gfx_garras', 'gfx_sangue_2', 'gfx_faiscas', 'gfx_poeira', 'bau_mimico', 'bau_mimico_aberto',
   ...['poco_desejos', 'altar', 'espelho', 'diario', 'cela', 'cogumelos', 'estatua', 'rio', 'ninho', 'armadilha', 'jogo', 'cadaver', 'cemiterio', 'forja', 'capela',
     'acampamento', 'saida_falsa', 'porta_selada', 'fonte', 'ponte', 'sino'].map(e => 'sala_' + e),
   'elias_queda', 'elias_idolo', 'elias_trono', 'elias_voz', 'pagina_1', 'pagina_2', 'pagina_3', 'itens_2', 'itens_3', 'itens_4', 'itens_5', 'itens_6',
-  ...['punho', 'punho2', 'faca', 'adaga', 'espada', 'lamina', 'porrete', 'porrete2', 'haste', 'picareta', 'marreta', 'femur', 'tocha', 'revolver', 'estilingue'].map(e => 'mao_' + e)];
-const probe = name => new Promise(res => { const im = new Image(); im.onload = () => { SPR[name] = im.src; res(); }; im.onerror = () => res(); im.src = 'img/' + name + '.jpg'; });
+  ...['punho', 'punho2', 'faca', 'adaga', 'espada', 'lamina', 'porrete', 'porrete2', 'haste', 'picareta', 'marreta', 'femur', 'tocha', 'revolver', 'estilingue', 'lanca'].map(e => 'mao_' + e)];
+// efeitos (gfx_) e mãos (mao_) vêm em .webp com transparência de verdade (sem fundo branco/preto); o resto é .jpg
+const probe = name => new Promise(res => { const exts = /^(gfx|mao)_/.test(name) && name !== 'gfx_rosto' ? ['webp', 'jpg'] : ['jpg'];
+  const tryExt = i => { if (i >= exts.length) return res(); const im = new Image(); im.onload = () => { SPR[name] = im.src; res(); }; im.onerror = () => tryExt(i + 1); im.src = 'img/' + name + '.' + exts[i]; }; tryExt(0); });
 const spritesReady = Promise.all(SPRITE_LIST.map(probe)).then(() => { if (SPR.titulo) $('title-bg').style.backgroundImage = `url(${SPR.titulo})`; });
 const extrasReady = spritesReady.then(async () => { for (let i = 0; i < SPRITE_EXTRA.length; i += 6) await Promise.all(SPRITE_EXTRA.slice(i, i + 6).map(probe)); });
 
@@ -109,7 +137,7 @@ const Text = {
     const t = Flow.tok; clearInterval(this.timer); this.waiting = null;
     const el = $('text'); el.className = kind || ''; $('speaker').textContent = speaker || '';
     this.kind = kind; this.full = text;
-    if ((kind === 'voice' || kind === 'thing') && text.length > 3 && chance(.55)) SFX.play('sussurro', kind === 'thing' ? .6 : .32, { echo: true, rate: kind === 'thing' ? .7 : 1 });
+    if ((kind === 'voice' || kind === 'thing') && text.length > 3 && chance(.55)) SFX.play('sussurro', kind === 'thing' ? .55 : .3, { echo: true, rate: kind === 'thing' ? .85 : 1 });
     const plain = text.replace(/\*/g, '');
     el.textContent = '';
     return new Promise(res => {
@@ -135,19 +163,6 @@ const Text = {
 // Clique em qualquer lugar da tela (fora de botões/menus) ou Espaço/Enter passa o diálogo
 document.addEventListener('click', e => { if (!e.target.closest('#choices,#modal,.mini-btn,#title,#dev,#page,#cutscene,button,input,select')) Text.advance(); });
 addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest('button,input,select') && (Text.skip || Text.waiting)) { e.preventDefault(); Text.advance(); } });
-
-// Tela cheia
-const Fs = {
-  on() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
-  toggle() {
-    const d = document, el = d.documentElement;
-    if (this.on()) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
-    else { const f = el.requestFullscreen || el.webkitRequestFullscreen; if (f) f.call(el).catch(() => {}); }
-  },
-  sync() { const b = $('fs-btn'); if (b) b.textContent = this.on() ? 'SAIR DA TELA CHEIA' : 'TELA CHEIA'; fitFrame(); }
-};
-document.addEventListener('fullscreenchange', () => Fs.sync()); document.addEventListener('webkitfullscreenchange', () => Fs.sync());
-
 const voice = (t) => Text.say(P && P.voiceName ? P.voiceName : 'A VOZ', t, 'voice');
 const ghostSay = (who, t) => Text.say(who, t, 'ghost');
 const narr = (t) => Text.say('', t, null, 20);

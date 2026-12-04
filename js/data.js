@@ -18,7 +18,27 @@ const ENT_INFO = {
   ossario: { label: 'Ossuário', desc: 'o ossuário' }, tumba: { label: 'Tumba', desc: 'a tumba' }, cripta: { label: 'Cripta', desc: 'a cripta' },
   sarcofago: { label: 'Sarcófago', desc: 'o sarcófago' }, buraco: { label: 'Buraco', desc: 'o buraco' }, capela: { label: 'Capela', desc: 'a capela' },
   cogumelos: { label: 'Cogumelos', desc: 'a dos cogumelos' }, casulo: { label: 'Casulo', desc: 'o casulo' }, lago: { label: 'Lago', desc: 'o lago' },
-  raiz: { label: 'Raiz oca', desc: 'a raiz oca' }, esporos: { label: 'Esporos', desc: 'a dos esporos' }, garganta: { label: 'Garganta', desc: 'a garganta' }
+  raiz: { label: 'Raiz oca', desc: 'a raiz oca' }, esporos: { label: 'Esporos', desc: 'a dos esporos' }, garganta: { label: 'Garganta', desc: 'a garganta' },
+  trilho: { label: 'Trilho', desc: 'o trilho' }, elevador: { label: 'Elevador', desc: 'o elevador' }, cordas: { label: 'Cordas', desc: 'a das cordas' },
+  nicho: { label: 'Nichos', desc: 'a dos nichos' }, estatuas: { label: 'Estátuas', desc: 'a das estátuas' }, velario: { label: 'Candelabro', desc: 'o candelabro' },
+  ninhofungo: { label: 'Ninho', desc: 'o ninho' }, olhosfungo: { label: 'Olhos', desc: 'a dos olhos vivos' }, cachoeira: { label: 'Cachoeira', desc: 'a cachoeira' }
+};
+// Entradas que estão fechadas no desenho: o jogo narra como você passa (e às vezes cobra)
+const BLOCKED = {
+  desabado: { risk: .45, dmg: .5, cause: 'soterrado num desabamento', t: ['Você cava entre as pedras soltas até abrir um vão. Entra rastejando, de barriga.', 'Tem uma brecha no alto do entulho. Você escala e se espreme por ela.', 'Você puxa uma pedra. O monte inteiro range. Passa antes que ele decida cair.'], hurt: ['Uma pedra desce e acerta seu ombro.', 'O vão fecha um pouco enquanto você passa. Rala as costelas inteiras.'] },
+  grade: { risk: .3, dmg: .5, cause: 'preso numa grade enferrujada', t: ['A grade está podre embaixo. Você chuta até uma barra ceder e passa por baixo.', 'Duas barras estão tortas o bastante. Você tira o ar do peito e se espreme.'], hurt: ['A ferrugem abre um corte no seu braço.', 'Uma ponta de ferro rasga sua perna.'] },
+  cripta: { risk: .3, dmg: .5, cause: 'preso numa grade de cripta', t: ['O cadeado é mais velho que você. Duas pancadas e ele cai.', 'Você levanta a grade pelos dentes do chão. Range alto demais.'], hurt: ['A grade escapa e desce no seu pé.'] },
+  porta: { risk: .2, dmg: .5, cause: 'esmagado por uma porta', t: ['A porta está emperrada. Você põe o ombro e empurra até abrir um palmo. Dá.', 'A tranca está do outro lado. Você enfia os dedos no vão e força até a madeira podre ceder.'], hurt: ['A madeira lasca e uma farpa entra na sua mão.'] },
+  tumba: { risk: .25, dmg: .5, cause: 'preso numa tumba', t: ['A laje da tumba está mal assentada. Você empurra até abrir espaço pra um corpo. O seu.'], hurt: ['A laje volta e prende seus dedos.'] },
+  sarcofago: { risk: .25, dmg: .5, cause: 'esmagado por uma tampa de pedra', t: ['Você arrasta a tampa do sarcófago. Embaixo dele não tem chão: tem degraus.'], hurt: ['A tampa escorrega e esmaga sua mão.'] },
+  teias: { risk: .3, dmg: .5, cause: 'envenenado nas teias', t: ['Você queima as teias com o isqueiro. Elas chiam e encolhem.', 'Você rasga as teias com as mãos. Gruda em tudo.'], hurt: ['Algo pequeno morde seu pescoço no meio das teias.'] },
+  poco: { risk: .35, dmg: .5, cause: 'caiu no fundo de um poço', t: ['Você desce pelo poço apoiando pés e costas nas paredes.', 'Tem uma corda podre no poço. Você desce por ela, rezando.'], hurt: ['A corda arrebenta no último metro. Você cai.', 'O pé escorrega e você desce raspando a pedra.'] },
+  cordas: { risk: .3, dmg: .5, cause: 'caiu das cordas', t: ['Você testa as cordas, escolhe a menos podre e desce.', 'Você se pendura nas cordas e desce de mão em mão.'], hurt: ['Uma corda arrebenta. Você cai os últimos metros.'] },
+  elevador: { risk: .4, dmg: .5, cause: 'caiu no poço do elevador', t: ['O elevador está quebrado. Você desce pelo cabo, devagar, sentindo cada fio solto na palma.', 'Você pula pra dentro da gaiola. Ela desce meio metro de uma vez e trava.'], hurt: ['A gaiola despenca o resto do caminho com você dentro.', 'O cabo queima suas mãos na descida.'] },
+  costelas: { risk: .15, dmg: .5, cause: 'empalado em costelas', t: ['Você passa de lado entre as costelas gigantes. Elas parecem respirar.'], hurt: ['Uma ponta de osso abre sua pele.'] },
+  raizes: { risk: .15, dmg: .5, cause: 'preso nas raízes', t: ['Você arranca as raízes que fecham a passagem. Elas sangram seiva escura.'], hurt: ['Uma raiz se aperta no seu tornozelo antes de soltar.'] },
+  casulo: { risk: .25, dmg: .5, cause: 'dissolvido num casulo', t: ['Você abre o casulo com as unhas e entra pelo rasgo. É quente lá dentro.'], hurt: ['O líquido do casulo queima sua pele.'] },
+  cachoeira: { risk: .2, dmg: .5, cause: 'afogado numa cachoeira negra', t: ['Você atravessa a cachoeira negra prendendo a respiração. A água tem gosto de ferro.'], hurt: ['A força da água te joga contra a pedra.'] }
 };
 const por = d => d.startsWith('a ') ? 'pela ' + d.slice(2) : d.startsWith('o ') ? 'pelo ' + d.slice(2) : 'por ' + d;
 // Painéis verticais (sem brilho pintado: o brilho da Lente é sempre código). layer 1 = pedra (1-3), 2 = catacumbas (4-5), 3 = fungo (6-7)
@@ -28,6 +48,10 @@ PANELS.desabado = { file: 'entrada_desabada', layer: 1 }; PANELS.boca.dim = PANE
 PANELS.cripta = { file: 'cat_grade', layer: 2 };
 ['ossario', 'tumba', 'sarcofago', 'buraco', 'capela'].forEach(t => PANELS[t] = { file: 'cat_' + t, layer: 2 });
 ['cogumelos', 'casulo', 'lago', 'raiz', 'esporos', 'garganta'].forEach(t => PANELS[t] = { file: 'fun_' + t, layer: 3 });
+// painéis extras (prompts em docs/PROMPTS.md): entram sozinhos quando o .jpg existir
+['trilho', 'elevador', 'cordas'].forEach(t => PANELS[t] = { file: 'entrada_' + t, layer: 1 });
+['nicho', 'estatuas', 'velario'].forEach(t => PANELS[t] = { file: 'cat_' + t, layer: 2 });
+PANELS.ninhofungo = { file: 'fun_ninho', layer: 3 }; PANELS.olhosfungo = { file: 'fun_olhos', layer: 3 }; PANELS.cachoeira = { file: 'fun_cachoeira', layer: 3 };
 function pickPanels(k, depth) {
   const layer = depth <= 3 ? 1 : depth <= 5 ? 2 : 3, mix = { 1: [1, 0, 0], 2: [.4, .6, 0], 3: [0, .3, .7] }[layer];
   const out = [];

@@ -57,6 +57,7 @@ const Throne = {
     return Game.die('Recusou o trono', 'lanca');
   },
   async take() {
+    Mus.mood = 'final_eco';
     if (!showImg('final_eco')) $('room-fig').innerHTML = Draw.throneFig(true); flash('rgba(170,90,255,.6)', 700, .6); Audio2.tone(440, 2, 'sine', .08, true);
     await narr('Seus dedos fecham em volta do objeto. Está quente. Pulsando.');
     await voice('Obrigado.');
@@ -69,6 +70,7 @@ const Throne = {
     return this.end('FINAL: O ECO', 'A maldição passou pra você. Agora é a sua voz que ecoa pela caverna.\nAlguém vai cair. Sempre cai.');
   },
   async breakLens() {
+    Mus.mood = 'final_silencio';
     showImg('final_silencio');
     await narr('Você arranca a lente do olho e esmaga contra os ossos.');
     shake(34); Audio2.hit(2); Audio2.noise(1.5, .4, 2000, .5);
@@ -80,6 +82,7 @@ const Throne = {
     return this.end('FINAL: SILÊNCIO', `Você ouviu os mortos (${P.hints} recados) e quebrou o ciclo.\nPor enquanto.`);
   },
   async sayName() {
+    Mus.mood = 'final_nome';
     await narr(`Você diz, baixinho: "${CFG.manName}."`);
     Audio2.tone(70, 3, 'sine', .1, true);
     await voice('...');

@@ -49,7 +49,7 @@ SONS = {
   'coisa':         (1.2, 'Slimy amorphous creature: 0.0-1.2s wet gurgling bubbling squelch. ' + S),
   'chefe':         (2.0, 'Massive boss monster roar made of many voices, bones grinding: 0.0-1.5s huge roar, 1.5-2.0s rumble. No words, no music, horror game sound effect, exactly 2 seconds long'),
   'fantasma':      (2.0, 'Ghost presence: 0.0-2.0s cold airy whoosh with faint distant wailing, ethereal and sad, no words, no speech. No music, horror game sound effect, exactly 2 seconds long'),
-  'sussurro_1':    (0.6, 'Deep male breathy whisper syllable, unintelligible, no real words: 0.0-0.5s whisper, 0.5-0.6s breath. Close-mic, dry, no music, horror game voice blip, exactly 0.6 seconds long'),
-  'sussurro_2':    (0.6, 'Raspy old male murmur, unintelligible gibberish, no real words: 0.0-0.5s murmur, 0.5-0.6s fade. Close-mic, dry, no music, horror game voice blip, exactly 0.6 seconds long'),
-  'sussurro_3':    (0.6, 'Low hissing whisper, unintelligible, no real words: 0.0-0.5s hiss whisper, 0.5-0.6s fade. Close-mic, dry, no music, horror game voice blip, exactly 0.6 seconds long'),
+  'sussurro_1':    (1.4, 'Chorus of several overlapping breathy whispers, sibilant hissing consonants, unintelligible, no real words, airy and high, ghostly, slowly fading tail. Dry, no music, no low rumble, horror game'),
+  'sussurro_2':    (1.4, 'Single cold intimate whisper right next to the ear, sharp s and sh sounds, unintelligible gibberish, no real words, breathy exhale at the end. Dry, no music, no bass, horror game'),
+  'sussurro_3':    (1.6, 'Distant layered ghostly whispers of many people at once, airy hiss, unintelligible, no real words, rising then fading. Dry, no music, no bass, horror game'),
 }

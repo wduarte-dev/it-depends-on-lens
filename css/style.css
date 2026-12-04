@@ -181,3 +181,60 @@
 /* indicador de "clique pra continuar" */
 #text .more { display: inline-block; font-size: .75em; color: rgba(235,225,200,.75); animation: moreblink 1s ease-in-out infinite; margin-left: 4px; }
 @keyframes moreblink { 0%,100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(2px); } }
+
+/* celular: sem zoom por toque duplo, aviso pra girar a tela, ajuda de instalação */
+html, body { touch-action: manipulation; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+#rotate { display: none; position: fixed; inset: 0; z-index: 95; background: #000; color: #d9cfb8; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-family: Georgia, serif; letter-spacing: 2px; }
+#rotate div { font-size: 64px; animation: rot 2.4s ease-in-out infinite; } #rotate p { margin-top: 14px; font-size: 15px; line-height: 1.6; color: rgba(210,200,180,.7); }
+@keyframes rot { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-90deg); } }
+@media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+#install-help { display: none; position: fixed; inset: 0; z-index: 96; background: rgba(0,0,0,.88); align-items: center; justify-content: center; padding: 20px; }
+#install-help.open { display: flex; }
+#install-help .box { max-width: 460px; border: 1px solid rgba(215,205,185,.35); background: rgba(10,9,8,.97); padding: 22px; text-align: center; line-height: 1.6; font-size: 14px; }
+#install-help h3 { letter-spacing: 3px; font-size: 13px; margin-bottom: 12px; color: #cfc6b2; }
+#install-help .tap { margin-top: 14px; font-size: 11px; color: rgba(200,190,170,.5); letter-spacing: 2px; }
+
+.voice-point { position: fixed; z-index: 25; pointer-events: none; border-radius: 40% 40% 8px 8px; box-shadow: 0 0 0 2px rgba(200,190,255,.55), 0 0 60px 18px rgba(150,120,255,.35) inset; animation: vpoint 3.2s ease-out forwards; }
+@keyframes vpoint { 0% { opacity: 0 } 15% { opacity: 1 } 40% { opacity: .5 } 55% { opacity: 1 } 100% { opacity: 0 } }
+
+/* janelas longas (loja, forja, mochila): a lista rola, o Fechar fica sempre visível embaixo */
+.modal.open { display: flex; flex-direction: column; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); width: min(680px, 94vw); }
+.modal .grid { overflow-y: auto; overscroll-behavior: contain; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); padding-bottom: 4px; min-height: 0; -webkit-overflow-scrolling: touch; }
+.modal .grid .choice.close { grid-column: 1 / -1; position: sticky; bottom: 0; background: rgba(8,7,7,.97); }
+.modal .out { flex: none; } .modal h3 { flex: none; }
+@media (max-height: 500px) { .modal { padding: 12px; } .modal .out { min-height: 0; margin-bottom: 8px; } .modal .grid .choice { padding: 6px 8px; font-size: 12px; } }
+
+/* menu de configurações */
+#cfg { display: none; flex-direction: column; gap: 8px; margin-top: 6px; padding: 12px; background: rgba(8,7,7,.94); border: 1px solid rgba(215,205,185,.3); min-width: 210px; pointer-events: auto; }
+#cfg.open { display: flex; }
+#cfg h3 { font-size: 11px; letter-spacing: 3px; color: #cfc6b2; margin: 0 0 2px; text-align: center; }
+#cfg label { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 10px; letter-spacing: 2px; color: #cfc6b2; }
+#cfg input[type=range] { width: 110px; accent-color: #b9a77e; }
+#cfg .mini-btn { width: 100%; }
+#cfg .danger { border-color: rgba(200,40,40,.6); color: #e48a8a; margin-top: 6px; }
+#cfg .danger.armed { background: rgba(160,20,20,.55); color: #fff; }
+
+/* janela de esquiva (parry): o anel fecha no centro; vermelho = agora */
+#parry { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
+#parry .core, #parry .ring { position: absolute; left: 50%; top: 42%; border-radius: 50%; transform: translate(-50%, -50%); }
+#parry .core { width: 70px; height: 70px; border: 2px solid rgba(230,220,200,.55); box-shadow: 0 0 18px rgba(0,0,0,.8); }
+#parry .ring { width: 70px; height: 70px; border: 3px solid rgba(230,220,200,.85); animation: pring linear forwards; }
+#parry.hot .core { border-color: #ff3b3b; box-shadow: 0 0 30px 6px rgba(255,40,40,.6); }
+#parry.hot .ring { border-color: #ff3b3b; }
+#parry small { position: absolute; top: calc(42% + 60px); letter-spacing: 3px; font-size: 10px; color: rgba(230,220,200,.6); }
+#parry.perfect .core { border-color: #ffe08a; box-shadow: 0 0 50px 14px rgba(255,220,120,.7); }
+#parry.early .core, #parry.late .core { border-color: #555; box-shadow: none; }
+@keyframes pring { from { width: 300px; height: 300px; opacity: .2 } to { width: 70px; height: 70px; opacity: 1 } }
+
+/* memória da luta nos cantos */
+.mem { position: absolute; top: 64px; display: none; min-width: 170px; padding: 8px 10px; background: rgba(6,5,5,.72); border: 1px solid rgba(215,205,185,.22); font-size: 10px; letter-spacing: 1.5px; color: #cfc6b2; pointer-events: none; }
+.mem.on { display: block; } #mem-l { left: 18px; } #mem-r { right: 18px; text-align: right; }
+.mem h4 { margin: 0 0 6px; font-size: 9px; letter-spacing: 3px; color: rgba(215,205,185,.6); font-weight: normal; }
+.mrow { display: flex; align-items: center; gap: 6px; margin: 3px 0; white-space: nowrap; } #mem-r .mrow { flex-direction: row-reverse; }
+.mrow svg, .ico.svg svg { width: 15px; height: 15px; fill: none; stroke: #d9cfb8; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.mrow b { font-weight: normal; color: rgba(215,205,185,.6); } .mrow span { color: #f0e6cf; font-size: 12px; } .mrow i { font-style: normal; font-size: 8px; color: rgba(215,205,185,.4); }
+.mrow.unk span { color: rgba(215,205,185,.35); }
+.mem.flash { animation: memf .8s ease-out; } @keyframes memf { 0% { box-shadow: 0 0 0 1px #ffe08a, 0 0 24px rgba(255,220,120,.5); } 100% { box-shadow: none; } }
+.ico.svg { display: inline-flex; align-items: center; justify-content: center; background: none !important; }
+@media (max-height: 500px) { .mem { top: 46px; min-width: 130px; padding: 5px 7px; } }
+#top-right { position: relative; z-index: 6; }

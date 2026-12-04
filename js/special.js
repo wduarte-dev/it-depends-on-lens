@@ -58,6 +58,7 @@ const fight = key => Combat.start(Object.assign({}, CFG.enemies[key]));
 const Special = {
   async run(key) {
     const s = SPECIAL[key] || {};
+    Mus.mood = { capela: 'capela', cemiterio: 'cemiterio' }[key] || null;
     (P.usedSp || (P.usedSp = [])).push(key);
     if (key === 'mimico') { return Chest.run(true); }
     await goScene('room', () => roomSet('sala_' + key, () => Draw.room((Math.random() * 1e9) | 0)));
