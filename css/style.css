@@ -177,3 +177,7 @@
   @keyframes stonep { 0% { opacity: 0; transform: scale(.6); } 30% { opacity: 1; transform: scale(1.5); } 45% { opacity: .5; transform: scale(1); } 100% { opacity: 0; transform: scale(.8); } }
   #text.thing { color: #ff5a4a; font-family: Georgia, serif; letter-spacing: 3px; text-shadow: 0 0 14px #5a0000, 0 2px 10px #000; }
   .choice.item { border-color: rgba(190,160,110,.6); color: #ead7b0; }
+
+/* indicador de "clique pra continuar" */
+#text .more { display: inline-block; font-size: .75em; color: rgba(235,225,200,.75); animation: moreblink 1s ease-in-out infinite; margin-left: 4px; }
+@keyframes moreblink { 0%,100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(2px); } }
