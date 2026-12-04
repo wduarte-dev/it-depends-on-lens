@@ -132,7 +132,7 @@ const Story = {
     await voice('Isso. Suba. Lá em cima tem ar. Tem sol. Tem *nome*.');
     await narr('O ar fica frio e limpo. Você sente vento no rosto pela primeira vez.');
     await Cut.play('titulo', ['Você chega ao topo.', 'Olha pra baixo.', 'É o mesmo poço. *Sempre foi.*', 'Lá embaixo, uma figura cai na escuridão.', 'Ela tem o seu rosto.'], { sepia: false });
-    Memory.data.endings.push('saida'); Memory.save();
+    Memory.data.endings.push('saida'); Profile.over('saida'); Memory.save();
     await narr('FINAL SECRETO: A SAÍDA\n\nNão existe saída que ele ofereça. Existe só outra queda.');
     await this.toTitle('FINAL SECRETO: A SAÍDA');
   },
@@ -141,7 +141,7 @@ const Story = {
     const p = $('stone'); p.classList.add('on'); if (!SFX.play('pedra', 1, { exact: true })) Audio2.tone(40, 3, 'sine', .25); Audio2.heartbeat(0); SFX.ambient(null); SFX.spot(null);
     setTimeout(() => Audio2.tone(36, 2, 'sine', .2), 900);
     await wait(2600);
-    await Text.say('???', 'Bem-vindo novamente ao jogo.', 'thing', 70);
+    await Text.say('???', G('Bem-vindo', 'Bem-vinda', 'Boas-vindas') + ' novamente ao jogo.', 'thing', 70);
     await wait(1600); p.classList.remove('on');
     Memory.data.post = true; Memory.save();
   },

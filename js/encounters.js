@@ -1,7 +1,7 @@
 // ---------- 15. Fantasma (você do passado) ----------
 const Ghost = {
   async run() {
-    Mus.mood = 'fantasma';
+    Mus.mood = 'fantasma'; setTimeout(() => GFX.pop('gfx_nevoa', 'scr', { size: 110, x: -5, y: 20, rot: 0, hold: 3500, op: .55 }), 900);
     const own = Memory.data.deaths.filter(d => d.run !== P.run);
     const isOwn = own.length > 0 && chance(.8);
     const g = isOwn ? pick(own) : pick(OTHERS);
@@ -67,7 +67,7 @@ const NPC = {
       }
       if (c === 'a') {
         if (mimic) {
-          showImg('npc_revela'); shake(24); P.hp = n2(P.hp - 2.5); Game.hud(); flash('rgba(190,10,10,.7)', 400); Audio2.hit(1.4);
+          showImg('npc_revela2'); shake(24); P.hp = n2(P.hp - 2.5); Game.hud(); flash('rgba(190,10,10,.7)', 400); Audio2.hit(1.4);
           await narr('A pele do rosto dele se abre como uma boca. Ele te morde e foge pela escuridão.');
           await voice('Hahaha. Gentileza mata, aqui embaixo.');
         } else {
@@ -80,7 +80,7 @@ const NPC = {
       } else if (c === 'm') {
         Audio2.hit(1); shake(14);
         if (mimic) {
-          showImg('npc_revela'); await narr('Antes do golpe, o rosto dele se abre ao meio. Não era humano. E ele não vai morrer fácil.');
+          showImg('npc_revela2'); await narr('Antes do golpe, o rosto dele se abre ao meio. Não era humano. E ele não vai morrer fácil.');
           const r = await Combat.start(Object.assign({}, CFG.enemies.imitador));
           if (r === 'dead') return;
           if (r === 'win') await narr('O corpo se desfaz em cera preta, quente, com cheiro de vela.');
@@ -108,7 +108,7 @@ const Shop = {
     Mus.mood = 'loja';
     await goScene('room', () => roomSet('mercador', null, () => Draw.merchantFig()));
     Audio2.tone(392, .5, 'triangle', .04, true);
-    await Text.say('MERCADOR', 'Ah. Um vivo. Eu aceito o que você aprendeu aqui embaixo. Experiência é a única moeda que não apodrece.');
+    await Text.say('MERCADOR', 'Ah. Alguém respirando. Eu aceito o que você aprendeu aqui embaixo. Experiência é a única moeda que não apodrece.');
     const act2 = Memory.data.deaths.length >= 2 || (Memory.data.pages || []).length >= 1;
     if (act2 && !P.brandt && chance(.55)) {
       P.brandt = true;

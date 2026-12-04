@@ -47,3 +47,8 @@ Roguelike de escolhas numa mina amaldiçoada, no navegador. Uma Voz te guia até
 - **Entradas bloqueadas** (`BLOCKED` em data.js): passar por desabamento, grade, poço etc. é narrado e pode custar vida.
 - **CONFIG**: volume de música/efeitos, som, tela cheia, instalar app, baixar offline e RESETAR TUDO (dois toques).
 - Efeitos `gfx_*` e mãos `mao_*` em `.webp` com transparência real.
+- **Gênero pelo nome** (`js/gender.js`, `js/names.js`): base do Censo IBGE 2010 (~17 mil nomes, gerada por `tools/nomes.py`) + regra do "a" + API de nomes do IBGE quando online. `G('cansado', 'cansada', 'neutro')` nas falas; CONFIG tem "A VOZ TE TRATA" (pelo nome / ele / ela / neutro). Causas de morte são neutras.
+- **Memória da Voz** (`js/profile.js`): ela lembra de quem joga, não do nome. Nome repetido puxa a ficha (mortes, profundidade, recado); nome novo = "outro nome, mesma respiração". Guarda hábitos entre runs (lado da encruzilhada, se obedece, ação favorita na luta), intervalo entre partidas, hora, mortes do dia e se você largou no meio. Quem confia demais ouve mais mentira; os bichos chegam lendo o seu hábito.
+- **Começo variado** (`Game.rollStart`): depois da 1ª run, a lente pode estar num baú, no cadáver do seu último eco, no fundo de um poço, na mão de um eco, na barriga do rato, ser jogada pela Voz ou atrasar até a prof. 2-3. O rato pode vir antes e às vezes é uma ratazana.
+- **Música**: baralho por contexto (luta e chefe tocam todas as faixas antes de repetir, lembrando entre sessões).
+- Mão da arma fica no canto durante a luta; ícone do item flutua quando você acha uma arma.

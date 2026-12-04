@@ -89,6 +89,7 @@
           <h3>CONFIGURAÇÕES</h3>
           <label>MÚSICA <input type="range" id="cfg-mus" min="0" max="100" value="100" oninput="Cfg.vol('mus', this.value)"></label>
           <label>EFEITOS <input type="range" id="cfg-sfx" min="0" max="100" value="100" oninput="Cfg.vol('sfx', this.value)"></label>
+          <label>A VOZ TE TRATA <select id="cfg-g" onchange="Memory.data.genderPref = this.value; Memory.save(); if (P && this.value !== 'auto') P.g = this.value;"><option value="auto">pelo nome</option><option value="m">ele</option><option value="f">ela</option><option value="n">neutro</option></select></label>
           <button class="mini-btn" onclick="Audio2.toggle()" id="snd-btn">SOM: ON</button>
           <button class="mini-btn" onclick="Fs.toggle()" id="fs-btn">TELA CHEIA</button>
           <button class="mini-btn" onclick="PWA.install()" id="inst-btn" style="display:none">INSTALAR APP</button>
@@ -135,6 +136,9 @@
 <div id="page" onclick="Page.close()"><div class="paper" id="page-paper"><div class="ink" id="page-ink"></div></div></div>
 <script src="js/config.js"></script>
 <script src="js/core.js"></script>
+<script src="js/names.js"></script>
+<script src="js/gender.js"></script>
+<script src="js/profile.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/visual.js"></script>
 <script src="js/draw.js"></script>

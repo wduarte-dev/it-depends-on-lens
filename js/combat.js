@@ -41,6 +41,7 @@ const Combat = {
     const d = n2(mult * C.dmg);
     P.hp = n2(P.hp - d); shake(14 + 8 * heavy); flash('rgba(195,15,15,.65)', 340); Audio2.hit(heavy);
     GFX.pop(heavy > 1.15 || C.boss ? 'gfx_impacto' : 'gfx_garras', 'mul', { size: 56, op: .9 });
+    if (d >= 1.5 || P.hp <= 1) GFX.pop('gfx_rachadura', 'mul', { size: 100, x: 0, y: -10, rot: (Math.random() - .5) * 20, hold: 900, op: .75 }); // golpe pesado racha a visão
     if (C.special === 'leech') { C.hp = Math.min(C.maxHp, n2(C.hp + .5)); C.after.push(`${cap(C.nm)} incha com o seu sangue. (Ela se cura.)`); }
     if (C.special === 'eye' && P.perception > 1 && chance(.4)) { P.perception--; C.after.push('O olhar dele entra no seu. A Lente escurece. (-1 percepção)'); }
     Game.hud();
@@ -69,7 +70,7 @@ const Combat = {
   async start(def) {
     const kind = def.kind || 'rat';
     const baseDmg = def.dmg != null ? def.dmg : WEAPONS[def.weapon].dmg;
-    C = { ...def, kind, active: true, useImgs: false, codeAnim: false, imgFilter: '', imgBase: 1, maxHp: def.hp, baseDmg, dmg: baseDmg, plyrDmg: Game.pDmg(), ea: '1', state: 0, reaction: 0, hist: [], eHist: [],
+    C = { ...def, kind, active: true, useImgs: false, codeAnim: false, imgFilter: '', imgBase: 1, maxHp: def.hp, baseDmg, dmg: baseDmg, plyrDmg: Game.pDmg(), ea: '1', state: 0, reaction: 0, hist: Profile.seedHist(), eHist: [],
       nm: def.nm || ({ rat: def.name === 'Ratazana' ? 'a ratazana' : 'o rato', bat: 'o morcego', goblin: 'o goblin', orc: 'o orc' }[kind] || 'o eco'), after: [], bleed: 0, stunned: false,
       antiDodge: 0, charge: 0, statusCount: 0, mem: {}, turn: 0 };
     Mem.show();
@@ -87,7 +88,7 @@ const Combat = {
     }
     this.setPose('idle');
     if (!SFX.creature(def)) Audio2.tone(58, 1, 'sawtooth', .08);
-    const first = !P.metRat && def.name === 'Rato selvagem';
+    const first = !P.metRat && def.kind === 'rat';
     if (first && Memory.once('rato1')) { // story.py: rat_initial_combat_story
       await narr('E se depara com uma figura assustadora...');
       await narr('Isto te encara profundamente.\nOs olhos estão famintos.\nE a boca está suja de sangue...\nVocê permanece imóvel.');
@@ -105,8 +106,9 @@ const Combat = {
       orc: ['O chão treme. Algo enorme ocupa o túnel inteiro.', 'Um bafo quente. Um porrete de osso arrasta no chão.']
     }[kind] || [ENEMY_INTRO[def.key] || `${def.name} sai do escuro.`]));
     await this.specialIntro(def);
+    if (!first && kind !== 'ghost') { const cl = Profile.combatLine(); if (cl) await voice(cl); }
     if (P.voiceHelp) {
-      P.voiceHelp = false; await voice(pick(['Hm. Não foi por aqui que eu mandei.', 'Teimoso. Tudo bem, eu ajudo.']));
+      P.voiceHelp = false; await voice(pick(['Hm. Não foi por aqui que eu mandei.', G('Teimoso', 'Teimosa', 'Que teimosia') + '. Tudo bem, eu ajudo.']));
       C.hp = n2(C.hp * .6); shake(10); flash('rgba(120,0,0,.4)', 300);
       await narr(`Algo invisível crava as unhas no ${C.name}. Ele sangra antes de você agir.`);
     }
@@ -159,6 +161,10 @@ const Combat = {
     if (P.hasLens && P.perception < 2) P.perception = 2;
     Game.hud();
     await narr(`VITÓRIA! (+${C.xp} XP)`);
+    if (C.kind === 'rat' && !P.metRat && P.start === 'rato' && !P.hasLens) { // o rato tinha engolido a lente
+      await narr(pick(['Na boca do rato, presa entre os dentes, algo brilha roxo. A lente.', 'A barriga do rato se mexe depois de morto. Você abre com os dedos. Lá dentro: a lente.']));
+      if (await Chest.equip(true)) return 'dead';
+    }
     if (C.kind === 'rat' && !P.metRat) await Game.ratMission();
     for (const m of C.after.splice(0)) await narr(m);
     if (C.boss) await narr(pick(['O corpo enorme desaba. O chão demora a parar de tremer.', 'Silêncio. Por um momento, até a Voz fica quieta.']));
@@ -258,7 +264,7 @@ const Combat = {
   },
   async resolve(pa) {
     const ea = C.ea; let msg = '', r1;
-    if ('123*'.includes(pa)) C.hist.push(pa === '*' ? '1' : pa);
+    if ('123*'.includes(pa)) { C.hist.push(pa === '*' ? '1' : pa); Profile.act(pa === '*' ? '1' : pa); }
     const nm = C.nm;
     if (pa === '1' || pa === '*') GFX.swing();
     if (pa === '2') SFX.play('esquiva', .5);
@@ -289,7 +295,7 @@ const Combat = {
       }
     } else if (pa === '1' && ea === '2' && (r1 = await this.aim('dodge')) && r1 !== 'miss' && r1 !== 'late') { // mais rápido que a esquiva dele
       C.antiDodge = 0; this.setPose('dodge'); this.hurtEnemy(r1 === 'weak' ? 2 : 1);
-      msg = r1 === 'weak' ? `Em cheio! Você pega ${nm} no meio da esquiva.` : `${cap(nm)} tenta esquivar, mas você é mais rápido.`;
+      msg = r1 === 'weak' ? `Em cheio! Você pega ${nm} no meio da esquiva.` : `${cap(nm)} tenta esquivar, mas você ${G('é mais rápido', 'é mais rápida', 'chega antes')}.`;
     } else if (pa === '1' && ea === '2') {
       C.antiDodge = 0; this.setPose('dodge'); this.wasted();
       if (chance(C.reaction)) { setTimeout(() => this.setPose('attack'), 280); this.hurtPlayer(1.5); msg = `Você ataca, ${nm} se esquiva e contra-ataca antes de você se recompor!`; }
@@ -344,6 +350,7 @@ const Combat = {
     if (key === 'guardiao') { await narr('Doze crânios fundidos num corpo só. Fêmures como lanças. Os Doze, juntos de novo.'); await voice('Não ligue pra eles. Eles só querem a coroa. *Sempre quiseram.*'); }
     if (key === 'eco_faminto') {
       const ns = [...new Set(Memory.data.deaths.map(d => d.name).filter(n => n && n !== '...'))].slice(-5);
+      GFX.pop('gfx_maos', 'scr', { size: 100, x: 0, y: 0, rot: 0, hold: 1600, op: .8 });
       await narr('Uma massa de braços azuis. Rostos que você reconhece. Todos os seus ecos, costurados.');
       if (ns.length) await ghostSay('ECOS', ns.map(n => `${n}...`).join(' ') + '\nNós também chegamos aqui.');
     }
@@ -352,7 +359,10 @@ const Combat = {
     const ok = m => { C.statusCount++; Mem.draw(true); return m; };
     return Modal.open('-=-=-=-= STATUS =-=-=-=-', () => 'O que deseja consultar?', () => [
       { icon: 'hp', label: '[1] Sua vida (ouvir batimentos)', fn: () => { C.mem.plyrHp = { v: P.hp.toFixed(2), t: C.turn }; return ok(`Você põe a mão no peito...\nVida atual: ${P.hp.toFixed(2)} HP`); } },
-      { icon: 'dmg', label: '[2] Seu dano (ferir a si mesmo)', fn: () => { P.hp = n2(P.hp - C.plyrDmg); shake(10); flash('rgba(180,20,20,.45)', 250); Game.hud(); C.mem.plyrDmg = { v: C.plyrDmg.toFixed(2), t: C.turn }; return ok(`Você se machuca pra testar a letalidade...\nSeu dano: ${C.plyrDmg.toFixed(2)} (você perdeu isso de vida)`); } },
+      { icon: 'dmg', label: '[2] Seu dano (golpear a pedra)', fn: () => { GFX.swing(); GFX.pop('gfx_faiscas', 'scr', { size: 30, x: 60, y: 40, hold: 300 }); C.mem.plyrDmg = { v: C.plyrDmg.toFixed(2), t: C.turn }; // sem autolesão: mede a força na parede, e o barulho abre a guarda
+        let m = `Você golpeia a parede com força total e mede a lasca que sai...\nSeu dano: ${C.plyrDmg.toFixed(2)}`;
+        if (chance(.5)) { const d = n2(C.dmg * .5); P.hp = n2(P.hp - d); this.setPose('attack'); shake(12); flash('rgba(200,15,15,.5)', 280); Audio2.hit(.8); Game.hud(); m += `\n${cap(C.nm)} aproveita o barulho e te acerta de lado. (-${d})`; }
+        return ok(m); } },
       { icon: 'eye', label: '[3] Vida do inimigo (percepção)', fn: () => { const lo = n2(pick([.8, .85, .9, .95, 1]) * C.hp), hi = n2(pick([1.2, 1.15, 1.1, 1.05, 1]) * C.hp); C.mem.enemyHp = { v: `${lo} ~ ${hi}`, t: C.turn }; return ok(`Você observa o físico do inimigo...\nEstimativa: ${lo} ~ ${hi} HP`); } },
       { icon: 'guard', label: '[4] Dano do inimigo (baixar a guarda)', fn: () => { this.setPose('attack'); P.hp = n2(P.hp - C.dmg); shake(18); flash('rgba(200,15,15,.6)', 320); Audio2.hit(1); Game.hud(); C.mem.enemyDmg = { v: C.dmg.toFixed(2), w: C.weapon || 'Garras', t: C.turn }; return ok(`Você baixa a guarda por um momento. ${cap(C.nm)} não perdoa.\nArma: ${C.weapon || 'Garras'} · Dano: ${C.dmg.toFixed(2)}`); } },
       { label: '[5] Voltar à luta', close: true }

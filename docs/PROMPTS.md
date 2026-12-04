@@ -63,6 +63,24 @@ O código já usa `gfx_sangue_1/2/3` sozinho (sorteia). Os outros ficam prontos 
 
 ---
 
+
+### 1E. Lote de dezembro: sprites pra situações específicas (pedidos do playtest)
+Mesmo bloco de estilo. Horizontal = 2752x1536 `.jpg`, igual às salas. O código já procura cada arquivo e usa assim que ele aparecer em `img/`.
+
+| Arquivo | Onde entra | Prompt (depois do bloco de estilo) |
+|---|---|---|
+| `bau_vazio.jpg` | baú comum aberto (arma, curativo). O `bau_aberto` fica SÓ pro baú da Lente | First-person view of an old wooden mining chest with iron bands, lid thrown open, resting on a rocky cave floor among a few small bones. The inside is empty and dark, just old straw and dust at the bottom. Same framing and camera angle as a treasure chest close-up, chest centered in the lower half, empty dark cave around it. |
+| `final_eco_f.jpg` | final O ECO quando quem joga tem nome feminino (você vira a dona do trono) | A gaunt young woman in a torn 1890s miner's work dress and leather apron sits slumped on a huge throne made of skulls and femurs, cradling a small cracked crown glowing faint red in her hands, head tilted down, face half in shadow, long tangled hair. Wide shot, throne centered, cave arches behind, scattered bones on the floor. Same composition as a "man on a bone throne" scene. |
+| `final_eco_n.jpg` | final O ECO quando o nome é neutro ou desconhecido | A hooded figure in a ragged miner's cloak, face completely hidden in the hood's shadow, body shape ambiguous, sits on a huge throne made of skulls and femurs, holding a small cracked crown glowing faint red in both hands. Wide shot, throne centered, cave arches behind. |
+| `fantasma.jpg` | fantasma (encontro e luta). Troca o atual, que ficou macabro demais | A simple translucent ghost of a miner floating a little above the cave floor: plain silhouette, worn miner's cap and coat, calm sad face drawn with few clean lines, lower body fading into wisps. Readable and classic, not gory, not distorted, no open screaming mouth. Centered, full body, dark cave behind. |
+| `fantasma_ataque.jpg` | fantasma atacando | Same ghost miner as before, same design, lunging forward with both translucent arms reaching toward the viewer, coat flaring, face angry but still simple and clean. Centered, dark cave. |
+| `fantasma_desvio.jpg` | fantasma esquivando | Same ghost miner, body smeared sideways in a fading blur like smoke pulled by wind, half transparent. Centered, dark cave. |
+| `fantasma_provoca.jpg` | fantasma provocando | Same ghost miner, arms crossed, head tilted, faint mocking smile, floating still. Centered, dark cave. |
+| `npc_revela2.jpg` | o mendigo que era um imitador se revela. Troca o `npc_revela` (boca aberta bizarra) | The same ragged beggar sitting against the cave wall, but now his shadow on the wall behind him is wrong: the shadow is huge, has long thin fingers and too many joints, while the man himself just smiles politely with closed lips, eyes reflecting the light like an animal. Unsettling through the shadow, no open mouth, no gore. |
+| `status_dano.webp` | ícone do STATUS "Seu dano" (agora é golpear a pedra, sem ferir a si mesmo). 512x512, fundo transparente | Small icon: a fist hitting a rock wall, little stone chips flying, simple engraving style, transparent background. |
+
+> O antigo `status_dano.webp` (faca cortando a mão) já foi apagado do jogo.
+
 ## PARTE 2: MÚSICA
 
 **Como o jogo toca:** cada camada da mina tem **uma pasta de trilhas que ALTERNAM** sozinhas, com crossfade de ~3,5 s perto do fim. Luta e chefe cortam por cima e, quando acaba, a música da caverna volta. O ambiente gravado (`amb_*`) abaixa pra dar espaço.

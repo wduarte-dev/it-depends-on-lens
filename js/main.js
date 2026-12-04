@@ -32,7 +32,7 @@ $('title').addEventListener('click', () => { Audio2.init(); $('title').classList
 // ---------- Configurações: volume, som, tela cheia, app, offline e reset total ----------
 const Cfg = {
   K: 'idol_cfg', d: { mus: 100, sfx: 100 },
-  init() { try { Object.assign(this.d, JSON.parse(localStorage.getItem(this.K)) || {}); } catch (e) {} $('cfg-mus').value = this.d.mus; $('cfg-sfx').value = this.d.sfx; this.apply(); },
+  init() { try { Object.assign(this.d, JSON.parse(localStorage.getItem(this.K)) || {}); } catch (e) {} $('cfg-mus').value = this.d.mus; $('cfg-sfx').value = this.d.sfx; $('cfg-g').value = Memory.data.genderPref || 'auto'; this.apply(); },
   toggle() { $('cfg').classList.toggle('open'); this.disarm(); },
   vol(k, v) { this.d[k] = +v; try { localStorage.setItem(this.K, JSON.stringify(this.d)); } catch (e) {} this.apply(); },
   apply() { Mus.setVol(this.d.mus / 100); SFX.gain = this.d.sfx / 100; },

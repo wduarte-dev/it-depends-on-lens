@@ -1,9 +1,9 @@
 // Service worker do jogo.
 // - Casca (html/css/js): rede primeiro, cache de reserva (atualiza sozinho quando há internet, funciona sem).
 // - Imagens e sons: cache primeiro; entram no cache conforme você joga, ou todos de uma vez pelo botão OFFLINE.
-const VER = 'idol-v3', SHELL = 'idol-shell-' + VER, MEDIA = 'idol-media';
+const VER = 'idol-v4', SHELL = 'idol-shell-' + VER, MEDIA = 'idol-media';
 const CORE = ['./', 'index.html', 'css/style.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
-  'js/config.js', 'js/core.js', 'js/audio.js', 'js/music.js', 'js/visual.js', 'js/draw.js', 'js/data.js', 'js/game.js', 'js/rooms.js', 'js/combat.js',
+  'js/config.js', 'js/core.js', 'js/names.js', 'js/gender.js', 'js/profile.js', 'js/audio.js', 'js/music.js', 'js/visual.js', 'js/draw.js', 'js/data.js', 'js/game.js', 'js/rooms.js', 'js/combat.js',
   'js/encounters.js', 'js/throne.js', 'js/story.js', 'js/special.js', 'js/pwa.js', 'js/main.js'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(SHELL).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting())); });

@@ -19,11 +19,22 @@ const Game = {
       lensRefusals: 0, obedience: 0, hints: 0, notes: [], bag: { curativo: 0 }, saved: false, echo: false, metRat: false,
       toldGlow: false, voiceHelp: false, lightBonus: 0, guilt: 0, firstMove: cp.firstMove, reaction: cp.reaction,
       voiceName: Memory.data.echoOf ? 'VOCÊ?' : 'A VOZ', forceFork: false, name: '...', knowsName: !!Memory.data.knowsName, caught: 0, lieNote: null,
-      wpnUses: 0, ammo: 0, wpnBonus: 0, dmgMult: 1, curse: 0, items: {}, tookEgg: false, peek: false, guardianDown: false, usedSp: [], offeredExit: false };
+      wpnUses: 0, ammo: 0, wpnBonus: 0, dmgMult: 1, curse: 0, items: {}, tookEgg: false, peek: false, guardianDown: false, usedSp: [], offeredExit: false, g: Memory.data.lastG || 'm' };
     document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
-    this.hud(); this.intro();
+    this.rollStart(); Profile.start(); this.hud(); this.intro();
   },
 
+  // Começo de cada run: lente + rato sempre, mas onde, quando e em que ordem muda. 1ª run = o clássico (baú, depois rato).
+  rollStart() {
+    const vet = !!(Memory.data.seen || {}).missao, deaths = Memory.data.deaths.length;
+    P.start = 'bau'; P.lensAt = 1; P.ratFirst = false; P.ratKey = 'rat';
+    if (!vet) return;
+    const opts = { bau: 22, cadaver: deaths ? 16 : 0, poco: 12, eco: deaths ? 12 : 0, voz: 10, rato: 14, tarde: 12 };
+    P.start = weighted(Object.keys(opts), Object.values(opts));
+    if (P.start === 'tarde') { P.lensAt = chance(.6) ? 2 : 3; P.start = pick(['bau', 'cadaver', 'poco'].filter(k => k !== 'cadaver' || deaths)); P.late = true; }
+    P.ratFirst = P.start === 'rato' || P.late || chance(.25);
+    if (chance(.22) && SPR.ratazana_idle) P.ratKey = 'ratazana';
+  },
   hud() {
     if (!P) return;
     const eyes = [0, 1, 2, 3].map(i => `<span class="eye ${i < P.perception ? 'on' : ''}"></span>`).join('');
@@ -43,7 +54,10 @@ const Game = {
     const a = WEAPONS[w], cur = WEAPONS[P.weapon];
     await narr(`${intro || 'Você encontra'}: *${w}*! (dano ${a.dmg}${weaponTraits(w) ? ' · ' + weaponTraits(w) : ''})\n"${a.desc || ''}"\nAtual: ${P.weapon} (dano ${n2(cur.dmg + P.wpnBonus)})`);
     if (a.rarity === 'lendario') { flash('rgba(255,200,80,.35)', 600, .4); Audio2.tone(660, .9, 'triangle', .07, true); }
+    const sh = typeof a.icon === 'number' && SPR[['itens', 'itens_2', 'itens_3', 'itens_4', 'itens_5', 'itens_6'][Math.floor(a.icon / 8)]]; // o ícone do item flutua na tela
+    if (sh) { const ic = document.createElement('div'), k = a.icon % 8; ic.id = 'item-pop'; ic.style.backgroundImage = `url(${sh})`; ic.style.backgroundPosition = `${(k % 4) * 33.333}% ${Math.floor(k / 4) * 100}%`; $('stage').appendChild(ic); }
     const e = await choose([{ label: `[ Equipar ${w} ]`, id: 'e', cls: a.rarity ? RARITY[a.rarity].cls : a.tier >= 3 ? 'special' : '' }, { label: '[ Deixar pra lá ]', id: 'n' }]);
+    const ip = $('item-pop'); if (ip) ip.remove();
     if (e === 'e') { this.equip(w); Audio2.tone(500, .25, 'triangle', .06); await narr(`${w} agora é sua arma.`); return true; }
     return false;
   },
@@ -58,7 +72,7 @@ const Game = {
       await voice('...\nEm troca, te tirarei desse lugar.');
       await voice('Não será fácil.\n...\nNão termine como os outros.');
       await voice('Se tentar quebrar as regras...');
-      GFX.pop('gfx_olhos', 'scr', { size: 90, x: 5, y: 0, rot: 0, hold: 1400, op: .85 });
+      GFX.pop('gfx_olhos', 'scr', { size: 90, x: 5, y: 0, rot: 0, hold: 1400, op: .85 }); GFX.pop('gfx_maos', 'scr', { size: 100, x: 0, y: 10, rot: 0, hold: 1400, op: .5 });
       await voice('*Eu acabarei com a sua vida.*');
       return;
     }
@@ -87,25 +101,30 @@ const Game = {
     await choose([{ label: '[ Abrir os olhos ]', id: 1 }]);
     await wait(1200);
     if (Memory.data.echoOf) {
-      await voice('Bem-vindo novamente ao jogo.');
+      await voice(G('Bem-vindo', 'Bem-vinda') + ' novamente ao jogo.');
       await voice(`Reconhece essa voz? É a *sua*. Tentativa #${Memory.data.echoOf}. Você pegou o que estava no trono.`);
     } else if (Memory.data.post) {
-      await Text.say('???', 'Bem-vindo novamente ao jogo.', 'thing', 50);
+      await Text.say('???', G('Bem-vindo', 'Bem-vinda') + ' novamente ao jogo.', 'thing', 50);
       await Text.say('???', `${CFG.manName} se foi. Alguém precisa receber vocês.`, 'thing', 40);
     } else if (vet) {
       const last = Memory.data.deaths[Memory.data.deaths.length - 1], end = Memory.data.endings[Memory.data.endings.length - 1];
-      await voice(Memory.fresh('volta', ['Ah. Você de novo.', 'Bem-vindo *novamente* ao jogo. Já perdi a conta. Mentira: é a tentativa ' + P.run + '.', 'Acorda. A caverna não espera.', '...\nEu ouvi você cair. Todo mundo faz o mesmo barulho.', 'De volta. Que surpresa. Nenhuma.', 'Você demorou. O escuro estava ficando entediado.']));
+      await voice(Memory.fresh('volta', ['Ah. Você de novo.', G('Bem-vindo', 'Bem-vinda') + ' *novamente* ao jogo. Já perdi a conta. Mentira: é a tentativa ' + P.run + '.', 'Acorda. A caverna não espera.', '...\nEu ouvi você cair. Todo mundo faz o mesmo barulho.', 'De volta. Que surpresa. Nenhuma.', 'Você demorou. O escuro estava ficando entediado.']));
       if (last && last.run === P.run - 1) await voice(Memory.fresh('volta_morte', [`${last.cause[0].toUpperCase() + last.cause.slice(1)}. Que jeito de ir.`, `Profundidade ${last.depth}. Quase. *Quase* é a palavra favorita daqui.`, `Ainda dá pra ler o que você riscou na pedra: "${last.words || '...'}". Bonito.`, `Seu último corpo ainda está quente lá embaixo.`]));
       else if (end) await voice({ eco: 'Você pegou o que estava no trono da última vez. E mesmo assim está aqui. Interessante.', silencio: 'Você quebrou a lente da última vez. Achou que isso me calaria?', nome: 'Você disse o nome da última vez. Eu ainda lembro do som.', saida: 'Você achou a saída. E voltou. Ninguém volta à toa.' }[end] || 'De volta.');
     } else {
       await voice('...');
-      await voice('Bem-vindo novamente ao jogo.');
+      await voice(G('Bem-vindo', 'Bem-vinda') + ' novamente ao jogo.');
     }
+    if (vet) for (const l of Profile.timeLine()) await voice(l);
     if (!vet) await voice('Talvez tenha se esquecido das regras, mas vamos ao início...');
     await voice(vet ? pick(['Seu nome. De novo.', 'Como você se chama dessa vez?', 'Nome?', 'Me diga um nome. Qualquer um serve, no fim.']) : 'Qual é o seu nome?');
-    P.name = await askName();
+    P.name = await askName(); await Gender.set(P.name);
     await voice(`...\n${P.name}?`);
-    if (Memory.data.deaths.some(d => d.name && d.name.toLowerCase() === P.name.toLowerCase())) await voice('Engraçado. Já tivemos um desses por aqui.');
+    if (await Profile.afterName(P.name, vet)) { // disse o nome DELE: ela manda escolher outro (uma vez só)
+      const n2 = await askName();
+      if (n2.toLowerCase() === P.name.toLowerCase()) await voice(G('Teimoso', 'Teimosa', 'Que teimosia') + '. Tudo bem. Vamos ver quanto tempo esse nome dura em você.');
+      else { P.name = n2; await Gender.set(P.name); await voice(`${P.name}. Melhor.`); await Profile.afterName(P.name, vet); }
+    }
     if (!vet) {
       await voice('Você sabe por que está aqui?');
       const a = await choose([{ label: '"Não."', id: 'n' }, { label: '"Eu caí."', id: 'c' }, { label: '...', id: 's' }]);
@@ -116,7 +135,7 @@ const Game = {
       const q = Memory.fresh('pergunta', [
         ['Você lembra de alguma coisa?', [['"Lembro de morrer."', 'Bom. Isso é o começo de algum juízo.'], ['"Não."', 'Melhor assim. Lembrar pesa.'], ['...', 'Silêncio de novo. Você é previsível.']]],
         ['Por que voltou?', [['"Eu não tive escolha."', 'Ninguém tem. Mas é fofo você achar que teria.'], ['"Pra sair."', 'Todos dizem isso. Quase todos ficam.'], ['...', 'Não precisa responder. Eu sei.']]],
-        ['Você confia em mim?', [['"Não."', 'Finalmente aprendendo.'], ['"Confio."', '...\nVocê *não* devia.'], ['...', 'Esperto. Não prometa nada aqui embaixo.']]],
+        ['Você confia em mim?', [['"Não."', 'Finalmente aprendendo.'], ['"Confio."', '...\nVocê *não* devia.'], ['...', G('Esperto.', 'Esperta.', 'Boa.') + ' Não prometa nada aqui embaixo.']]],
         ['Ouviu os outros lá embaixo?', [['"Ouvi."', 'Então sabe que eles também ouviram você.'], ['"Não tem ninguém."', 'Ainda.'], ['...', 'Eles também ficavam quietos.']]]
       ]);
       await voice(q[0]);
@@ -142,6 +161,7 @@ const Game = {
       await narr('Com a luz do isqueiro, você não consegue ver nada a não ser caminhos escuros.');
       $('blackout').classList.add('on'); await wait(500);
     }
+    if (P.start === 'voz' && (await LensFind.thrown())) return;
     const plan = this.planCross();
     this.renderCross(plan);
     document.querySelectorAll('.scene').forEach(s => s.classList.toggle('active', s.id === 'scene-' + (plan.img ? 'fork' : 'cross')));
@@ -154,13 +174,13 @@ const Game = {
       await voice(deaths ? `...\nEmbora os outros não tenham conseguido. ${deaths} antes de você, se não me engano.` : '...\nEmbora os outros não tenham conseguido.');
       await voice('...\nEspero que você não me dê problemas.');
       Memory.once('intro');
-    } else await voice(Memory.fresh('inicio', ['Os caminhos de sempre. Que nunca são os mesmos.', `${deaths} ecos lá embaixo. Tente não virar o próximo.`, 'Você já conhece as regras. Eu conheço você. Vamos.', 'Escolha. Eu vou fingir que não tenho preferência.', 'Pode ir. Eu vou estar falando no seu ouvido o caminho todo.']));
+    } else await voice(Memory.fresh('inicio', ['Os caminhos de sempre. Que nunca são os mesmos.', `${deaths} ecos lá embaixo. Tente não virar mais um.`, 'Você já conhece as regras. Eu conheço você. Vamos.', 'Escolha. Eu vou fingir que não tenho preferência.', 'Pode ir. Eu vou estar falando no seu ouvido o caminho todo.']));
     await this.crossroads(plan);
   },
 
   // --- Encruzilhada ---
   planCross() {
-    P.depth++; this.hud(); Mus.mood = null;
+    P.depth++; this.hud(); Mus.mood = null; Profile.progress();
     const avail = IMG_CROSS.filter(c => SPR[c.file]);
     let img = null;
     const usePanels = panelsOK();
@@ -176,9 +196,10 @@ const Game = {
     const taken = [];
     const ents = types.map(type => {
       let room, sp = null;
-      if (!P.hasLens) room = 'chest';
-      else if (!P.metRat) room = 'combat';
-      else room = weighted(Object.keys(w), Object.values(w));
+      const ratNow = !P.metRat && (P.ratFirst || P.hasLens) && !taken.includes('rat');
+      if (!P.hasLens && !ratNow && P.depth >= P.lensAt && P.start !== 'rato') room = 'lens';
+      else if (ratNow) room = 'combat';
+      else room = weighted(Object.keys(w).filter(k => P.hasLens || k !== 'special'), Object.keys(w).filter(k => P.hasLens || k !== 'special').map(k => w[k])); // sem lente, nada de sala especial
       if (room === 'special') { sp = pickSpecial(taken); if (sp) taken.push(sp); else room = 'empty'; }
       return { type, room, sp, glow: '' };
     });
@@ -208,7 +229,7 @@ const Game = {
     // Mentira: a partir de certa profundidade ela anuncia o que tem lá dentro, e às vezes inventa
     if (plan.voicePick >= 0 && ents[plan.voicePick].sp === 'saida_falsa') plan.claim = { text: 'a saída', lie: true, exit: true };
     else if (plan.voicePick >= 0 && P.depth >= CFG.voiceLieStart && chance(.6)) {
-      const e = ents[plan.voicePick], lieP = Math.min(.7, .15 * (P.depth - CFG.voiceLieStart + 1));
+      const tr = Profile.trust(), e = ents[plan.voicePick], lieP = Math.min(.8, .15 * (P.depth - CFG.voiceLieStart + 1) + (tr != null && tr >= .7 ? .15 : 0)); // quem confia demais ouve mais mentira
       const truth = { empty: 'nada', campfire: 'uma fogueira', chest: 'um baú' }[e.room];
       if (truth && !chance(lieP)) plan.claim = { text: truth, lie: false };
       else plan.claim = { text: pick(ROOM_TRUTH_CLAIMS.filter(c => c !== truth)), lie: true };
@@ -228,7 +249,8 @@ const Game = {
       plan.boxes = plan.img.ents.map(e => ({ left: e[1][0], top: e[1][1], width: e[1][2], height: e[1][3] }));
       $('fork-glows').innerHTML = plan.boxes.map((b, i) => {
         const e = plan.ents[i], cls = plan.painted ? '' : (e.echo ? 'echo' : e.glow);
-        return `<div class="img-glow ${cls}" style="left:${b.left}%;top:${b.top}%;width:${b.width}%;height:${b.height}%"></div>`;
+        const w = Math.min(b.width, b.height * 9 / 16) * .75, h = w * 16 / 9; // brilho redondo e menor no centro da entrada (as caixas das cavernas pintadas não batem com a forma)
+        return `<div class="img-glow ${cls}" style="left:${b.left + b.width / 2 - w / 2}%;top:${b.top + b.height / 2 - h / 2}%;width:${w}%;height:${h}%"></div>`;
       }).join('');
     } else if (plan.panels) { // painéis lado a lado com leve sobreposição; hotspot no miolo de cada um
       const k = plan.ents.length, ov = .12, unit = 31.15, w = Math.min(unit * 1.1, 98 / (k - (k - 1) * ov)), h = w / unit * 100;
@@ -252,7 +274,7 @@ const Game = {
       plan = this.planCross();
       await goScene(plan.img ? 'fork' : 'cross', () => this.renderCross(plan));
     }
-    if (P.lieNote) { const ln = P.lieNote; P.lieNote = null; SFX.play('mentira', .7); await narr(`(Ele disse que lá tinha ${ln}. Não tinha.)`); if (P.caught === 2) await voice('Você está prestando atenção demais.'); }
+    if (P.lieNote) { const ln = P.lieNote; P.lieNote = null; SFX.play('mentira', .7); await narr(`(Ele disse que lá tinha ${ln}. Não tinha.)`); if (P.caught === 2) { GFX.pop('gfx_rosto', 'scr', { size: 70, x: 15, y: 0, rot: 0, hold: 1100, op: .55 }); await voice('Você está prestando atenção demais.'); } }
     if (P.depth === 5 && P.hasLens && P.perception < 3) { P.perception = 3; this.hud(); await narr('Seus olhos se acostumam ao escuro. A Lente parece mais nítida.'); }
     const anyGlow = plan.ents.some(e => e.glow);
     if (anyGlow && !P.toldGlow && Memory.once('dicaBrilho')) { P.toldGlow = true; await voice('Vermelho é conflito. Amarelo é comércio. *Provavelmente.*'); }
@@ -278,9 +300,12 @@ const Game = {
       'A Voz não diz nada. Isso é pior.', 'Um vento frio sai de uma das entradas. Só de uma.', 'Você ouve passos. Os seus, voltando de algum lugar onde você nunca esteve.',
       'O chão aqui tem marcas de unha. Apontam pra todo lado.', 'A chama do isqueiro deita, como se fugisse de algo.', 'Ninguém te diz nada. Pela primeira vez, a escolha é só sua.',
       'Ao longe, alguém ri baixinho. Depois para.']));
+    const pl = Profile.predict(plan); if (pl) await voice(pl);
     const idx = await this.pickEntrance(plan);
     const e = plan.ents[idx];
+    await Profile.afterPick(plan, Profile.side(idx, plan.ents.length));
     if (plan.voicePick >= 0) {
+      Profile.obey(idx === plan.voicePick);
       if (idx === plan.voicePick) { P.obedience++; if (plan.claim && plan.claim.lie && !plan.claim.exit) { P.caught++; P.lieNote = plan.claim.text; } }
       else { P.obedience--; P.voiceHelp = (e.room === 'combat') && chance(CFG.voiceHelpAgainstAdvice); }
     }
@@ -298,7 +323,8 @@ const Game = {
   },
   point(plan, i) { // a entrada que a Voz citou acende por um instante, mesmo no escuro
     const b = plan.boxes[i]; if (!b) return; const el = document.createElement('div'), r = $('camera').getBoundingClientRect();
-    Object.assign(el.style, { left: r.left + r.width * b.left / 100 + 'px', top: r.top + r.height * b.top / 100 + 'px', width: r.width * b.width / 100 + 'px', height: r.height * b.height / 100 + 'px' });
+    const cx = r.left + r.width * (b.left + b.width / 2) / 100, cy = r.top + r.height * (b.top + b.height / 2) / 100, sz = Math.min(r.width * b.width, r.height * b.height) / 100 * .8; // brilho redondo no centro, sem contorno de caixa
+    Object.assign(el.style, { left: cx - sz / 2 + 'px', top: cy - sz / 2 + 'px', width: sz + 'px', height: sz + 'px' });
     el.className = 'voice-point'; $('stage').appendChild(el); setTimeout(() => el.remove(), 3200);
   },
   pickEntrance(plan) {
@@ -319,7 +345,7 @@ const Game = {
   async room(type, e) {
     if (type === 'special') return Special.run((e && e.sp) || pickSpecial() || 'acampamento');
     if (type === 'combat') {
-      let key = 'rat';
+      let key = P.ratKey || 'rat';
       if (P.metRat) {
         const pool = Object.entries(CFG.enemies).filter(([k, e]) => e.w > 0 && P.depth >= e.minDepth && P.depth <= (e.maxDepth || 99));
         const ww = pool.map(([k, e]) => e.w * (k === 'rainha_aranha' && P.tookEgg ? 8 : 1));
@@ -327,10 +353,12 @@ const Game = {
         if (Memory.data.deaths.length >= 3 && P.depth >= 5 && !P.metEcho && chance(.12)) { key = 'eco_faminto'; P.metEcho = true; }
       }
       const r = await Combat.start(Object.assign({}, CFG.enemies[key]));
+      if (r === 'flee' && !P.metRat && P.start === 'rato' && !P.hasLens) { P.start = pick(['bau', 'cadaver', 'poco']); if (P.start === 'cadaver' && !Memory.data.deaths.length) P.start = 'bau'; P.lensAt = P.depth + 1; await narr('O rato some num buraco. Você vê um brilho roxo entre os dentes dele. A lente foi junto.'); await voice('Ótimo. Agora vai ter que achar outra.'); }
       if (r === 'flee' && !P.metRat) await this.ratMission();
       if (r !== 'dead') return this.next(); return;
     }
     if (type === 'chest') return Chest.run();
+    if (type === 'lens') return P.start === 'bau' ? Chest.run() : LensFind.run(P.start);
     if (type === 'campfire') return Camp.run();
     if (type === 'shop') return Shop.run();
     if (type === 'npc') return NPC.run();
@@ -344,11 +372,12 @@ const Game = {
     if (SPR[img || 'morte']) { $('room-img').src = SPR[img || 'morte']; await goScene('room', () => roomSet(img || 'morte')); } shake(28); flash('rgba(190,0,0,.85)', 900, .7); Audio2.hit(1.6); Audio2.tone(42, 2.2, 'sawtooth', .12);
     Audio2.heartbeat(0); setLight(9); SFX.play('morte', .9, { exact: true }); SFX.ambient(null);
     await narr('Sua visão escurece.');
-    await voice(Memory.fresh('morte', ['Mais um.', 'Que pena. Você estava indo tão bem.', 'Eu te avisei.', 'Tudo bem. Sempre cai outro.', `Durma, ${P.name}. Eu guardo o seu lugar.`, 'Shhh. Já passou.', 'Anotado. Profundidade ' + P.depth + '. Próximo.', 'Você vai ficar bonito na parede.', 'Eu quase gostei de você.']));
+    await voice(Memory.fresh('morte', ['Mais um.', 'Que pena. Você estava indo tão bem.', 'Eu te avisei.', 'Tudo bem. Sempre cai outro.', `Durma, ${P.name}. Eu guardo o seu lugar.`, 'Shhh. Já passou.', 'Anotado. Profundidade ' + P.depth + '. Próximo.', G('Você vai ficar bonito na parede.', 'Você vai ficar bonita na parede.', 'Você vai combinar com a parede.'), 'Eu quase gostei de você.']));
+    GFX.pop('gfx_tinta', 'mul', { size: 60, x: 20, y: 15, hold: 2400, op: .8 });
     await narr('Antes do fim, você risca uma última mensagem na pedra. Alguém vai ler.');
     const w = await choose(LAST_WORDS.map(l => ({ label: `"${l}"`, id: l })));
     Memory.data.deaths.push({ run: P.run, name: P.name, depth: P.depth, weapon: P.weapon, cause, words: w });
-    Memory.data.deaths = Memory.data.deaths.slice(-12); Memory.save();
+    Memory.data.deaths = Memory.data.deaths.slice(-12); Profile.wordsOf(P.name, w); Profile.over('dead', cause); Memory.save();
     await narr(`Tentativa #${P.run}: ${cause}.\nSeu eco agora vaga pela caverna.`);
     await choose([{ label: '[ Cair na caverna novamente ]', id: 1, cls: 'danger' }]);
     this.newRun();

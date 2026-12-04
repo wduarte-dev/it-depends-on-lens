@@ -31,10 +31,19 @@ const Mus = {
     if (V.scene === 'campfire') return 'fogueira';
     return P.depth >= CFG.throneDepth ? 'trono' : P.depth <= 3 ? 'pedra' : P.depth <= 5 ? 'catacumba' : 'fungo';
   },
+  // Baralho por contexto: toca TODAS as faixas antes de repetir (luta 1, 3, 2, 4...), e lembra entre sessões. Nunca a mesma duas vezes seguidas.
+  next(ctx, c) {
+    let D = {}; try { D = JSON.parse(localStorage.getItem('idol_musdeck')) || {}; } catch (e) {}
+    let deck = (D[ctx] || []).filter(n => c.includes(n));
+    if (!deck.length) { deck = c.slice().sort(() => Math.random() - .5); if (deck.length > 1 && deck[0] === D['_' + ctx]) deck.push(deck.shift()); }
+    const n = deck.shift(); D[ctx] = deck; D['_' + ctx] = n;
+    try { localStorage.setItem('idol_musdeck', JSON.stringify(D)); } catch (e) {}
+    return n;
+  },
   // --- uma faixa = <audio> + ganho WebAudio ---
   mk(ctx) {
     const c = this.cands(ctx); if (!c.length) return null;
-    const pool = c.filter(n => n !== this.last[ctx]), n = pick(pool.length ? pool : c), f = this.file(n); this.last[ctx] = n;
+    const n = this.next(ctx, c), f = this.file(n); this.last[ctx] = n;
     const a = new Audio('mus/' + f); a.preload = 'auto';
     const t = { a, f, n, ctx, one: this.ONESHOT.includes(ctx), g: null };
     if (Audio2.ctx && location.protocol.startsWith('http')) {

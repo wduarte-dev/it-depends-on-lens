@@ -37,6 +37,10 @@
   /* GFX por cima da cena: fundo branco = multiply, fundo preto = screen */
   #gfx { position: absolute; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
   #gfx img { position: absolute; width: 46%; left: 27%; top: 8%; opacity: 0; transition: opacity .1s, transform .35s ease-out; }
+  #hand-idle { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; z-index: 5; opacity: 0; transition: opacity .25s; filter: brightness(1.05) contrast(1.05); }
+  #hand-idle.on { opacity: 1; }
+  #item-pop { position: absolute; left: 50%; top: 34%; width: 15vmin; height: 15vmin; margin-left: -7.5vmin; background-size: 400% 200%; z-index: 7; pointer-events: none; filter: drop-shadow(0 0 18px rgba(255,220,150,.55)); animation: itemFloat 2.4s ease-in-out infinite; }
+  @keyframes itemFloat { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-8%) } }
   #gfx .mul { mix-blend-mode: multiply; } #gfx .scr { mix-blend-mode: screen; }
   #blood { position: absolute; left: 30%; top: 14%; width: 40%; height: 62%; background-size: cover; background-position: center; mix-blend-mode: multiply; opacity: 0; transition: opacity .4s; pointer-events: none; border-radius: 40%; }
   .pose.dead { transition: filter 1.4s, transform 1.6s ease-in, opacity 1.6s !important; filter: grayscale(1) brightness(.45) !important; transform: translateY(9%) scale(.94) !important; }
@@ -88,7 +92,8 @@
 
   /* Hotspots */
   .hotspot { position: absolute; cursor: pointer; border-radius: 46% 46% 12% 12%; transition: background .25s, box-shadow .25s; }
-  .hotspot:hover { background: rgba(255,240,210,.05); box-shadow: inset 0 0 40px rgba(0,0,0,.7); }
+  .hotspot:hover { background: none; }
+  #scene-cross.panels .hotspot:hover { background: rgba(255,240,210,.04); }
   .hotspot .hl { position: absolute; bottom: -26px; left: 50%; transform: translateX(-50%); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: rgba(235,228,210,0); text-shadow: 0 2px 8px #000; white-space: nowrap; transition: color .22s; pointer-events: none; }
   .hotspot:hover .hl { color: rgba(242,236,220,.92); }
 
@@ -194,7 +199,7 @@ html, body { touch-action: manipulation; overscroll-behavior: none; -webkit-tap-
 #install-help h3 { letter-spacing: 3px; font-size: 13px; margin-bottom: 12px; color: #cfc6b2; }
 #install-help .tap { margin-top: 14px; font-size: 11px; color: rgba(200,190,170,.5); letter-spacing: 2px; }
 
-.voice-point { position: fixed; z-index: 25; pointer-events: none; border-radius: 40% 40% 8px 8px; box-shadow: 0 0 0 2px rgba(200,190,255,.55), 0 0 60px 18px rgba(150,120,255,.35) inset; animation: vpoint 3.2s ease-out forwards; }
+.voice-point { position: fixed; z-index: 25; pointer-events: none; border-radius: 50%; background: radial-gradient(closest-side, rgba(170,145,255,.42), rgba(120,90,255,.12) 60%, transparent); mix-blend-mode: screen; filter: blur(6px); animation: vpoint 3.2s ease-out forwards; }
 @keyframes vpoint { 0% { opacity: 0 } 15% { opacity: 1 } 40% { opacity: .5 } 55% { opacity: 1 } 100% { opacity: 0 } }
 
 /* janelas longas (loja, forja, mochila): a lista rola, o Fechar fica sempre visível embaixo */
@@ -208,6 +213,7 @@ html, body { touch-action: manipulation; overscroll-behavior: none; -webkit-tap-
 #cfg { display: none; flex-direction: column; gap: 8px; margin-top: 6px; padding: 12px; background: rgba(8,7,7,.94); border: 1px solid rgba(215,205,185,.3); min-width: 210px; pointer-events: auto; }
 #cfg.open { display: flex; }
 #cfg h3 { font-size: 11px; letter-spacing: 3px; color: #cfc6b2; margin: 0 0 2px; text-align: center; }
+#cfg select { background: rgba(14,12,11,.95); color: #e6dfcf; border: 1px solid rgba(215,205,185,.35); font-family: inherit; font-size: 10px; padding: 3px 4px; margin-left: 6px; }
 #cfg label { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 10px; letter-spacing: 2px; color: #cfc6b2; }
 #cfg input[type=range] { width: 110px; accent-color: #b9a77e; }
 #cfg .mini-btn { width: 100%; }
