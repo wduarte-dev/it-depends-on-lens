@@ -25,7 +25,8 @@ const Combat = {
       ['attack', 'dodge', 'taunt'].forEach(p => $('pose-' + p).classList.remove('visible'));
       el.classList.add('visible'); el.classList.remove('anim-attack', 'anim-taunt'); void el.offsetWidth;
       el.style.filter = C.imgFilter || ''; el.style.opacity = '';
-      if (pose === 'attack') { el.classList.add('anim-attack'); el.style.transform = `scale(${(1.12 * base).toFixed(3)})`; }
+      const bg = $('pose-bg'); bg.classList.remove('anim-attack'); bg.style.transform = ''; // ataque: cenário avança junto (zoom leve), como antes
+      if (pose === 'attack') { el.classList.add('anim-attack'); el.style.transform = `scale(${(1.12 * base).toFixed(3)})`; if (C.cut) { void bg.offsetWidth; bg.classList.add('anim-attack'); bg.style.transform = `scale(${(1.12 * base).toFixed(3)})`; } }
       else if (pose === 'dodge') { if (C.cut) this.fadeDodge(el, base); else el.style.transform = `scale(${(.97 * base).toFixed(3)})`; }
       else if (pose === 'taunt') { el.classList.add('anim-taunt'); el.style.transform = `scale(${(1.03 * base).toFixed(3)})`; }
       else el.style.transform = `scale(${base})`;

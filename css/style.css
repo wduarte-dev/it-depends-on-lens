@@ -83,6 +83,8 @@
   .pose.visible { opacity: 1; }
   .pose.fade { transition: opacity .16s ease-out, transform .22s ease !important; }
   #pose-bg.fade { transition: filter .16s ease-out; }
+  #pose-bg { transition: transform .22s ease, filter .16s ease-out; }
+  #pose-bg.anim-attack { animation: eatk .38s ease-out; }
   .scene.ghostly .layer-img { filter: grayscale(1) brightness(.6) contrast(1.3) hue-rotate(180deg); }
 
   /* Figuras procedurais (fantasma, NPC, mercador, trono) */
