@@ -45,6 +45,12 @@ const Ghost = {
 
 // ---------- 16. NPC (no estilo "humano ou não?") ----------
 const NPC = {
+  // mímico revelado: o mesmo retrato do mendigo, distorcido por código (sem sprite extra)
+  reveal() {
+    const im = $('room-img'); if (im) { im.style.transition = 'filter .5s, transform .5s'; im.style.filter = 'contrast(1.6) saturate(.4) hue-rotate(-25deg) brightness(.8)'; im.style.transform = 'scale(1.08, 1.14) skewX(-3deg)';
+      setTimeout(() => { im.style.filter = ''; im.style.transform = ''; }, 2600); }
+    GFX.pop(pick(['gfx_olhos', 'gfx_maos', 'gfx_rosto'].filter(n => SPR[n])) || 'gfx_olhos', 'scr', { size: 62, rot: 0 });
+  },
   async run() {
     Mus.mood = 'npc';
     const mimic = chance(.45);
@@ -67,7 +73,7 @@ const NPC = {
       }
       if (c === 'a') {
         if (mimic) {
-          showImg('npc_revela2'); shake(24); P.hp = n2(P.hp - 2.5); Game.hud(); flash('rgba(190,10,10,.7)', 400); Audio2.hit(1.4);
+          NPC.reveal(); shake(24); P.hp = n2(P.hp - 2.5); Game.hud(); flash('rgba(190,10,10,.7)', 400); Audio2.hit(1.4);
           await narr('A pele do rosto dele se abre como uma boca. Ele te morde e foge pela escuridão.');
           await voice('Hahaha. Gentileza mata, aqui embaixo.');
         } else {
@@ -80,7 +86,7 @@ const NPC = {
       } else if (c === 'm') {
         Audio2.hit(1); shake(14);
         if (mimic) {
-          showImg('npc_revela2'); await narr('Antes do golpe, o rosto dele se abre ao meio. Não era humano. E ele não vai morrer fácil.');
+          NPC.reveal(); await narr('Antes do golpe, o rosto dele se abre ao meio. Não era humano. E ele não vai morrer fácil.');
           const r = await Combat.start(Object.assign({}, CFG.enemies.imitador));
           if (r === 'dead') return;
           if (r === 'win') await narr('O corpo se desfaz em cera preta, quente, com cheiro de vela.');

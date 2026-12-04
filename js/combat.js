@@ -5,11 +5,12 @@ const Combat = {
     if (typeof sp === 'string') sp = { idle: sp + '_idle', attack: sp + '_ataque', dodge: sp + '_desvio', taunt: sp + '_provoca' };
     if (!SPR[sp.idle]) return null;
     const out = {}; ['idle', 'attack', 'dodge', 'taunt'].forEach(k => out[k] = SPR[sp[k]] || SPR[sp.idle]);
-    out.onlyIdle = !SPR[sp.attack] && !SPR[sp.dodge]; return out;
+    out.has = { idle: 1, attack: !!SPR[sp.attack], dodge: !!SPR[sp.dodge], taunt: !!SPR[sp.taunt] }; // pose que falta = feita por código
+    out.onlyIdle = !out.has.attack && !out.has.dodge && !out.has.taunt; return out;
   },
   setPose(pose) {
     if (!C) return;
-    if (C.useImgs && C.codeAnim) { // só tem idle: ataque = zoom + tremida, esquiva = desliza + borrão, provocação = balanço
+    if (C.useImgs && (C.codeAnim || (C.has && !C.has[pose]))) { // pose sem imagem (ou só tem idle): ataque = zoom + tremida, esquiva = desliza + borrão, provocação = balanço
       const el = $('pose-idle'), base = C.imgBase || 1;
       ['attack', 'dodge', 'taunt'].forEach(p => $('pose-' + p).classList.remove('visible'));
       el.classList.add('visible'); el.classList.remove('anim-attack', 'anim-taunt'); void el.offsetWidth;
@@ -23,7 +24,7 @@ const Combat = {
     if (C.useImgs) {
       const base = C.imgBase || 1;
       ['idle', 'attack', 'dodge', 'taunt'].forEach(p => {
-        const el = $('pose-' + p); el.classList.toggle('visible', p === pose); el.style.filter = C.imgFilter || '';
+        const el = $('pose-' + p); el.classList.toggle('visible', p === pose); el.classList.remove('anim-attack', 'anim-taunt'); el.style.opacity = ''; el.style.filter = C.imgFilter || '';
         const sc = p !== pose ? 1 : pose === 'attack' ? 1.08 : pose === 'dodge' ? .98 : pose === 'taunt' ? 1.04 : 1;
         el.style.transform = `${p === pose && pose === 'dodge' ? 'translateX(14px) ' : ''}scale(${(sc * base).toFixed(3)})`;
       });
@@ -78,7 +79,7 @@ const Combat = {
     let files = this.spriteFiles(def);
     if (!files && def.name === 'Ratazana') { files = this.spriteFiles(CFG.enemies.rat); C.imgFilter = 'sepia(.55) contrast(1.3) brightness(.78)'; C.imgBase = 1.14; }
     if (kind === 'ghost' && !files) files = this.spriteFiles({ sprite: { idle: 'fantasma', attack: 'fantasma_ataque', dodge: 'fantasma_desvio', taunt: 'fantasma_provoca' } });
-    C.useImgs = !!files; C.codeAnim = !!(files && files.onlyIdle);
+    C.useImgs = !!files; C.codeAnim = !!(files && files.onlyIdle); C.has = files ? files.has : null;
     GFX.clear();
     if (files) {
       await goScene('rat', () => { ['idle', 'attack', 'dodge', 'taunt'].forEach(p => { const el = $('pose-' + p); el.src = files[p]; el.classList.remove('dead', 'hit', 'shadowy', 'anim-attack', 'anim-taunt'); el.style.opacity = ''; }); $('scene-rat').classList.toggle('ghostly', false); $('blood').style.opacity = 0; });
