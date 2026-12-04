@@ -208,5 +208,71 @@
 "xf": 4.8,
 "hard": true,
 "one": false
+},
+"chefe_capataz.mp3": {
+"d": 149.0,
+"xf": 3.8,
+"hard": true,
+"one": false
+},
+"chefe_eco_faminto.mp3": {
+"d": 150.1,
+"xf": 3.0,
+"hard": false,
+"one": false
+},
+"chefe_guardiao.mp3": {
+"d": 147.1,
+"xf": 4.0,
+"hard": true,
+"one": false
+},
+"chefe_rainha_aranha.mp3": {
+"d": 176.7,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"chefe_rainha_aranha_1.mp3": {
+"d": 149.6,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"luta_catacumba_1.mp3": {
+"d": 117.9,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"luta_catacumba_2.mp3": {
+"d": 118.0,
+"xf": 5.8,
+"hard": true,
+"one": false
+},
+"luta_fungo_1.mp3": {
+"d": 118.9,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"luta_fungo_2.mp3": {
+"d": 122.0,
+"xf": 3.4,
+"hard": true,
+"one": false
+},
+"luta_pedra_1.mp3": {
+"d": 119.4,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"luta_pedra_2.mp3": {
+"d": 117.7,
+"xf": 3.0,
+"hard": true,
+"one": false
 }
 }
