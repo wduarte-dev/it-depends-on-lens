@@ -27,6 +27,8 @@ const Dev = {
 // ---------- 21. Início ----------
 $('title-run').textContent = Memory.data.runs ? `tentativas anteriores: ${Memory.data.runs} · ecos na caverna: ${Memory.data.deaths.length} · finais: ${new Set(Memory.data.endings).size}/4 · páginas: ${(Memory.data.pages || []).length}/3` : 'use fones · o mouse é a sua luz';
 Dev.fill();
+// Modo dev só com ?dev no link (amigos jogando não veem os atalhos)
+if (!/[?&]dev\b/.test(location.search)) ['dev-btn', 'dev'].forEach(id => { const e = $(id); if (e) e.style.display = 'none'; });
 $('title').addEventListener('click', () => { Audio2.init(); $('title').classList.add('gone'); Game.newRun(); }, { once: true });
 
 // ---------- Configurações: volume, som, tela cheia, app, offline e reset total ----------

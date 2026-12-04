@@ -1,6 +1,6 @@
 # Plano: IA da Voz e dos inimigos (replay insano)
 
-Aprovado pelo dono em 04/dez. Tudo usa a memória entre runs de `js/profile.js` (`Memory.data.people`, `Memory.data.hab`).
+Aprovado pelo dono em 04/dez. **Implementado em `js/ai.js` (v1.0).** Ganchos: `planCross`/`crossroads`/`room` em game.js, `start`/`think`/`timing`/`win` em combat.js, `voice()` em visual.js, `Profile.over`. Tudo usa a memória entre runs de `js/profile.js` (`Memory.data.people`, `Memory.data.hab`).
 
 ## Voz
 1. **Mentira estratégica.** Guardar em `hab.lies` quantas vezes cada tática funcionou (o jogador obedeceu e entrou onde ela queria):

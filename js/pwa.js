@@ -7,6 +7,14 @@ const PWA = {
   init() {
     if (location.protocol.startsWith('http') && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').then(r => { this.sw = r; $('off-btn').style.display = ''; }).catch(() => {});
+      // versão nova publicada: o service worker novo assume -> recarrega (se ainda está no título) e o selo mostra "atualizado"
+      const had = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!had || this.swapped) return; this.swapped = true;
+        if (!$('title').classList.contains('gone')) { sessionStorage.setItem('idol_upd', 1); location.reload(); }
+        else $('title-ver').textContent = 'v1.0 · versão nova ao recomeçar';
+      });
+      if (sessionStorage.getItem('idol_upd')) { sessionStorage.removeItem('idol_upd'); $('title-ver').textContent = 'v1.0 ✓ atualizado'; }
     }
     addEventListener('beforeinstallprompt', e => { e.preventDefault(); this.deferred = e; this.refresh(); });
     addEventListener('appinstalled', () => { this.deferred = null; this.standalone = true; this.refresh(); });
@@ -30,7 +38,7 @@ const PWA = {
   async offline() { // baixa tudo (imagens, sons, músicas) pro cache; depois funciona sem internet
     const b = $('off-btn'); if (b.dataset.busy) return; b.dataset.busy = 1;
     try {
-      const list = (await (await fetch('assets.json', { cache: 'no-store' })).json()).filter(u => !(u.startsWith('sfx/') && !u.endsWith('.' + SFX_EXT))), c = await caches.open('idol-media');
+      const list = (await (await fetch('assets.json', { cache: 'no-store' })).json()).filter(u => !(u.startsWith('sfx/') && !u.endsWith('.' + SFX_EXT))), c = await caches.open((await caches.keys()).find(k => k.startsWith('idol-media-')) || 'idol-media-idol-v1.0-ia');
       let done = 0; const q = list.slice(), work = async () => { while (q.length) { const u = q.shift(); try { if (!(await c.match(u))) { const r = await fetch(u); if (r.ok) await c.put(u, r); } } catch (e) {} b.textContent = `BAIXANDO ${Math.round(++done / list.length * 100)}%`; } };
       await Promise.all([work(), work(), work(), work()]); b.textContent = 'OFFLINE ✓';
     } catch (e) { b.textContent = 'FALHOU, TENTE DE NOVO'; }
