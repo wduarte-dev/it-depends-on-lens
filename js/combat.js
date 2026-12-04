@@ -117,7 +117,12 @@ const Combat = {
       document.querySelectorAll('#scene-rat .pose').forEach(e => e.classList.toggle('shadowy', hidden));
       if (C.stunned) { C.stunned = false; C.ea = '3'; await narr(`${cap(C.nm)} ainda está tonto. A guarda está aberta.`); }
       else if (hidden) await narr(pick(['Você não vê nada. Só sente o frio chegando mais perto.', 'A escuridão se mexe. Pra onde?', 'Sem a Lente afiada, ela é só um arrepio.']));
-      else await narr(`${C.name} ${pick((DIALOGUES[kind] || DIALOGUES.rat)[C.ea])}`);
+      else {
+        const bl = CFG.bluff, bp = Math.min(.5, bl.base + bl.perDepth * P.depth + (C.boss ? bl.boss : 0)) * (Memory.data.runs <= 1 && P.depth <= 2 ? .3 : 1);
+        const shown = chance(bp) ? pick(['1', '2', '3'].filter(x => x !== C.ea)) : C.ea;
+        await narr(`${C.name} ${pick((DIALOGUES[kind] || DIALOGUES.rat)[shown])}`);
+        if (shown !== C.ea && P.perception >= 3 && chance(bl.lensSees)) await narr('(A Lente treme. Ele está *fingindo*.)');
+      }
       const opts = [
         { label: '[1] Atacar', id: '1', cls: 'danger' }, { label: '[2] Esquivar', id: '2' }, { label: '[3] Provocar', id: '3' },
         { label: '[4] STATUS', id: '4' }, ...(C.boss ? [] : [{ label: '[5] Fugir', id: '5' }])

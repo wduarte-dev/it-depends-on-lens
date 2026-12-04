@@ -4,6 +4,12 @@ Game.throneApproach = async function () {
   if (!P.guardianDown) { // chefe obrigatório: os Doze fundidos guardam a última passagem
     await goScene('room', () => roomSet('sala_porta_selada'));
     await narr('O túnel se alarga. O cheiro de osso velho fica mais forte. Alguma coisa range na frente da última passagem.');
+    if (!P.lastFire) { // a última fogueira: quem acendeu?
+      P.lastFire = true;
+      await narr('No chão, um círculo de pedras com brasas ainda vivas. Alguém sabia que você ia precisar.');
+      const c = await choose([{ label: '[ Aquecer as mãos (+30% HP) ]', id: 'a' }, { label: '[ Seguir ]', id: 's' }]);
+      if (c === 'a') { const h = n2(P.hpmax * .3); P.hp = Math.min(P.hpmax, n2(P.hp + h)); this.hud(); flash('rgba(255,175,75,.3)', 450); await narr(`O calor volta pros dedos. (+${h} HP)`); }
+    }
     const r = await Combat.start(Object.assign({}, CFG.enemies.guardiao));
     if (r === 'dead') return;
     P.guardianDown = true;

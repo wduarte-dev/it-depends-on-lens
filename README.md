@@ -8,7 +8,7 @@ Roguelike de escolhas numa mina amaldiçoada, no navegador. Uma Voz te guia até
 - Use fone. O mouse é a luz do isqueiro. Espaço ou clique no texto pula a digitação.
 
 ## Como funciona
-- **Combate:** leia o que o inimigo faz antes de agir. Quem avança, você desvia; quem recua, você provoca; quem debocha, você bate. Três provocações liberam o Ataque Imprevisível.
+- **Combate:** leia o que o inimigo faz antes de agir. Quem avança, você desvia; quem recua, você provoca; quem debocha, você bate. Três provocações liberam o Ataque Imprevisível. Cuidado: quanto mais fundo, mais eles **fingem** (com percepção 3+ a Lente às vezes denuncia o blefe).
 - **Lente:** vermelho é *provável* perigo, amarelo é *provável* troca. Ela erra; a percepção (olhinhos no HUD) melhora a mira.
 - **A Voz** recomenda caminhos. A partir da profundidade 3 ela começa a mentir.
 - **22 salas especiais** (poço, altar, espelho, forja, capela, barqueiro, sino…), 30 inimigos, armas com raridade (comum, rara, lendária ★).

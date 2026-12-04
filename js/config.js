@@ -40,9 +40,10 @@ const CFG = {
     // Só aparecem por evento (w: 0)
     imitador:    { name: 'Imitador',          nm: 'o imitador',    hp: 5,   weapon: 'Boca vertical',   xp: 1.8, firstMove: .2,  kind: 'thing', w: 0, minDepth: 99, sprite: 'imitador' },
     mimico:      { name: 'Baú mímico',        nm: 'o baú',         hp: 5,   weapon: 'Dentes de baú',   xp: 1.6, firstMove: .3,  kind: 'thing', w: 0, minDepth: 99, sprite: { idle: 'bau_mimico' } },
-    guardiao:    { name: 'Guardião de Ossos', nm: 'o guardião',    hp: 12,  weapon: 'Lança de fêmures', xp: 4.0, firstMove: .1, kind: 'human', w: 0, minDepth: 99, sprite: 'guardiao', boss: true },
+    guardiao:    { name: 'Guardião de Ossos', nm: 'o guardião',    hp: 10,  weapon: 'Lança de fêmures', xp: 4.0, firstMove: .1, kind: 'human', w: 0, minDepth: 99, sprite: 'guardiao', boss: true },
     eco_faminto: { name: 'Eco Faminto',       nm: 'o eco faminto', hp: 9,   weapon: 'Muitas mãos',     xp: 4.0, firstMove: .2,  kind: 'thing', w: 0, minDepth: 99, sprite: 'eco_faminto', boss: true }
   },
+  bluff: { base: .1, perDepth: .035, boss: .04, lensSees: .45 }, // chance do inimigo fingir (pista de outra intenção); com percepção >= 3 a Lente às vezes denuncia
   firstMoveSpread: 2,   // chance de agir primeiro = 0.5 + (seu firstMove - o dele) * isto (antes era sempre o mais rápido)
   manName: 'Elias',     // o nome do homem preso no trono (ponta solta: troque à vontade)
   voiceLieStart: 3,     // a partir desta profundidade a Voz começa a mentir sobre o que tem nas entradas
@@ -68,7 +69,7 @@ const WEAPONS = {
   'Garras': { dmg: 1.4 }, 'Língua': { dmg: 1.1 }, 'Ácido': { dmg: .8 }, 'Adaga curva': { dmg: 1.5 }, 'Pinças': { dmg: 1.7 }, 'Garras afiadas': { dmg: 1.8 },
   'Toque frio': { dmg: 1.5 }, 'Abraço': { dmg: 1.4 }, 'Olhar': { dmg: 1.2 }, 'Boca vertical': { dmg: 2.0 }, 'Mordida cega': { dmg: 1.6 }, 'Incensário': { dmg: 1.4 },
   'Mil mordidas': { dmg: 1.0 }, 'Pinça de osso': { dmg: 1.6 }, 'Soco brutal (x3)': { dmg: 1.95 }, 'Veneno': { dmg: 2.2 }, 'Marreta': { dmg: 2.6 },
-  'Lança de fêmures': { dmg: 3.0 }, 'Muitas mãos': { dmg: 2.4 }, 'Dentes de baú': { dmg: 1.7 },
+  'Lança de fêmures': { dmg: 2.6 }, 'Muitas mãos': { dmg: 2.4 }, 'Dentes de baú': { dmg: 1.7 },
 };
 // ---------- Arsenal do JOGADOR (roguelike: cada arma tem um traço) ----------
 // tier: 1 raso, 2 meio, 3 raro. icon: 0-7 itens, 8-15 itens_2, 16-23 itens_3, 24-31 itens_4, 32-39 itens_5. hand: sprite mao_<hand>

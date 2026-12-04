@@ -29,7 +29,8 @@ function fight(ekey, weapon = 'Soco', hp = 10, skill = 1, bonus = 0) {
     if (C.hp < .2 * C.maxHp) C.state = 1;
     let ea = weighted(['1', '2', '3'], PRI[C.state]);
     let g;
-    if (C.stun) { C.stun = false; ea = '3'; g = '3'; } else g = guess(def.kind, pick((DIALOGUES[def.kind] || DIALOGUES.rat)[ea]), C.state, skill);
+    if (C.stun) { C.stun = false; ea = '3'; g = '3'; } else { const bl = CFG.bluff, bp = Math.min(.5, bl.base + bl.perDepth * DEPTH + (def.boss ? bl.boss : 0)); let shown = chance(bp) ? pick(['1','2','3'].filter(x => x !== ea)) : ea;
+      if (shown !== ea && PERC >= 3 && chance(bl.lensSees)) shown = ea; g = guess(def.kind, pick((DIALOGUES[def.kind] || DIALOGUES.rat)[shown]), C.state, skill); }
     let pa = g === '1' ? '2' : g === '2' ? '3' : '1';
     if (C.charge >= 3 && g !== '1') pa = '*';
     if ((pa === '*') && (ea === '2' || ea === '3')) { C.hp -= 2 * pd; C.charge = 0; C.anti = 0; }
@@ -45,12 +46,13 @@ function fight(ekey, weapon = 'Soco', hp = 10, skill = 1, bonus = 0) {
   }
   return { win: false, php, turns, timeout: true };
 }
+let DEPTH = 1, PERC = 1;
 const N = 3000, skill = +(process.argv[2] || .8);
 const weaponFor = d => d <= 2 ? 'Soco' : d <= 4 ? 'Faca de cozinha' : d <= 6 ? 'Picareta velha' : 'Marreta do capataz';
 console.log(`skill ${skill} | inimigo (prof) arma: vitória% | HP perdido médio (vitórias) | turnos`);
 for (const k in CFG.enemies) {
   const e = CFG.enemies[k], d = e.minDepth > 50 ? 8 : e.minDepth, w = weaponFor(d);
-  let wins = 0, lost = 0, t = 0;
+  DEPTH = d; PERC = d >= 5 ? 3 : 2; let wins = 0, lost = 0, t = 0;
   for (let i = 0; i < N; i++) { const r = fight(k, w, 10, skill); if (r.win) { wins++; lost += 10 - r.php; } t += r.turns; }
   console.log(`${k.padEnd(14)} d${String(d).padEnd(2)} ${w.padEnd(20)} ${(wins / N * 100).toFixed(0).padStart(3)}% | -${(lost / Math.max(1, wins)).toFixed(1)} HP | ${(t / N).toFixed(1)} t`);
 }
