@@ -37,6 +37,8 @@
   #scene-chest .layer-img { transition: filter 1s ease; }
   #scene-chest:not(.opened) #img-bau { filter: brightness(.32) saturate(.2) contrast(1.2); }
   #scene-chest.opened #img-bau { filter: none; }
+  #scene-chest.hasclosed #img-bau { filter: none !important; }
+  #scene-chest.hasclosed #chest-leak { opacity: 0; }
   #chest-leak { position: absolute; left: 44%; top: 34%; width: 14%; height: 18%; border-radius: 50%; background: radial-gradient(closest-side, rgba(180,110,255,.55), transparent); mix-blend-mode: screen; filter: blur(14px); animation: pulse 2.2s ease-in-out infinite; pointer-events: none; transition: opacity .6s; }
   #scene-chest.opened #chest-leak { opacity: 0; }
   #scene-chest.plain #chest-leak { background: radial-gradient(closest-side, rgba(255,210,140,.35), transparent); }
@@ -123,13 +125,19 @@
   #title h1 em { color: #c0141a; font-style: normal; text-shadow: 0 0 18px rgba(255,30,30,.5); }
   #title p { font-size: 12px; letter-spacing: 3px; color: rgba(210,200,180,.55); animation: pulse 2.4s infinite; }
   #title small { position: absolute; bottom: 18px; font-size: 10px; letter-spacing: 2px; color: rgba(200,190,170,.35); }
+  @media (hover: none) { .hotspot .hl { color: rgba(242,236,220,.78); } }
+  .ico { display: inline-block; width: 34px; height: 34px; vertical-align: middle; margin-right: 8px; background-size: 400% 200%; border: 1px solid rgba(215,205,185,.25); }
+  #name-row { display: flex; gap: 8px; justify-content: center; }
+  #name-row input { background: rgba(10,9,8,.9); border: 1px solid rgba(215,205,185,.45); color: #efe9dc; font-family: inherit; font-size: 15px; padding: 8px 12px; width: 240px; outline: none; user-select: text; -webkit-user-select: text; }
+  #title-bg { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: .35; }
   #missing { position: fixed; bottom: 8px; left: 8px; font-size: 10px; color: rgba(255,140,140,.6); z-index: 100; max-width: 60vw; }
 </style>
 </head>
 <body>
 <div id="title">
-  <h1>It Depends on <em>Lens</em></h1>
-  <p>[ clique para acender o isqueiro ]</p>
+  <div id="title-bg"></div>
+  <h1 style="position:relative">It Depends on <em>Lens</em></h1>
+  <p style="position:relative">[ clique para cair ]</p>
   <small id="title-run"></small>
 </div>
 
@@ -143,9 +151,8 @@
       </div>
       <!-- Bifurcação desenhada (sprite real) -->
       <div id="scene-fork" class="scene">
-        <img class="layer-img" src="caverna_bifurcacao.jpg" alt="">
-        <div id="fork-glow-0" class="img-glow" style="left:6%;top:22%;width:30%;height:56%"></div>
-        <div id="fork-glow-1" class="img-glow" style="left:64%;top:18%;width:28%;height:60%"></div>
+        <img id="fork-img" class="layer-img" src="caverna_bifurcacao.jpg" alt="">
+        <div id="fork-glows"></div>
         <div id="fork-hot"></div>
       </div>
       <!-- Baú -->
@@ -169,6 +176,8 @@
       <!-- Sala genérica procedural: fantasma, NPC, loja, trono, vazio -->
       <div id="scene-room" class="scene">
         <div id="room-svg"></div>
+        <img id="room-img" class="layer-img" style="display:none" alt="">
+        <div id="room-over" class="figure"></div>
         <div id="room-fig" class="figure"></div>
         <div id="room-hot"></div>
       </div>
@@ -198,7 +207,11 @@
           <button class="mini-btn" onclick="Dev.go('fork')">BIFURC.</button>
           <button class="mini-btn" onclick="Dev.go('chest')">BAÚ</button>
           <button class="mini-btn" onclick="Dev.go('campfire')">FOGUEIRA</button>
-          <button class="mini-btn" onclick="Dev.go('rat')">RATO</button>
+          <button class="mini-btn" onclick="Dev.go('rat')">LUTA</button>
+          <button class="mini-btn" onclick="Dev.go('morcego')">MORCEGO</button>
+          <button class="mini-btn" onclick="Dev.go('ratazana')">RATAZANA</button>
+          <button class="mini-btn" onclick="Dev.go('goblin')">GOBLIN</button>
+          <button class="mini-btn" onclick="Dev.go('orc')">ORC</button>
           <button class="mini-btn" onclick="Dev.go('ghost')">FANTASMA</button>
           <button class="mini-btn" onclick="Dev.go('npc')">NPC</button>
           <button class="mini-btn" onclick="Dev.go('shop')">LOJA</button>
@@ -236,9 +249,18 @@ const CFG = {
   lensAcc:   [0, 0.62, 0.74, 0.84, 0.90],                // chance da Lente acertar, por percepção
   falseGlow: 0.35,                                       // quanto do erro vira brilho falso
   fleeChance: 0.5,
+  // enemy.py só tem o rato; os outros foram recriados com as armas do items.py. w = peso, minDepth = profundidade mínima
   enemies: {
-    rat:   { name: 'Rato selvagem', hp: 3, weapon: 'Mordida fraca', xp: 0.5, firstMove: 0.1, kind: 'rat' },
+    rat:      { name: 'Rato selvagem',   hp: 3,   weapon: 'Mordida fraca',    xp: 0.5, firstMove: 0.1,  kind: 'rat',    w: 40, minDepth: 1,
+                sprite: { idle: 'rato', attack: 'rato_ataque', dodge: 'rato_desvio', taunt: 'rato_provoca' } },
+    morcego:  { name: 'Morcego gigante', hp: 2,   weapon: 'Mordida rápida',   xp: 0.6, firstMove: 0.35, kind: 'bat',    w: 22, minDepth: 2, sprite: 'morcego' },
+    ratazana: { name: 'Ratazana',        hp: 5,   weapon: 'Mordida forte',    xp: 0.9, firstMove: 0.1,  kind: 'rat',    w: 22, minDepth: 3, sprite: 'ratazana' },
+    goblin:   { name: 'Goblin',          hp: 4.5, weapon: 'Faca enferrujada', xp: 1.1, firstMove: 0.2,  kind: 'goblin', w: 18, minDepth: 4, sprite: 'goblin' },
+    orc:      { name: 'Orc',             hp: 9,   weapon: 'Testadora',        xp: 2.5, firstMove: 0,    kind: 'orc',    w: 10, minDepth: 6, sprite: 'orc' }
   },
+  firstMoveSpread: 2,   // chance de agir primeiro = 0.5 + (seu firstMove - o dele) * isto (antes era sempre o mais rápido)
+  manName: 'Elias',     // o nome do homem preso no trono (ponta solta: troque à vontade)
+  voiceLieStart: 3,     // a partir desta profundidade a Voz começa a mentir sobre o que tem nas entradas
   ghost: { hpBase: 2.4, hpPerDepth: 0.3, dmgScale: 0.6, xp: 1.0, firstMove: 0.05 }, // fantasma herda a arma, mas enfraquecida
   campHeal: { mults: [0.1, 0.2, 0.3, 0.4, 0.5], w: [55.4, 20.8, 11.1, 7.2, 5.5] }, // campfire.py
   roomWeights: { combat: 36, chest: 13, campfire: 12, shop: 10, npc: 11, ghost: 10, empty: 8 },
@@ -250,7 +272,12 @@ const WEAPONS = {
   'Soco':              { dmg: 0.50 },
   'Espada quebrada':   { dmg: 0.65 },
   'Bastão de madeira': { dmg: 0.80 },
-  'Mordida fraca':     { dmg: 1.96 }
+  'Mordida fraca':     { dmg: 1.96 },
+  'Mordida forte':     { dmg: 2.40 },   // items.py diz 0.30 (menor que a fraca?!): parece typo, conferir
+  'Soco brutal':       { dmg: 0.65 },
+  'Testadora':         { dmg: 5.00 },
+  'Mordida rápida':    { dmg: 1.10 },   // novo
+  'Faca enferrujada':  { dmg: 1.40 }    // novo
 };
 
 const DIALOGUES = { // dialogues.py: o inimigo decide antes e dá uma pista ambígua
@@ -258,6 +285,21 @@ const DIALOGUES = { // dialogues.py: o inimigo decide antes e dá uma pista amb�
     '1': ['parece que irá avançar.', 'começa a se aproximar muito.', 'esboça um sorriso assustador.', 'esboça um sorriso presunçoso.', 'range os dentes de ira.'],
     '2': ['se afasta lentamente.', 'parece estar calmo.', 'espera alguma ação sua.', 'abre a guarda.', 'está despreocupado.', 'permanece parado.'],
     '3': ['espera alguma ação sua.', 'esboça um sorriso presunçoso.', 'esboça um sorriso de desafio.', 'permanece parado.', 'te olha de forma soberba.', 'abre a guarda.']
+  },
+  bat: {
+    '1': ['abre as asas inteiras.', 'guincha num tom que dói os dentes.', 'solta do teto.', 'mostra as presas.'],
+    '2': ['some na escuridão do teto.', 'bate as asas sem sair do lugar.', 'se enrola nas próprias asas.', 'espera.'],
+    '3': ['balança de cabeça pra baixo, debochado.', 'guincha como se risse.', 'te olha de ponta-cabeça.', 'espera.']
+  },
+  goblin: {
+    '1': ['aperta a faca com força.', 'agacha, pronto pra pular.', 'lambe a lâmina.', 'range os dentes tortos.'],
+    '2': ['dá dois passos pra trás.', 'se esconde atrás de uma pedra.', 'espera alguma ação sua.', 'parece calmo demais.'],
+    '3': ['mostra a língua.', 'gira a faca entre os dedos.', 'ri baixinho.', 'abre os braços, debochando.']
+  },
+  orc: {
+    '1': ['ergue o porrete acima da cabeça.', 'bufa como um touro.', 'avança, fazendo o chão tremer.', 'abaixa a cabeça, mirando você.'],
+    '2': ['recua um passo pesado.', 'cobre o rosto com o braço.', 'observa você, imóvel.', 'espera.'],
+    '3': ['bate no próprio peito.', 'ruge na sua cara.', 'cospe no chão.', 'abre a guarda, debochando.']
   },
   ghost: {
     '1': ['estende as mãos na sua direção.', 'grita sem som.', 'fica mais nítido, como se estivesse perto demais.', 'repete o seu último movimento.'],
@@ -415,6 +457,17 @@ document.querySelectorAll('img').forEach(img => img.addEventListener('error', ()
   missing.add(img.getAttribute('src')); $('missing').textContent = 'faltando: ' + [...missing].join(', ');
 }));
 
+// ---------- 5b. Sprites que entram sozinhos: se o .jpg existir na pasta, substitui o desenho procedural ----------
+const SPR = {};
+const SPRITE_LIST = ['caverna_0', 'caverna_1', 'caverna_2', 'caverna_maos', 'caverna_poco', 'caverna_porta', 'caverna_altar', 'caverna_bifurcacao',
+  'bau', 'rato', 'rato_ataque', 'rato_desvio', 'rato_provoca', 'fantasma', 'fantasma_ataque', 'fantasma_desvio', 'fantasma_provoca',
+  'npc', 'npc_imitador', 'npc_grato', 'npc_revela', 'mercador', 'trono', 'trono_homem', 'sala_vazia', 'isqueiro', 'lanca', 'morte',
+  'titulo', 'itens', 'final_eco', 'final_silencio', 'final_nome',
+  ...['ratazana', 'morcego', 'goblin', 'orc'].flatMap(e => ['idle', 'ataque', 'desvio', 'provoca'].map(p => e + '_' + p))];
+const spritesReady = Promise.all(SPRITE_LIST.map(name => new Promise(res => {
+  const im = new Image(); im.onload = () => { SPR[name] = im.src; res(); }; im.onerror = () => res(); im.src = name + '.jpg';
+}))).then(() => { if (SPR.titulo) $('title-bg').style.backgroundImage = `url(${SPR.titulo})`; });
+
 // ---------- 6. Texto e escolhas ----------
 const Text = {
   timer: null, full: '', resolve: null, kind: null,
@@ -458,6 +511,15 @@ function choose(list) { // list: [{label, id, cls, disabled}] -> Promise(id)
   });
 }
 function clearChoices() { $('choices').innerHTML = ''; }
+function askName() {
+  const t = Flow.tok, box = $('choices');
+  box.innerHTML = '<div id="name-row"><input id="name-in" maxlength="16" placeholder="seu nome" autocomplete="off"><button class="choice" id="name-ok">[ Responder ]</button></div>';
+  const inp = $('name-in'); setTimeout(() => inp.focus(), 50);
+  return new Promise(res => {
+    const go = () => { if (t !== Flow.tok) return; const v = inp.value.trim().replace(/[<>*]/g, '') || '...'; box.innerHTML = ''; res(v); };
+    $('name-ok').onclick = go; inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') go(); });
+  });
+}
 
 // ---------- 7. Desenho procedural (SVG, traço de carvão) ----------
 const SVG_DEFS = `<defs>
@@ -610,6 +672,32 @@ const Draw = {
       <circle id="npc-eye-l" cx="788" cy="378" r="4" fill="${isMimic ? '#d9e8a0' : '#2a2420'}" opacity="0"/><circle id="npc-eye-r" cx="818" cy="378" r="4" fill="${isMimic ? '#d9e8a0' : '#2a2420'}" opacity="0"/>
       </g></svg>`;
   },
+  batFig() {
+    return `<svg class="layer-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${SVG_DEFS}<g filter="url(#rough)">
+      <path d="M800 330 C 700 250 560 230 400 300 C 470 320 500 360 500 400 C 560 380 600 400 620 440 C 660 410 720 420 760 460 Z" fill="#191513" stroke="#000" stroke-width="4"/>
+      <path d="M800 330 C 900 250 1040 230 1200 300 C 1130 320 1100 360 1100 400 C 1040 380 1000 400 980 440 C 940 410 880 420 840 460 Z" fill="#191513" stroke="#000" stroke-width="4"/>
+      <ellipse cx="800" cy="420" rx="70" ry="95" fill="#2a2420" stroke="#000" stroke-width="4"/><path d="M752 335 L 770 290 L 785 340 M848 335 L 830 290 L 815 340" stroke="#000" stroke-width="4" fill="#2a2420"/>
+      <circle cx="778" cy="370" r="9" fill="#ff2a2a"/><circle cx="822" cy="370" r="9" fill="#ff2a2a"/><path d="M780 410 L 788 428 L 796 410 M804 410 L 812 428 L 820 410" stroke="#e8e0d0" stroke-width="3" fill="none"/></g>
+      <circle cx="800" cy="370" r="60" fill="#ff2020" opacity=".12" filter="url(#blur20)"/></svg>`;
+  },
+  goblinFig() {
+    return `<svg class="layer-svg breathe" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${SVG_DEFS}<g filter="url(#rough)">
+      <path d="M720 760 L 740 560 C 740 500 860 500 860 560 L 880 760 Z" fill="#2c2a26" stroke="#000" stroke-width="4"/>
+      <ellipse cx="800" cy="470" rx="70" ry="64" fill="#5a5750" stroke="#000" stroke-width="4"/>
+      <path d="M735 455 L 620 400 L 742 490 Z M865 455 L 980 400 L 858 490 Z" fill="#5a5750" stroke="#000" stroke-width="4"/>
+      <path d="M800 470 L 790 520 L 815 515 Z" fill="#4a4740" stroke="#000" stroke-width="3"/>
+      <circle cx="775" cy="460" r="9" fill="#ffd34a"/><circle cx="825" cy="460" r="9" fill="#ffd34a"/>
+      <path d="M770 532 Q 800 548 830 532" stroke="#000" stroke-width="4" fill="none"/>
+      <path d="M880 600 L 960 540 L 975 555 L 895 615 Z" fill="#8a6b4a" stroke="#000" stroke-width="3"/></g></svg>`;
+  },
+  orcFig() {
+    return `<svg class="layer-svg breathe" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${SVG_DEFS}<g filter="url(#rough)">
+      <path d="M560 900 C 560 640 620 470 800 450 C 980 470 1040 640 1040 900 Z" fill="#3a3630" stroke="#000" stroke-width="5"/>
+      <ellipse cx="800" cy="380" rx="120" ry="110" fill="#4c4840" stroke="#000" stroke-width="5"/>
+      <path d="M745 450 L 735 395 L 760 440 M855 450 L 865 395 L 840 440" stroke="#e8e0d0" stroke-width="10" fill="none"/>
+      <circle cx="760" cy="360" r="11" fill="#ff3020"/><circle cx="840" cy="360" r="11" fill="#ff3020"/><path d="M730 335 L 785 350 M870 335 L 815 350" stroke="#000" stroke-width="7"/>
+      <path d="M1040 560 L 1180 250" stroke="#d6cdbb" stroke-width="40" stroke-linecap="round"/><circle cx="1180" cy="250" r="45" fill="#d6cdbb" stroke="#000" stroke-width="4"/></g></svg>`;
+  },
   merchantFig() {
     let bottles = ''; [[620, 'f2c45a'], [690, '9c4ad8'], [760, 'c22a2a'], [840, '6ac2a0'], [910, 'e8e0c0'], [980, 'f2c45a']].forEach(([x, c], i) => {
       bottles += `<g filter="url(#rough)"><rect x="${x - 14}" y="${600 - (i % 2) * 18}" width="28" height="44" rx="6" fill="#${c}" opacity=".75" stroke="#111" stroke-width="2"/><rect x="${x - 6}" y="${588 - (i % 2) * 18}" width="12" height="14" fill="#3a2e22" stroke="#111" stroke-width="2"/></g>`; });
@@ -673,8 +761,26 @@ const ENT_INFO = {
   runas:  { label: 'Runas',  desc: 'a das runas' },
   raizes: { label: 'Raízes', desc: 'a das raízes' },
   fenda:  { label: 'Fenda',  desc: 'a fenda' },
-  maos:   { label: 'Mãos',   desc: 'a das mãos' }
+  maos:   { label: 'Mãos',   desc: 'a das mãos' },
+  poco:   { label: 'Poço',   desc: 'o poço' },
+  escada: { label: 'Escada', desc: 'a escada' },
+  porta:  { label: 'Porta',  desc: 'a porta' },
+  desabado: { label: 'Desabamento', desc: 'o desabamento' },
+  teias:  { label: 'Teias',  desc: 'a das teias' },
+  velas:  { label: 'Velas',  desc: 'a das velas' },
+  idolo:  { label: 'Ídolo',  desc: 'a do ídolo' }
 };
+// Encruzilhadas desenhadas: caixas em % (left, top, width, height) de cada entrada
+const B2 = [[12, 24, 26, 54], [62, 24, 26, 54]], B3 = [[5, 26, 24, 52], [38, 26, 24, 52], [71, 26, 24, 52]];
+const IMG_CROSS = [
+  { file: 'caverna_bifurcacao', ents: [['raizes', [7, 24, 29, 52]], ['runas', [65, 20, 28, 58]]] },
+  { file: 'caverna_0', ents: [['dentes', [9, 30, 22, 48]], ['olhos', [40, 27, 21, 50]], ['runas', [70, 28, 21, 49]]] },
+  { file: 'caverna_maos', ents: [['fenda', B2[0]], ['maos', B2[1]]] },
+  { file: 'caverna_poco', ents: [['poco', B2[0]], ['escada', B2[1]]] },
+  { file: 'caverna_porta', ents: [['porta', B3[0]], ['desabado', B3[1]], ['teias', B3[2]]] },
+  { file: 'caverna_altar', ents: [['velas', B2[0]], ['idolo', B2[1]]] }
+];
+const ROOM_TRUTH_CLAIMS = ['uma fogueira', 'um baú', 'nada', 'um atalho'];
 const ROOM_TRUTH = { combat: 'perigo', chest: 'um baú', campfire: 'fogueira', shop: 'loja', npc: 'alguém', ghost: 'um eco', empty: 'nada' };
 const VOICE_LIKES = { empty: 5, campfire: 4, chest: 2, combat: 1, npc: 0, shop: -1, ghost: -6 }; // ela te quer vivo, não forte
 const HINTS = ['Não confie nele.', 'Escolha os piores caminhos. Ele costuma ajudar.', 'Ele precisa de você vivo. Não forte.',
@@ -693,6 +799,14 @@ const NPC_CLUES = {
 };
 
 // ---------- 10. Jogo ----------
+function roomSet(imgName, svgFn, figFn) { // usa o sprite se existir, senão o desenho procedural
+  const im = $('room-img'), f = $('room-fig'), use = imgName && SPR[imgName];
+  f.style.transition = 'none'; f.style.transform = 'none'; f.style.opacity = 1; $('room-over').innerHTML = '';
+  if (use) { im.src = SPR[imgName]; im.style.display = 'block'; $('room-svg').innerHTML = ''; f.innerHTML = ''; }
+  else { im.style.display = 'none'; $('room-svg').innerHTML = svgFn ? svgFn() : Draw.room((Math.random() * 1e9) | 0); f.innerHTML = figFn ? figFn() : ''; }
+  return !!use;
+}
+function showImg(name) { const im = $('room-img'); if (SPR[name]) { im.src = SPR[name]; im.style.display = 'block'; $('room-fig').innerHTML = ''; return true; } return false; }
 const Game = {
   pickRes: null,
 
@@ -703,7 +817,7 @@ const Game = {
     P = { run: Memory.data.runs, hp: cp.hp, hpmax: cp.hp, weapon: 'Soco', xp: 0, hasLens: false, perception: 0, depth: 0,
       lensRefusals: 0, obedience: 0, hints: 0, notes: [], bag: { curativo: 0 }, saved: false, echo: false, metRat: false,
       toldGlow: false, voiceHelp: false, lightBonus: 0, guilt: 0, firstMove: cp.firstMove, reaction: cp.reaction,
-      voiceName: Memory.data.echoOf ? 'VOCÊ?' : 'A VOZ', forceFork: false };
+      voiceName: Memory.data.echoOf ? 'VOCÊ?' : 'A VOZ', forceFork: false, name: '...', knowsName: false, caught: 0, lieNote: null };
     document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
     this.hud(); this.intro();
   },
@@ -723,39 +837,66 @@ const Game = {
 
   async intro() {
     $('blackout').classList.add('on'); setLight(0); Text.clear();
-    await wait(1100);
+    await spritesReady; await wait(900);
     const deaths = Memory.data.deaths.length;
+    await narr('...');
+    await choose([{ label: '[ Abrir os olhos ]', id: 1 }]);
+    await wait(1200);
     if (Memory.data.echoOf) {
       await voice('Bem-vindo novamente ao jogo.');
       await voice(`Reconhece essa voz? É a *sua*. Tentativa #${Memory.data.echoOf}. Você pegou o que estava no trono.`);
     } else {
+      await voice('...');
       await voice(P.run > 1 ? 'Bem-vindo *novamente* ao jogo.' : 'Bem-vindo novamente ao jogo.');
     }
+    await voice('Talvez tenha se esquecido das regras, mas vamos ao início...');
+    await voice('Qual é o seu nome?');
+    P.name = await askName();
+    await voice(`...\n${P.name}?`);
+    if (Memory.data.deaths.some(d => d.name && d.name.toLowerCase() === P.name.toLowerCase())) await voice('Engraçado. Já tivemos um desses por aqui.');
     await voice('Você sabe por que está aqui?');
-    const a = await choose([{ label: 'Não.', id: 'n' }, { label: 'Eu caí.', id: 'c' }, { label: '...', id: 's' }]);
-    if (a === 'n') await voice('Claro que não. Ninguém sabe.');
+    const a = await choose([{ label: '"Não."', id: 'n' }, { label: '"Eu caí."', id: 'c' }, { label: '...', id: 's' }]);
+    if (a === 'n') await voice('Sim, eu já sabia. Você descobrirá eventualmente.');
     else if (a === 'c') await voice('Caiu. Todos caem. O que importa é o que você faz *depois*.');
     else await voice('Silêncio. Esse eu conheço bem.');
-    await voice('Tome. Um isqueiro.');
+    await voice('Tome isto, lhe será útil.');
+    await choose([{ label: '[ Pegar o isqueiro que foi jogado no chão ]', id: 1 }]);
+    Audio2.tone(900, .08, 'triangle', .05);
+    await narr('Isqueiro adicionado ao inventário.');
+    await voice('Seu inventário. Poderá acessá-lo em ocasiões específicas... Seja cauteloso.');
+    await voice('...\nAcenda o isqueiro.');
     await choose([{ label: '[ Acender o isqueiro ]', id: 1, cls: 'special' }]);
+    Audio2.lighter(); flash('rgba(255,170,80,.5)', 500, .45);
+    if (SPR.isqueiro) {
+      roomSet('isqueiro'); document.querySelectorAll('.scene').forEach(s => s.classList.toggle('active', s.id === 'scene-room'));
+      await wait(250); $('blackout').classList.remove('on'); setLight(this.lightR());
+      await narr('Com a luz do isqueiro, você não consegue ver nada a não ser caminhos escuros.');
+      $('blackout').classList.add('on'); await wait(500);
+    }
     const plan = this.planCross();
     this.renderCross(plan);
-    document.querySelectorAll('.scene').forEach(s => s.classList.toggle('active', s.id === 'scene-' + (plan.fork ? 'fork' : 'cross')));
-    Audio2.lighter(); flash('rgba(255,170,80,.5)', 500, .45);
+    document.querySelectorAll('.scene').forEach(s => s.classList.toggle('active', s.id === 'scene-' + (plan.img ? 'fork' : 'cross')));
     await wait(300); $('blackout').classList.remove('on'); setLight(this.lightR());
-    await wait(900);
-    await voice(deaths ? `Embora os outros não tenham conseguido... ${deaths} antes de você, se não me engano.` : 'Embora os outros não tenham conseguido.');
-    await voice('Você terá caminhos para escolher... e eventuais lutas.');
+    await wait(700);
+    if (!SPR.isqueiro) await narr('Com a luz do isqueiro, você não consegue ver nada a não ser caminhos escuros.');
+    await voice('Está vendo? Há caminhos possíveis na sua frente.');
+    await voice('Você terá caminhos para escolher... e eventuais lutas.\nSeu objetivo é sobreviver.');
+    await voice(deaths ? `...\nEmbora os outros não tenham conseguido. ${deaths} antes de você, se não me engano.` : '...\nEmbora os outros não tenham conseguido.');
+    await voice('...\nEspero que você não me dê problemas.');
     await this.crossroads(plan);
   },
 
   // --- Encruzilhada ---
   planCross() {
     P.depth++; this.hud();
-    const fork = P.forceFork || chance(.28); P.forceFork = false;
-    const k = fork ? 2 : weighted([2, 3, 4], [3, 5, 2]);
-    const pool = Object.keys(ENT_INFO).sort(() => Math.random() - .5);
-    const types = fork ? ['raizes', 'runas'] : pool.slice(0, k);
+    const avail = IMG_CROSS.filter(c => SPR[c.file]);
+    let img = null;
+    if (P.forceFork && SPR.caverna_bifurcacao) img = IMG_CROSS[0];
+    else if (avail.length && chance(.45)) img = pick(avail);
+    P.forceFork = false;
+    let types;
+    if (img) types = img.ents.map(e => e[0]);
+    else { const k = weighted([2, 3, 4], [3, 5, 2]); types = ['dentes', 'olhos', 'runas', 'raizes', 'fenda', 'maos'].sort(() => Math.random() - .5).slice(0, k); }
     const w = Object.assign({}, CFG.roomWeights);
     const ents = types.map(type => {
       let room;
@@ -779,13 +920,32 @@ const Game = {
     }
     if (P.echo) { const i = Math.floor(Math.random() * ents.length); ents[i].echo = true; P.echo = false; }
     let best = -1, bs = -99; // a Voz recomenda o que te mantém fraco e vivo
-    ents.forEach((e, i) => { const s = VOICE_LIKES[e.room] + Math.random(); if (s > bs) { bs = s; best = i; } });
-    return { fork, ents, voicePick: P.depth >= 2 && chance(.8) ? best : -1, seed: (Math.random() * 1e9) | 0 };
+    ents.forEach((e, i) => { const sc = VOICE_LIKES[e.room] + Math.random(); if (sc > bs) { bs = sc; best = i; } });
+    const plan = { img, ents, voicePick: P.depth >= 2 && chance(.8) ? best : -1, seed: (Math.random() * 1e9) | 0, claim: null };
+    // Mentira: a partir de certa profundidade ela anuncia o que tem lá dentro, e às vezes inventa
+    if (plan.voicePick >= 0 && P.depth >= CFG.voiceLieStart && chance(.6)) {
+      const e = ents[plan.voicePick], lieP = Math.min(.7, .15 * (P.depth - CFG.voiceLieStart + 1));
+      const truth = { empty: 'nada', campfire: 'uma fogueira', chest: 'um baú' }[e.room];
+      if (truth && !chance(lieP)) plan.claim = { text: truth, lie: false };
+      else plan.claim = { text: pick(ROOM_TRUTH_CLAIMS.filter(c => c !== truth)), lie: true };
+      if (plan.claim.text === 'nada' && e.room !== 'empty') plan.claim.lie = true;
+    }
+    return plan;
   },
   renderCross(plan) {
-    if (plan.fork) {
-      plan.boxes = [{ left: 7, top: 24, width: 29, height: 52 }, { left: 65, top: 20, width: 28, height: 58 }];
-      plan.ents.forEach((e, i) => $('fork-glow-' + i).className = 'img-glow ' + (e.echo ? 'echo' : e.glow));
+    if (plan.img) {
+      let file = plan.img.file;
+      const g = plan.ents.map(e => e.glow).join(',');
+      if (file === 'caverna_0' && !plan.ents.some(e => e.echo)) { // usa as versões já pintadas quando o brilho bate
+        if (g === ',red,' && SPR.caverna_1) { file = 'caverna_1'; plan.painted = true; }
+        else if (g === ',red,yellow' && SPR.caverna_2) { file = 'caverna_2'; plan.painted = true; }
+      }
+      $('fork-img').src = SPR[file];
+      plan.boxes = plan.img.ents.map(e => ({ left: e[1][0], top: e[1][1], width: e[1][2], height: e[1][3] }));
+      $('fork-glows').innerHTML = plan.boxes.map((b, i) => {
+        const e = plan.ents[i], cls = plan.painted ? '' : (e.echo ? 'echo' : e.glow);
+        return `<div class="img-glow ${cls}" style="left:${b.left}%;top:${b.top}%;width:${b.width}%;height:${b.height}%"></div>`;
+      }).join('');
     } else {
       const d = Draw.crossroads(plan.ents, plan.seed); $('cross-svg').innerHTML = d.svg; plan.boxes = d.boxes;
       plan.ents.forEach((e, i) => { const g = $('ent-' + i); if (e.glow) g.classList.add(e.glow); if (e.echo) g.classList.add('echo'); });
@@ -795,8 +955,9 @@ const Game = {
     if (!plan) {
       if (P.depth + 1 >= CFG.throneDepth) return this.throneApproach();
       plan = this.planCross();
-      await goScene(plan.fork ? 'fork' : 'cross', () => this.renderCross(plan));
+      await goScene(plan.img ? 'fork' : 'cross', () => this.renderCross(plan));
     }
+    if (P.lieNote) { const ln = P.lieNote; P.lieNote = null; await narr(`(Ele disse que lá tinha ${ln}. Não tinha.)`); if (P.caught === 2) await voice('Você está prestando atenção demais.'); }
     if (P.depth === 5 && P.hasLens && P.perception < 3) { P.perception = 3; this.hud(); await narr('Seus olhos se acostumam ao escuro. A Lente parece mais nítida.'); }
     const anyGlow = plan.ents.some(e => e.glow);
     if (anyGlow && !P.toldGlow) { P.toldGlow = true; await voice('Vermelho é conflito. Amarelo é comércio. *Provavelmente.*'); }
@@ -805,12 +966,13 @@ const Game = {
       const e = plan.ents[plan.voicePick], d = ENT_INFO[e.type].desc;
       let line = pick([`Vá pela ${d}. Confie em mim.`, `Eu iria pela ${d}... se ainda tivesse pernas.`, `${d[0].toUpperCase() + d.slice(1)}. Essa é segura.`]);
       if (e.glow === 'red') line = `${d[0].toUpperCase() + d.slice(1)}. Ignore o vermelho, a Lente *exagera*.`;
+      if (plan.claim) line = `${d[0].toUpperCase() + d.slice(1)}. Tem ${plan.claim.text} lá. Confie em mim.`;
       await voice(line);
     } else if (P.depth > 1) await narr(pick(['Silêncio. Só o pinga-pinga da água.', 'O isqueiro estala. Escolha.', 'Algo respira atrás de uma das entradas.']));
     const idx = await this.pickEntrance(plan);
     const e = plan.ents[idx];
     if (plan.voicePick >= 0) {
-      if (idx === plan.voicePick) P.obedience++;
+      if (idx === plan.voicePick) { P.obedience++; if (plan.claim && plan.claim.lie) { P.caught++; P.lieNote = plan.claim.text; } }
       else { P.obedience--; P.voiceHelp = (e.room === 'combat') && chance(CFG.voiceHelpAgainstAdvice); }
     }
     const b = plan.boxes[idx];
@@ -818,7 +980,7 @@ const Game = {
     await this.room(e.room);
   },
   pickEntrance(plan) {
-    const t = Flow.tok, box = $(plan.fork ? 'fork-hot' : 'cross-hot'); box.innerHTML = '';
+    const t = Flow.tok, box = $(plan.img ? 'fork-hot' : 'cross-hot'); box.innerHTML = '';
     return new Promise(res => {
       const done = i => { if (t !== Flow.tok || V.busy) return; box.innerHTML = ''; clearChoices(); res(i); };
       plan.boxes.forEach((b, i) => {
@@ -833,7 +995,12 @@ const Game = {
   next() { return this.crossroads(null); },
 
   async room(type) {
-    if (type === 'combat') { const r = await Combat.start(Object.assign({}, CFG.enemies.rat)); if (r !== 'dead') return this.next(); return; }
+    if (type === 'combat') {
+      let key = 'rat';
+      if (P.metRat) { const pool = Object.entries(CFG.enemies).filter(([k, e]) => P.depth >= e.minDepth); key = weighted(pool.map(x => x[0]), pool.map(x => x[1].w)); }
+      const r = await Combat.start(Object.assign({}, CFG.enemies[key]));
+      if (r !== 'dead') return this.next(); return;
+    }
     if (type === 'chest') return Chest.run();
     if (type === 'campfire') return Camp.run();
     if (type === 'shop') return Shop.run();
@@ -843,14 +1010,15 @@ const Game = {
     return Empty.run();
   },
 
-  async die(cause) {
-    P.dead = true; shake(28); flash('rgba(190,0,0,.85)', 900, .7); Audio2.hit(1.6); Audio2.tone(42, 2.2, 'sawtooth', .12);
+  async die(cause, img) {
+    P.dead = true;
+    if (SPR[img || 'morte']) { $('room-img').src = SPR[img || 'morte']; await goScene('room', () => roomSet(img || 'morte')); } shake(28); flash('rgba(190,0,0,.85)', 900, .7); Audio2.hit(1.6); Audio2.tone(42, 2.2, 'sawtooth', .12);
     Audio2.heartbeat(0); setLight(9);
     await narr('Sua visão escurece.');
     await voice(pick(['Mais um.', 'Que pena. Você estava indo tão bem.', 'Eu te avisei.', 'Tudo bem. Sempre cai outro.']));
     await narr('Antes do fim, você risca uma última mensagem na pedra. Alguém vai ler.');
     const w = await choose(LAST_WORDS.map(l => ({ label: `"${l}"`, id: l })));
-    Memory.data.deaths.push({ run: P.run, depth: P.depth, weapon: P.weapon, cause, words: w });
+    Memory.data.deaths.push({ run: P.run, name: P.name, depth: P.depth, weapon: P.weapon, cause, words: w });
     Memory.data.deaths = Memory.data.deaths.slice(-12); Memory.save();
     await narr(`Tentativa #${P.run}: ${cause}.\nSeu eco agora vaga pela caverna.`);
     await choose([{ label: '[ Cair na caverna novamente ]', id: 1, cls: 'danger' }]);
@@ -863,7 +1031,7 @@ const Game = {
       const notes = P.notes.length ? P.notes.map(h => '· ' + h).join('\n') : '(nenhum recado ainda)';
       return `Arma: ${P.weapon} (dano ${WEAPONS[P.weapon].dmg})\nCurativos: ${P.bag.curativo}\nXP: ${n2(P.xp)}\n\nRecados dos mortos:\n${notes}`;
     }, () => [
-      { label: `[ Usar curativo (+3 HP) ]`, disabled: !P.bag.curativo || (C && C.active), fn: () => { P.bag.curativo--; P.hp = Math.min(P.hpmax, n2(P.hp + 3)); this.hud(); Audio2.tone(330, .5, 'sine', .06); return 'Você enfaixa as feridas. A respiração fica mais leve.'; } },
+      { icon: 2, label: `[ Usar curativo (+3 HP) ]`, disabled: !P.bag.curativo || (C && C.active), fn: () => { P.bag.curativo--; P.hp = Math.min(P.hpmax, n2(P.hp + 3)); this.hud(); Audio2.tone(330, .5, 'sine', .06); return 'Você enfaixa as feridas. A respiração fica mais leve.'; } },
       { label: '[ Fechar ]', close: true }
     ]);
   }
@@ -881,6 +1049,7 @@ const Modal = {
         const g = $('modal-grid'); g.innerHTML = '';
         itemsFn().forEach(it => {
           const b = document.createElement('button'); b.className = 'choice' + (it.cls ? ' ' + it.cls : ''); b.textContent = it.label; b.disabled = !!it.disabled;
+          if (it.icon != null && SPR.itens) { const ic = document.createElement('span'); ic.className = 'ico'; ic.style.backgroundImage = `url(${SPR.itens})`; ic.style.backgroundPosition = `${(it.icon % 4) * 33.333}% ${Math.floor(it.icon / 4) * 100}%`; b.prepend(ic); }
           b.onclick = () => { if (it.close) { $('modal').classList.remove('open'); if (t === Flow.tok) res(); return; } const m = it.fn(); draw(m); };
           g.appendChild(b);
         });
@@ -895,7 +1064,7 @@ const Modal = {
 const Chest = {
   open() { const b = document.querySelector('#choices .choice'); if (b && /Abrir/.test(b.textContent)) b.click(); },
   async run() {
-    await goScene('chest', () => { const s = $('scene-chest'); s.classList.remove('opened'); s.classList.toggle('plain', P.hasLens); });
+    await goScene('chest', () => { const s = $('scene-chest'); s.classList.remove('opened'); s.classList.toggle('plain', P.hasLens); s.classList.toggle('hasclosed', !!SPR.bau); $('img-bau').src = SPR.bau || 'bau_aberto.jpg'; });
     Audio2.tone(115, .9, 'sine', .06);
     if (!P.hasLens) {
       await narr('Você achou um baú! Algo brilha pela fresta...');
@@ -903,7 +1072,7 @@ const Chest = {
         const c = await choose([{ label: '[ Abrir o baú ]', id: 'o' }, { label: '[ Recusar ]', id: 'r', cls: 'struck' }]);
         if (c === 'o') break; if (await this.refuse()) return;
       }
-      $('scene-chest').classList.add('opened'); Audio2.tone(320, .8, 'triangle', .08); flash('rgba(170,90,255,.35)', 500, .4);
+      $('scene-chest').classList.add('opened'); $('img-bau').src = 'bau_aberto.jpg'; Audio2.tone(320, .8, 'triangle', .08); flash('rgba(170,90,255,.35)', 500, .4);
       await narr('Item encontrado: LENTE!');
       await voice('Coloque a lente e siga as regras.');
       while (true) {
@@ -912,13 +1081,14 @@ const Chest = {
       }
       P.hasLens = true; P.perception = Math.max(P.perception, 1); Game.hud();
       flash('rgba(165,70,235,.7)', 650, .65); Audio2.tone(440, 1.2, 'sine', .09, true);
-      await narr('Você coloca a lente nos seus olhos...\nSua percepção do local melhora.');
+      await narr('Você coloca a lente nos seus olhos...');
+      await narr('Sua percepção do local melhora...\nEscolhas com possíveis riscos agora são destacadas em *VERMELHO*.');
       await voice('Agora você vê o que *pode* estar lá. Pode. Não confunda com o que *está*.');
     } else {
       await narr('Um baú esquecido repousa entre os ossos.');
       const c = await choose([{ label: '[ Abrir o baú ]', id: 'o' }, { label: '[ Ignorar e seguir ]', id: 'i' }]);
       if (c === 'o') {
-        $('scene-chest').classList.add('opened'); Audio2.tone(320, .7, 'triangle', .08);
+        $('scene-chest').classList.add('opened'); $('img-bau').src = 'bau_aberto.jpg'; Audio2.tone(320, .7, 'triangle', .08);
         if (chance(.35)) {
           const q = chance(.3) ? 2 : 1; P.bag.curativo += q;
           await narr(`Dentro, panos limpos e ervas. +${q} curativo${q > 1 ? 's' : ''}.`);
@@ -938,11 +1108,11 @@ const Chest = {
     if (P.lensRefusals >= 2) {
       shake(28); flash('rgba(200,10,10,.85)', 800); Audio2.tone(45, 1.4, 'sawtooth', .14);
       await narr('Um som estremece a caverna. Uma lança atravessa seu pescoço.');
-      await voice('*Eu te avisei.*');
-      await Game.die('Lança no pescoço (recusou a Lente)'); return true;
+      await voice(`...\n*Eu te avisei, ${P.name}.*`);
+      await Game.die('Lança no pescoço (recusou a Lente)', 'lanca'); return true;
     }
     Audio2.tone(88, .5, 'sawtooth', .08);
-    await voice('Siga as regras. Você não quer morrer, quer?');
+    await voice(P.hasLens ? '...\nColoque a lente e siga as regras.\nVocê não quer morrer, quer?' : '...\nAbra o baú e siga as regras.\nVocê não quer morrer, quer?');
     return false;
   }
 };
@@ -971,12 +1141,20 @@ const Camp = {
 
 // ---------- 14. Combate (new_combat_model.py) ----------
 const Combat = {
+  spriteFiles(def) { // devolve {idle,attack,dodge,taunt} só se o idle existir
+    let sp = def.sprite; if (!sp) return null;
+    if (typeof sp === 'string') sp = { idle: sp + '_idle', attack: sp + '_ataque', dodge: sp + '_desvio', taunt: sp + '_provoca' };
+    if (!SPR[sp.idle]) return null;
+    const out = {}; for (const k in sp) out[k] = SPR[sp[k]] || SPR[sp.idle]; return out;
+  },
   setPose(pose) {
     if (!C) return;
-    if (C.kind === 'rat') {
+    if (C.useImgs) {
+      const base = C.imgBase || 1;
       ['idle', 'attack', 'dodge', 'taunt'].forEach(p => {
-        const el = $('pose-' + p); el.classList.toggle('visible', p === pose);
-        el.style.transform = p !== pose ? 'scale(1)' : pose === 'attack' ? 'scale(1.08)' : pose === 'dodge' ? 'translateX(14px) scale(.98)' : pose === 'taunt' ? 'scale(1.04)' : 'scale(1)';
+        const el = $('pose-' + p); el.classList.toggle('visible', p === pose); el.style.filter = C.imgFilter || '';
+        const sc = p !== pose ? 1 : pose === 'attack' ? 1.08 : pose === 'dodge' ? .98 : pose === 'taunt' ? 1.04 : 1;
+        el.style.transform = `${p === pose && pose === 'dodge' ? 'translateX(14px) ' : ''}scale(${(sc * base).toFixed(3)})`;
       });
     } else {
       const f = $('room-fig'); f.style.transition = 'transform .25s ease, opacity .25s';
@@ -996,12 +1174,32 @@ const Combat = {
   async start(def) {
     const kind = def.kind || 'rat';
     const baseDmg = def.dmg != null ? def.dmg : WEAPONS[def.weapon].dmg;
-    C = { ...def, kind, active: true, maxHp: def.hp, baseDmg, dmg: baseDmg, plyrDmg: WEAPONS[P.weapon].dmg, ea: '1', state: 0, reaction: 0,
+    C = { ...def, kind, active: true, useImgs: false, imgFilter: '', imgBase: 1, maxHp: def.hp, baseDmg, dmg: baseDmg, plyrDmg: WEAPONS[P.weapon].dmg, ea: '1', state: 0, reaction: 0,
       antiDodge: 0, charge: 0, statusCount: 0, mem: { plyrHp: 'Não se lembra', plyrDmg: 'Não se lembra', enemyHp: ['XX', 'XX'], enemyDmg: ['XX', 'XX'] } };
-    if (kind === 'rat') await goScene('rat');
+    // Sprites reais se existirem; Ratazana sem sprite = rato escurecido e maior; o resto usa figura procedural
+    let files = this.spriteFiles(def);
+    if (!files && def.name === 'Ratazana') { files = this.spriteFiles(CFG.enemies.rat); C.imgFilter = 'sepia(.55) contrast(1.3) brightness(.78)'; C.imgBase = 1.14; }
+    if (kind === 'ghost' && !files) files = this.spriteFiles({ sprite: { idle: 'fantasma', attack: 'fantasma_ataque', dodge: 'fantasma_desvio', taunt: 'fantasma_provoca' } });
+    C.useImgs = !!files;
+    if (files) {
+      await goScene('rat', () => { ['idle', 'attack', 'dodge', 'taunt'].forEach(p => $('pose-' + p).src = files[p]); $('scene-rat').classList.toggle('ghostly', false); });
+    } else if (kind !== 'ghost') {
+      const fig = { bat: Draw.batFig, goblin: Draw.goblinFig, orc: Draw.orcFig }[kind];
+      await goScene('room', () => roomSet(null, null, () => fig.call(Draw)));
+    }
     this.setPose('idle');
     Audio2.tone(58, 1, 'sawtooth', .08);
-    if (kind === 'rat') await narr(pick(['Olhos vermelhos no escuro. Um Rato selvagem bloqueia o caminho.', 'Um guincho. Algo grande demais pra ser um rato... é um rato.']));
+    const first = !P.metRat && def.name === 'Rato selvagem';
+    if (first) { // story.py: rat_initial_combat_story
+      await narr('E se depara com uma figura assustadora...');
+      await narr('Isto te encara profundamente.\nOs olhos estão famintos.\nE a boca está suja de sangue...\nVocê permanece imóvel.');
+      await voice(`Você já deve ter percebido, ${P.name}.\nNada aqui é normal.\nNem este rato gigante.`);
+    } else if (kind !== 'ghost') await narr(pick({
+      rat: [`Olhos vermelhos no escuro. ${def.name} bloqueia o caminho.`, 'Um guincho. Algo grande demais pra ser um rato... é um rato.'],
+      bat: ['Um farfalhar no teto. Asas do tamanho de lençóis.', 'Um guincho agudo te arrepia a nuca.'],
+      goblin: ['Uma risadinha na escuridão. Uma faca brilha.', 'Algo pequeno e cinza te observa de trás de uma pedra.'],
+      orc: ['O chão treme. Algo enorme ocupa o túnel inteiro.', 'Um bafo quente. Um porrete de osso arrasta no chão.']
+    }[kind]));
     if (P.voiceHelp) {
       P.voiceHelp = false; await voice(pick(['Hm. Não foi por aqui que eu mandei.', 'Teimoso. Tudo bem, eu ajudo.']));
       C.hp = n2(C.hp * .6); shake(10); flash('rgba(120,0,0,.4)', 300);
@@ -1014,7 +1212,7 @@ const Combat = {
       if (C.hp < .2 * C.maxHp) C.state = 1;
       C.ea = weighted(['1', '2', '3'], { 0: [65, 25, 10], 1: [35, 45, 20], 2: [40, 40, 20] }[C.state]);
       this.setPose('idle');
-      await narr(`${C.name} ${pick(DIALOGUES[kind === 'rat' ? 'rat' : 'ghost'][C.ea])}`);
+      await narr(`${C.name} ${pick((DIALOGUES[kind] || DIALOGUES.rat)[C.ea])}`);
       const opts = [
         { label: '[1] Atacar', id: '1', cls: 'danger' }, { label: '[2] Esquivar', id: '2' }, { label: '[3] Provocar', id: '3' },
         { label: '[4] STATUS', id: '4' }, { label: '[5] Fugir', id: '5' }
@@ -1044,14 +1242,17 @@ const Combat = {
     await narr(`VITÓRIA! (+${C.xp} XP)`);
     if (C.kind === 'rat' && !P.metRat) {
       P.metRat = true;
-      await voice('Sua missão é me trazer esta lente.');
-      await voice('Em troca, te tirarei desse lugar.');
+      await voice(`Escute, ${P.name},\nSua missão é me trazer esta lente.`);
+      await voice('...\nEm troca, te tirarei desse lugar.');
+      await voice('Não será fácil.\n...\nNão termine como os outros.');
+      await voice('Se tentar quebrar as regras...');
+      await voice('*Eu acabarei com a sua vida.*');
     }
     return 'win';
   },
   async resolve(pa) {
     const ea = C.ea; let msg = '';
-    const nm = C.kind === 'rat' ? 'o rato' : 'o eco';
+    const nm = { rat: C.name === 'Ratazana' ? 'a ratazana' : 'o rato', bat: 'o morcego', goblin: 'o goblin', orc: 'o orc' }[C.kind] || 'o eco';
     if (pa === '5') {
       if (chance(CFG.fleeChance)) { Audio2.step(85); await narr('Você desliza pelas sombras e escapa!'); return 'flee'; }
       this.setPose('attack'); this.hurtPlayer(1.5);
@@ -1063,13 +1264,13 @@ const Combat = {
     } else if (pa === '*' && (ea === '2' || ea === '3')) {
       this.setPose('dodge'); C.hp = n2(C.hp - 2 * C.plyrDmg); shake(16); flash('rgba(255,215,90,.45)', 300); Audio2.tone(360, .35, 'triangle', .1);
       C.charge = 0; C.antiDodge = 0;
-      msg = `Ataque imprevisível! Você lê o movimento d${nm.slice(1)} e acerta em cheio!`;
+      msg = `Ataque imprevisível! Você lê o movimento e acerta em cheio!`;
     } else if ((pa === '1' || pa === '*') && ea === '1') {
       C.antiDodge = 0; this.setPose('attack');
       if (pa === '*') { this.hurtPlayer(2, 1.4); C.charge = 0; msg = `Você avança rápido, mas ${nm} também! Vulnerável, você leva em cheio!`; }
       else {
         C.charge = 0;
-        if (P.firstMove > C.firstMove) { this.hurtEnemy(1); msg = 'Ambos atacam! Você é mais ágil e acerta primeiro!'; }
+        if (chance(Math.min(.9, Math.max(.1, .5 + (P.firstMove - C.firstMove) * CFG.firstMoveSpread)))) { this.hurtEnemy(1); msg = 'Ambos atacam! Você é mais ágil e acerta primeiro!'; }
         else { this.hurtPlayer(1); msg = `Ambos atacam! Mas ${nm} é mais ágil e te acerta primeiro!`; }
       }
     } else if (pa === '1' && ea === '2') {
@@ -1125,8 +1326,8 @@ const Ghost = {
     const own = Memory.data.deaths.filter(d => d.run !== P.run);
     const isOwn = own.length > 0 && chance(.8);
     const g = isOwn ? pick(own) : pick(OTHERS);
-    const who = isOwn ? `VOCÊ · TENTATIVA #${g.run}` : g.name;
-    await goScene('room', () => { $('room-svg').innerHTML = Draw.room((Math.random() * 1e9) | 0); $('room-fig').innerHTML = Draw.ghostFig(); $('room-fig').style.transform = 'none'; $('room-fig').style.opacity = 1; });
+    const who = isOwn ? `${(g.name || 'VOCÊ').toUpperCase()} · TENTATIVA #${g.run}` : g.name;
+    await goScene('room', () => roomSet('fantasma', null, () => Draw.ghostFig()));
     Audio2.tone(520, 2, 'sine', .03, true); Audio2.tone(523 * 1.5, 2, 'sine', .02, true);
     await narr('O ar fica gelado. A chama do isqueiro fica azul.');
     if (isOwn) await ghostSay(who, `Você... eu *era* você. Caí na profundidade ${g.depth}.\n${g.cause}.`);
@@ -1141,6 +1342,7 @@ const Ghost = {
         const extra = pick(HINTS.filter(h => h !== g.words));
         await ghostSay(who, `"${g.words}"`); Game.note(g.words);
         await ghostSay(who, extra); Game.note(extra);
+        if (!P.knowsName && (P.depth >= 4 || chance(.35))) { P.knowsName = true; await ghostSay(who, `O nome dele... era *${CFG.manName}*. Antes de virar voz. Diga o nome dele quando chegar lá.`); Game.note(`O nome dele era ${CFG.manName}.`); }
         await voice(pick(['Não dê ouvidos aos mortos. Eles erraram. Por isso estão mortos.', 'Ele está confuso. A morte faz isso.']));
         continue;
       }
@@ -1166,7 +1368,7 @@ const Ghost = {
 const NPC = {
   async run() {
     const mimic = chance(.45);
-    await goScene('room', () => { $('room-svg').innerHTML = Draw.room((Math.random() * 1e9) | 0); $('room-fig').innerHTML = Draw.npcFig(mimic); $('room-fig').style.transform = 'none'; $('room-fig').style.opacity = 1; });
+    await goScene('room', () => roomSet(mimic && SPR.npc_imitador ? 'npc_imitador' : 'npc', null, () => Draw.npcFig(mimic)));
     await narr('Uma figura encolhida no canto. Ela fala antes de você:');
     await Text.say('DESCONHECIDO', pick(NPC_LINES));
     let looks = 0, voiced = false;
@@ -1185,13 +1387,14 @@ const NPC = {
       }
       if (c === 'a') {
         if (mimic) {
-          shake(24); P.hp = n2(P.hp - 2.5); Game.hud(); flash('rgba(190,10,10,.7)', 400); Audio2.hit(1.4);
+          showImg('npc_revela'); shake(24); P.hp = n2(P.hp - 2.5); Game.hud(); flash('rgba(190,10,10,.7)', 400); Audio2.hit(1.4);
           await narr('A pele do rosto dele se abre como uma boca. Ele te morde e foge pela escuridão.');
           await voice('Hahaha. Gentileza mata, aqui embaixo.');
         } else {
-          P.bag.curativo++; Audio2.tone(330, .6, 'sine', .05);
+          showImg('npc_grato'); P.bag.curativo++; Audio2.tone(330, .6, 'sine', .05);
           await Text.say('DESCONHECIDO', 'Obrigado... tome, achei isso perto do trono. Ninguém volta de lá.');
           await Text.say('DESCONHECIDO', 'Ele me disse a mesma coisa que diz pra você. Que ia me tirar daqui.'); Game.note('Ele promete a saída pra todo mundo.');
+          if (!P.knowsName) { P.knowsName = true; await Text.say('DESCONHECIDO', `Uma vez ele deixou escapar o próprio nome. *${CFG.manName}*. Ficou furioso.`); Game.note(`O nome dele era ${CFG.manName}.`); }
           await narr('+1 curativo.');
         }
       } else if (c === 'm') {
@@ -1208,23 +1411,23 @@ const NPC = {
 
 // ---------- 17. Loja ----------
 const SHOP = [
-  { name: 'Curativo (+3 HP)', cost: .5, buy() { P.bag.curativo++; } },
-  { name: 'Espada quebrada (dano 0.65)', cost: .6, buy() { P.weapon = 'Espada quebrada'; } },
-  { name: 'Bastão de madeira (dano 0.8)', cost: 1, buy() { P.weapon = 'Bastão de madeira'; } },
-  { name: 'Coração de rato (+2 HP máx)', cost: .8, buy() { P.hpmax += 2; P.hp += 2; } },
-  { name: 'Óleo de isqueiro (luz maior)', cost: .4, buy() { P.lightBonus += 7; } },
-  { name: 'Olho de vidro (+1 percepção)', cost: 1.2, buy() { P.perception = Math.min(4, P.perception + 1); }, ok: () => P.perception < 4 }
+  { name: 'Curativo (+3 HP)', icon: 2, cost: .5, buy() { P.bag.curativo++; } },
+  { name: 'Espada quebrada (dano 0.65)', icon: 3, cost: .6, buy() { P.weapon = 'Espada quebrada'; } },
+  { name: 'Bastão de madeira (dano 0.8)', icon: 4, cost: 1, buy() { P.weapon = 'Bastão de madeira'; } },
+  { name: 'Coração de rato (+2 HP máx)', icon: 7, cost: .8, buy() { P.hpmax += 2; P.hp += 2; } },
+  { name: 'Óleo de isqueiro (luz maior)', icon: 6, cost: .4, buy() { P.lightBonus += 7; } },
+  { name: 'Olho de vidro (+1 percepção)', icon: 5, cost: 1.2, buy() { P.perception = Math.min(4, P.perception + 1); }, ok: () => P.perception < 4 }
 ];
 const Shop = {
   async run() {
-    await goScene('room', () => { $('room-svg').innerHTML = Draw.room((Math.random() * 1e9) | 0); $('room-fig').innerHTML = Draw.merchantFig(); $('room-fig').style.transform = 'none'; $('room-fig').style.opacity = 1; });
+    await goScene('room', () => roomSet('mercador', null, () => Draw.merchantFig()));
     Audio2.tone(392, .5, 'triangle', .04, true);
     await Text.say('MERCADOR', 'Ah. Um vivo. Eu aceito o que você aprendeu aqui embaixo. Experiência é a única moeda que não apodrece.');
     if (chance(.6)) { await Text.say('MERCADOR', 'Ele parou de falar comigo quando eu parei de obedecer. O silêncio foi o preço.'); Game.note('Quem desobedece, ele para de ouvir.'); }
     const c = await choose([{ label: '[ Ver mercadorias ]', id: 'v', cls: 'special' }, { label: '[ Seguir ]', id: 's' }]);
     if (c === 'v') {
       await Modal.open('-=-= MERCADOR =-=-', () => `Sua XP: ${n2(P.xp)}`, () => [
-        ...SHOP.map(it => ({ label: `${it.name} — ${it.cost} XP`, disabled: P.xp < it.cost || (it.ok && !it.ok()), fn: () => { P.xp = n2(P.xp - it.cost); it.buy(); Game.hud(); Audio2.tone(520, .2, 'triangle', .05); return `Comprado: ${it.name}.\nSua XP: ${n2(P.xp)}`; } })),
+        ...SHOP.map(it => ({ icon: it.icon, label: `${it.name} — ${it.cost} XP`, disabled: P.xp < it.cost || (it.ok && !it.ok()), fn: () => { P.xp = n2(P.xp - it.cost); it.buy(); Game.hud(); Audio2.tone(520, .2, 'triangle', .05); return `Comprado: ${it.name}.\nSua XP: ${n2(P.xp)}`; } })),
         { label: '[ Fechar ]', close: true }
       ]);
       await voice(pick(['Gastou? Coisas pesadas te deixam lento.', 'Ele te vendeu lixo. Mas tudo bem.']));
@@ -1238,7 +1441,7 @@ const Empty = {
   async run() {
     const own = Memory.data.deaths.slice(-3);
     const lines = own.length ? own.map(d => `#${d.run}: ${d.words}`) : ['NÃO CONFIE NELE', 'CONTE OS PASSOS', 'ELE MENTE QUANDO AJUDA'];
-    await goScene('room', () => { $('room-svg').innerHTML = Draw.room((Math.random() * 1e9) | 0, Draw.wallText(lines)); $('room-fig').innerHTML = ''; });
+    await goScene('room', () => { if (roomSet('sala_vazia', () => Draw.room((Math.random() * 1e9) | 0, Draw.wallText(lines)))) $('room-over').innerHTML = `<svg class="layer-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${SVG_DEFS}<g transform="translate(0,140)">${Draw.wallText(lines)}</g></svg>`; });
     await narr('Uma câmara vazia. Na parede, riscos feitos com unha.');
     if (own.length) { own.forEach(d => Game.note(d.words)); await narr('Alguns têm a sua letra.'); }
     if (chance(.12)) { P.bag.curativo++; await narr('Num canto, um pano limpo. +1 curativo.'); }
@@ -1251,7 +1454,7 @@ const Empty = {
 // ---------- 19. Trono de ossos ----------
 Game.throneApproach = async function () {
   P.depth = CFG.throneDepth; this.hud();
-  const plan = { fork: false, ents: [{ type: 'runas', room: 'throne', glow: 'yellow' }], voicePick: -1, seed: 1234 };
+  const plan = { img: null, ents: [{ type: 'runas', room: 'throne', glow: 'yellow' }], voicePick: -1, seed: 1234 };
   await goScene('cross', () => this.renderCross(plan));
   $('ent-0').classList.add('red');
   await voice('Só há um caminho agora. Sempre houve.');
@@ -1261,26 +1464,31 @@ Game.throneApproach = async function () {
 };
 const Throne = {
   async run() {
-    await goScene('room', () => { $('room-svg').innerHTML = Draw.room(99); $('room-fig').innerHTML = Draw.throneFig(false); $('room-fig').style.transform = 'none'; $('room-fig').style.opacity = 1; });
+    await goScene('room', () => roomSet('trono', () => Draw.room(99), () => Draw.throneFig(false)));
     Audio2.tone(65, 3, 'sawtooth', .06, true);
     await narr('Um trono feito de ossos. Centenas.\nSobre o assento, algo pequeno pulsa.');
     await voice('Chegamos.');
     await voice('Deixe a lente no trono... e pegue o que está nele. É assim que a saída se abre.');
-    if (P.hints >= 2) await ghostSay('ECOS', 'Não pegue. Foi assim que *ele* ficou preso.');
-    const canBreak = P.hasLens && (P.hints >= 2 || P.obedience <= -2);
+    if (P.hints >= 2 || P.caught >= 1) {
+      if (showImg('trono_homem')) await narr('Com a Lente, você vê o que estava sentado ali o tempo todo.\nUm homem. O que sobrou dele. A boca ainda aberta, como se falasse.');
+      await ghostSay('ECOS', 'Não pegue. Foi assim que *ele* ficou preso.');
+    }
+    const canBreak = P.hasLens && (P.hints >= 2 || P.obedience <= -2 || P.caught >= 2);
     const opts = [{ label: '[ Colocar a lente e pegar o objeto ]', id: 't', cls: 'special' }, { label: '[ Recusar ]', id: 'r', cls: 'danger' }];
     if (canBreak) opts.push({ label: '[ Quebrar a lente ]', id: 'b', cls: 'ghostc' });
+    if (P.knowsName) opts.push({ label: `[ Chamar: "${CFG.manName}" ]`, id: 'n', cls: 'ghostc' });
     const c = await choose(opts);
     if (c === 't') return this.take();
     if (c === 'b') return this.breakLens();
+    if (c === 'n') return this.sayName();
     await voice('Depois de tudo isso?');
     await voice('*Eu te avisei.*');
     shake(28); flash('rgba(200,10,10,.85)', 800);
     await narr('Os ossos do trono se mexem. Uma lança de costela atravessa seu peito.');
-    return Game.die('Recusou o trono');
+    return Game.die('Recusou o trono', 'lanca');
   },
   async take() {
-    $('room-fig').innerHTML = Draw.throneFig(true); flash('rgba(170,90,255,.6)', 700, .6); Audio2.tone(440, 2, 'sine', .08, true);
+    if (!showImg('final_eco')) $('room-fig').innerHTML = Draw.throneFig(true); flash('rgba(170,90,255,.6)', 700, .6); Audio2.tone(440, 2, 'sine', .08, true);
     await narr('Seus dedos fecham em volta do objeto. Está quente. Pulsando.');
     await voice('Obrigado.');
     await wait(600); setLight(14);
@@ -1292,6 +1500,7 @@ const Throne = {
     return this.end('FINAL: O ECO', 'A maldição passou pra você. Agora é a sua voz que ecoa pela caverna.\nAlguém vai cair. Sempre cai.');
   },
   async breakLens() {
+    showImg('final_silencio');
     await narr('Você arranca a lente do olho e esmaga contra os ossos.');
     shake(34); Audio2.hit(2); Audio2.noise(1.5, .4, 2000, .5);
     await voice('*NÃO NÃO NÃO NÃO*');
@@ -1301,10 +1510,23 @@ const Throne = {
     Memory.data.endings.push('silencio'); Memory.data.echoOf = null; Memory.save();
     return this.end('FINAL: SILÊNCIO', `Você ouviu os mortos (${P.hints} recados) e quebrou o ciclo.\nPor enquanto.`);
   },
+  async sayName() {
+    await narr(`Você diz, baixinho: "${CFG.manName}."`);
+    Audio2.tone(70, 3, 'sine', .1, true);
+    await voice('...');
+    await voice('Faz tanto tempo que ninguém... me chama assim.');
+    showImg('final_nome'); flash('rgba(255,240,200,.5)', 1200, .5);
+    await voice(`Eu era ${CFG.manName}. Eu caí, igual a você. Eu achei esse... *objeto*. E esqueci quem eu era.`);
+    await narr('O homem no trono começa a se desfazer em pó. O objeto racha ao meio.');
+    await voice(`Obrigado, ${P.name}. Não pegue nada. Suba.`);
+    setLight(55);
+    Memory.data.endings.push('nome'); Memory.data.echoOf = null; Memory.save();
+    return this.end('FINAL: O NOME', `Você lembrou a ele quem ele era.\nA maldição não passou pra ninguém. Pela primeira vez.`);
+  },
   async end(title, text) {
     Audio2.heartbeat(0);
     await narr(`${title}\n\n${text}`);
-    await narr(`Finais encontrados: ${[...new Set(Memory.data.endings)].length}/2 · Tentativas: ${Memory.data.runs}`);
+    await narr(`Finais encontrados: ${[...new Set(Memory.data.endings)].length}/3 · Tentativas: ${Memory.data.runs}`);
     await choose([{ label: '[ Cair de novo ]', id: 1, cls: 'danger' }]);
     Game.newRun();
   }
@@ -1322,6 +1544,7 @@ const Dev = {
     if (x === 'cross') return Game.next();
     if (x === 'fork') { P.forceFork = true; return Game.next(); }
     if (x === 'rat') return Game.room('combat');
+    if (CFG.enemies[x]) return Combat.start(Object.assign({}, CFG.enemies[x])).then(r => r !== 'dead' && Game.next());
     if (x === 'throne') { P.depth = CFG.throneDepth - 1; return Game.throneApproach(); }
     return Game.room(x);
   }
