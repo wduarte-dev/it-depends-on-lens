@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>It Depends on Lens — Protótipo v3</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body { width: 100%; height: 100%; background: #000; color: #e4ded0; font-family: 'Courier New', Courier, monospace; overflow: hidden; }
+
+  #stage { position: fixed; inset: 0; overflow: hidden; overflow: clip; background: #000; cursor: crosshair; }
+
+  /* Moldura 16:9 que cobre a tela: hotspots em % batem com a imagem em qualquer proporção */
+  #frame { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  #camera { position: absolute; inset: 0; transform-origin: 50% 50%; }
+
+  .scene { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .6s ease; }
+  .scene.active { opacity: 1; pointer-events: auto; }
+  .layer-img, .layer-svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+
+  /* Encruzilhada procedural */
+  .ent .glow { opacity: 0; transition: opacity 1.2s ease; }
+  .ent.red .glow-red, .ent.yellow .glow-yellow { opacity: 1; animation: pulse 2.8s ease-in-out infinite; }
+  .ent.red .fill-glow { fill: #c0141a; }
+  .ent.yellow .fill-glow { fill: #e6c45a; }
+  .ent .fill-glow { fill: #0b0907; transition: fill 1.2s ease; }
+  .ent.echo .glow-echo { opacity: 1; animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: .7; } 50% { opacity: 1; } }
+
+  /* Brilho sobre imagens reais (bifurcação) */
+  .img-glow { position: absolute; border-radius: 50%; mix-blend-mode: screen; opacity: 0; pointer-events: none; transition: opacity 1.2s ease; filter: blur(18px); }
+  .img-glow.red { opacity: 1; background: radial-gradient(closest-side, rgba(255,30,30,.75), rgba(160,0,0,.35) 55%, transparent); animation: pulse 2.6s ease-in-out infinite; }
+  .img-glow.yellow { opacity: 1; background: radial-gradient(closest-side, rgba(255,215,90,.7), rgba(150,140,30,.3) 55%, transparent); animation: pulse 2.9s ease-in-out infinite; }
+  .img-glow.echo { opacity: 1; background: radial-gradient(closest-side, rgba(140,190,255,.7), rgba(60,90,160,.3) 55%, transparent); animation: pulse 1.6s ease-in-out infinite; }
+
+  /* Baú fechado = mesma imagem no escuro, o brilho só vaza pela fresta */
+  #scene-chest .layer-img { transition: filter 1s ease; }
+  #scene-chest:not(.opened) #img-bau { filter: brightness(.32) saturate(.2) contrast(1.2); }
+  #scene-chest.opened #img-bau { filter: none; }
+  #chest-leak { position: absolute; left: 44%; top: 34%; width: 14%; height: 18%; border-radius: 50%; background: radial-gradient(closest-side, rgba(180,110,255,.55), transparent); mix-blend-mode: screen; filter: blur(14px); animation: pulse 2.2s ease-in-out infinite; pointer-events: none; transition: opacity .6s; }
+  #scene-chest.opened #chest-leak { opacity: 0; }
+  #scene-chest.plain #chest-leak { background: radial-gradient(closest-side, rgba(255,210,140,.35), transparent); }
+
+  /* Fogueira */
+  #scene-campfire.active .layer-img { animation: fire 2.4s ease-in-out infinite; }
+  @keyframes fire { 0%,100% { filter: brightness(.96); } 35% { filter: brightness(1.08); } 70% { filter: brightness(.9); } }
+
+  /* Rato: poses */
+  .pose { opacity: 0; transition: opacity .14s ease, transform .22s ease; }
+  .pose.visible { opacity: 1; }
+  .scene.ghostly .layer-img { filter: grayscale(1) brightness(.6) contrast(1.3) hue-rotate(180deg); }
+
+  /* Figuras procedurais (fantasma, NPC, mercador, trono) */
+  .figure { position: absolute; inset: 0; pointer-events: none; }
+  .ghost-float { animation: float 4s ease-in-out infinite; }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-1.4%); } }
+  .breathe { animation: breathe 3.2s ease-in-out infinite; transform-origin: 50% 80%; }
+  @keyframes breathe { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(1.012); } }
+
+  /* Hotspots */
+  .hotspot { position: absolute; cursor: pointer; border-radius: 46% 46% 12% 12%; transition: background .25s, box-shadow .25s; }
+  .hotspot:hover { background: rgba(255,240,210,.05); box-shadow: inset 0 0 40px rgba(0,0,0,.7); }
+  .hotspot .hl { position: absolute; bottom: -26px; left: 50%; transform: translateX(-50%); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: rgba(235,228,210,0); text-shadow: 0 2px 8px #000; white-space: nowrap; transition: color .22s; pointer-events: none; }
+  .hotspot:hover .hl { color: rgba(242,236,220,.92); }
+
+  /* Camadas de atmosfera */
+  #lighter-mask { position: absolute; inset: 0; pointer-events: none; z-index: 20; transition: opacity .9s ease;
+    background: radial-gradient(circle var(--r, 44vmax) at var(--mx,50%) var(--my,50%), rgba(255,190,110,.05) 0%, rgba(10,8,6,.32) 46%, rgba(0,0,0,.9) 84%, rgba(0,0,0,.985) 100%); }
+  #hurt-vignette { position: absolute; inset: 0; pointer-events: none; z-index: 21; opacity: 0; transition: opacity 1s;
+    background: radial-gradient(ellipse at center, transparent 45%, rgba(120,0,0,.55) 100%); }
+  #grain { position: absolute; inset: 0; pointer-events: none; z-index: 22; opacity: .13;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .6  0 0 0 0 .58  0 0 0 0 .55  0 0 0 .9 0'/></filter><rect width='180' height='180' filter='url(%23n)'/></svg>");
+    animation: grain .5s steps(4) infinite; }
+  @keyframes grain { 0% { background-position: 0 0; } 25% { background-position: -60px 40px; } 50% { background-position: 50px -70px; } 75% { background-position: -30px -20px; } }
+  #dust { position: absolute; inset: 0; pointer-events: none; z-index: 23; }
+  #fx-flash { position: absolute; inset: 0; opacity: 0; pointer-events: none; z-index: 25; transition: opacity .35s; }
+  #blackout { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 30; transition: opacity .45s; }
+  #blackout.on { opacity: 1; }
+
+  /* UI */
+  #ui { position: absolute; inset: 0; z-index: 40; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 14px 22px; }
+  #top-bar { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; font-size: 11px; letter-spacing: 1.4px; color: rgba(215,208,192,.72); text-shadow: 0 2px 6px #000; }
+  #hud span.v { color: #efe6cf; }
+  #hud .eye { display: inline-block; width: 9px; height: 9px; border: 1px solid rgba(230,220,200,.6); border-radius: 50%; margin-right: 2px; vertical-align: -1px; }
+  #hud .eye.on { background: #c0141a; border-color: #ff6060; box-shadow: 0 0 6px #ff2a2a; }
+  #dev { display: none; flex-wrap: wrap; gap: 5px; pointer-events: auto; justify-content: flex-end; max-width: 60vw; }
+  #dev.open { display: flex; }
+  .mini-btn { background: rgba(12,11,10,.8); border: 1px solid rgba(205,195,175,.25); color: #d4cdbd; font-family: inherit; font-size: 10px; padding: 4px 7px; cursor: pointer; letter-spacing: 1px; }
+  .mini-btn:hover { border-color: rgba(240,230,205,.8); background: rgba(38,32,26,.9); }
+  #top-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: auto; }
+
+  #dialogue { align-self: center; width: min(780px, 94vw); text-align: center; margin-bottom: 8px; pointer-events: auto; }
+  #speaker { font-size: 10px; letter-spacing: 4px; color: rgba(200,190,170,.55); margin-bottom: 6px; min-height: 1em; text-transform: uppercase; }
+  #text { font-size: clamp(14px, 1.75vw, 17px); line-height: 1.55; color: #efe9dc; text-shadow: 0 2px 10px #000, 0 0 18px #000; min-height: 2.6em; margin-bottom: 12px; white-space: pre-line; cursor: pointer; }
+  #text.voice { color: #e8c9a0; font-family: Georgia, 'Times New Roman', serif; font-style: italic; letter-spacing: .4px; }
+  #text.ghost { color: #b9d2ec; text-shadow: 0 0 12px #2a4c7a, 0 2px 10px #000; }
+  #text .sh { display: inline-block; animation: shake .18s infinite; color: #ff7b6b; }
+  @keyframes shake { 0% { transform: translate(0,0); } 25% { transform: translate(.6px,-.5px); } 50% { transform: translate(-.6px,.4px); } 75% { transform: translate(.4px,.6px); } }
+  #choices { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+  .choice { background: rgba(10,9,8,.86); border: 1px solid rgba(215,205,185,.38); color: #ebe4d5; font-family: inherit; font-size: 13px; padding: 8px 15px; cursor: pointer; letter-spacing: 1px; transition: all .18s; opacity: 0; animation: fadeIn .35s forwards; }
+  .choice:hover { background: rgba(42,36,30,.95); border-color: #f5edd8; transform: translateY(-1px); }
+  .choice:disabled { opacity: .35 !important; cursor: not-allowed; transform: none; }
+  .choice.struck { color: rgba(180,170,155,.5); text-decoration: line-through; border-color: rgba(150,140,130,.2); }
+  .choice.danger { border-color: rgba(200,50,50,.7); color: #ff9c9c; }
+  .choice.danger:hover { background: rgba(78,16,16,.92); border-color: #ff4a4a; }
+  .choice.special { border-color: rgba(235,195,70,.8); color: #ffe285; box-shadow: 0 0 12px rgba(235,195,70,.22); }
+  .choice.special:hover { background: rgba(68,52,16,.92); }
+  .choice.ghostc { border-color: rgba(140,180,230,.7); color: #c4dcf5; }
+  @keyframes fadeIn { to { opacity: 1; } }
+
+  /* Modal (STATUS / loja / mochila) */
+  .modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); width: min(440px, 92vw); background: rgba(8,7,7,.95); border: 1px solid rgba(215,205,185,.35); padding: 20px; z-index: 60; display: none; text-align: center; box-shadow: 0 0 50px #000; }
+  .modal.open { display: block; }
+  .modal h3 { font-size: 13px; letter-spacing: 3px; margin-bottom: 14px; color: #cfc6b2; }
+  .modal .out { font-size: 13px; line-height: 1.55; color: #e8e0cf; min-height: 3.2em; margin-bottom: 14px; white-space: pre-line; }
+  .modal .grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .modal .choice { opacity: 1; animation: none; }
+
+  /* Título */
+  #title { position: fixed; inset: 0; z-index: 80; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; cursor: pointer; transition: opacity 1.4s; }
+  #title.gone { opacity: 0; pointer-events: none; }
+  #title h1 { font-family: Georgia, serif; font-weight: normal; font-size: clamp(26px, 5vw, 54px); letter-spacing: 6px; color: #d9cfb8; text-shadow: 0 0 22px rgba(255,120,60,.18); }
+  #title h1 em { color: #c0141a; font-style: normal; text-shadow: 0 0 18px rgba(255,30,30,.5); }
+  #title p { font-size: 12px; letter-spacing: 3px; color: rgba(210,200,180,.55); animation: pulse 2.4s infinite; }
+  #title small { position: absolute; bottom: 18px; font-size: 10px; letter-spacing: 2px; color: rgba(200,190,170,.35); }
+  #missing { position: fixed; bottom: 8px; left: 8px; font-size: 10px; color: rgba(255,140,140,.6); z-index: 100; max-width: 60vw; }
+</style>
+</head>
+<body>
+<div id="title">
+  <h1>It Depends on <em>Lens</em></h1>
+  <p>[ clique para acender o isqueiro ]</p>
+  <small id="title-run"></small>
+</div>
+
+<div id="stage">
+  <div id="frame">
+    <div id="camera">
+      <!-- Encruzilhada procedural (2 a 4 entradas, aleatórias) -->
+      <div id="scene-cross" class="scene">
+        <div id="cross-svg"></div>
+        <div id="cross-hot"></div>
+      </div>
+      <!-- Bifurcação desenhada (sprite real) -->
+      <div id="scene-fork" class="scene">
+        <img class="layer-img" src="caverna_bifurcacao.jpg" alt="">
+        <div id="fork-glow-0" class="img-glow" style="left:6%;top:22%;width:30%;height:56%"></div>
+        <div id="fork-glow-1" class="img-glow" style="left:64%;top:18%;width:28%;height:60%"></div>
+        <div id="fork-hot"></div>
+      </div>
+      <!-- Baú -->
+      <div id="scene-chest" class="scene">
+        <img id="img-bau" class="layer-img" src="bau_aberto.jpg" alt="">
+        <div id="chest-leak"></div>
+        <div class="hotspot" style="left:36%;top:30%;width:28%;height:46%;border-radius:12px" onclick="Chest.open()"><span class="hl">Abrir</span></div>
+      </div>
+      <!-- Fogueira -->
+      <div id="scene-campfire" class="scene">
+        <img class="layer-img" src="fogueira.jpg" alt="">
+        <div class="hotspot" style="left:40%;top:44%;width:20%;height:30%;border-radius:50%" onclick="Camp.rest()"><span class="hl">Descansar</span></div>
+      </div>
+      <!-- Rato (poses). Fantasma reaproveita com filtro espectral -->
+      <div id="scene-rat" class="scene">
+        <img id="pose-idle"   class="layer-img pose visible" src="rato.jpg" alt="">
+        <img id="pose-attack" class="layer-img pose" src="rato_ataque.jpg" alt="">
+        <img id="pose-dodge"  class="layer-img pose" src="rato_desvio.jpg" alt="">
+        <img id="pose-taunt"  class="layer-img pose" src="rato_provoca.jpg" data-fallback="rato.jpg" alt="">
+      </div>
+      <!-- Sala genérica procedural: fantasma, NPC, loja, trono, vazio -->
+      <div id="scene-room" class="scene">
+        <div id="room-svg"></div>
+        <div id="room-fig" class="figure"></div>
+        <div id="room-hot"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="lighter-mask"></div>
+  <div id="hurt-vignette"></div>
+  <div id="grain"></div>
+  <canvas id="dust"></canvas>
+  <div id="fx-flash"></div>
+  <div id="blackout" class="on"></div>
+
+  <div id="ui">
+    <div id="top-bar">
+      <div id="hud"></div>
+      <div id="top-right">
+        <div>
+          <button class="mini-btn" onclick="Game.openBag()">MOCHILA</button>
+          <button class="mini-btn" onclick="Audio2.toggle()" id="snd-btn">SOM: ON</button>
+          <button class="mini-btn" onclick="document.getElementById('dev').classList.toggle('open')">DEV</button>
+        </div>
+        <div id="dev">
+          <button class="mini-btn" onclick="Dev.perc()">+PERC</button>
+          <button class="mini-btn" onclick="Dev.lens()">LENTE</button>
+          <button class="mini-btn" onclick="Dev.go('cross')">ENCRUZ.</button>
+          <button class="mini-btn" onclick="Dev.go('fork')">BIFURC.</button>
+          <button class="mini-btn" onclick="Dev.go('chest')">BAÚ</button>
+          <button class="mini-btn" onclick="Dev.go('campfire')">FOGUEIRA</button>
+          <button class="mini-btn" onclick="Dev.go('rat')">RATO</button>
+          <button class="mini-btn" onclick="Dev.go('ghost')">FANTASMA</button>
+          <button class="mini-btn" onclick="Dev.go('npc')">NPC</button>
+          <button class="mini-btn" onclick="Dev.go('shop')">LOJA</button>
+          <button class="mini-btn" onclick="Dev.go('throne')">TRONO</button>
+          <button class="mini-btn" onclick="Dev.hp()">VER HP</button>
+          <button class="mini-btn" onclick="Dev.wipe()">APAGAR MEMÓRIA</button>
+        </div>
+      </div>
+    </div>
+    <div id="dialogue">
+      <div id="speaker"></div>
+      <div id="text"></div>
+      <div id="choices"></div>
+    </div>
+  </div>
+</div>
+
+<div id="modal" class="modal"><h3 id="modal-h"></h3><div id="modal-out" class="out"></div><div id="modal-grid" class="grid"></div></div>
+<div id="missing"></div>
+
+<script>
+/* =====================================================================
+   IT DEPENDS ON LENS — protótipo v3
+   Tudo num arquivo só. Seções:
+   1. CFG (balanceamento)      5. Visual (moldura, câmera, grão, poeira)
+   2. Estado + Memória         6. Texto / escolhas (async)
+   3. Utilidades               7. Desenho procedural (SVG)
+   4. Áudio procedural         8+ (parte 4) Jogo
+   ===================================================================== */
+
+// ---------- 1. CFG: mexa aqui pra balancear ----------
+const CFG = {
+  player: { hp: 10, firstMove: 0, reaction: 0.2 },      // new_combat_model.py
+  throneDepth: 8,                                        // profundidade do trono de ossos
+  lensAcc:   [0, 0.62, 0.74, 0.84, 0.90],                // chance da Lente acertar, por percepção
+  falseGlow: 0.35,                                       // quanto do erro vira brilho falso
+  fleeChance: 0.5,
+  enemies: {
+    rat:   { name: 'Rato selvagem', hp: 3, weapon: 'Mordida fraca', xp: 0.5, firstMove: 0.1, kind: 'rat' },
+  },
+  ghost: { hpBase: 2.4, hpPerDepth: 0.3, dmgScale: 0.6, xp: 1.0, firstMove: 0.05 }, // fantasma herda a arma, mas enfraquecida
+  campHeal: { mults: [0.1, 0.2, 0.3, 0.4, 0.5], w: [55.4, 20.8, 11.1, 7.2, 5.5] }, // campfire.py
+  roomWeights: { combat: 36, chest: 13, campfire: 12, shop: 10, npc: 11, ghost: 10, empty: 8 },
+  voiceSave: true,              // a Voz te salva da morte 1x por run (se você obedece)
+  voiceHelpAgainstAdvice: 0.75  // chance da Voz ajudar quando você escolhe o caminho que ela desaconselhou
+};
+
+const WEAPONS = {
+  'Soco':              { dmg: 0.50 },
+  'Espada quebrada':   { dmg: 0.65 },
+  'Bastão de madeira': { dmg: 0.80 },
+  'Mordida fraca':     { dmg: 1.96 }
+};
+
+const DIALOGUES = { // dialogues.py: o inimigo decide antes e dá uma pista ambígua
+  rat: {
+    '1': ['parece que irá avançar.', 'começa a se aproximar muito.', 'esboça um sorriso assustador.', 'esboça um sorriso presunçoso.', 'range os dentes de ira.'],
+    '2': ['se afasta lentamente.', 'parece estar calmo.', 'espera alguma ação sua.', 'abre a guarda.', 'está despreocupado.', 'permanece parado.'],
+    '3': ['espera alguma ação sua.', 'esboça um sorriso presunçoso.', 'esboça um sorriso de desafio.', 'permanece parado.', 'te olha de forma soberba.', 'abre a guarda.']
+  },
+  ghost: {
+    '1': ['estende as mãos na sua direção.', 'grita sem som.', 'fica mais nítido, como se estivesse perto demais.', 'repete o seu último movimento.'],
+    '2': ['some por um instante.', 'tremula como fumaça.', 'recua para a parede.', 'espera.', 'parece estar calmo.'],
+    '3': ['imita a sua postura.', 'ri com a sua voz.', 'espera.', 'te olha como quem já sabe o fim.', 'abre os braços.']
+  }
+};
+
+// ---------- 2. Estado + memória (localStorage) ----------
+const MEM_KEY = 'idol_memory_v3';
+const Memory = {
+  data: { runs: 0, deaths: [], endings: [], echoOf: null },
+  load() { try { const d = JSON.parse(localStorage.getItem(MEM_KEY)); if (d) this.data = Object.assign(this.data, d); } catch (e) {} },
+  save() { try { localStorage.setItem(MEM_KEY, JSON.stringify(this.data)); } catch (e) {} },
+  wipe() { this.data = { runs: 0, deaths: [], endings: [], echoOf: null }; this.save(); }
+};
+Memory.load();
+
+let P = null;      // jogador da run atual
+let C = null;      // combate atual
+const V = { scene: null, busy: false, mx: .5, my: .5, cx: .5, cy: .5, shake: 0, t: 0, lightR: 0, lightTarget: 0 };
+
+// ---------- 3. Utilidades ----------
+const $ = id => document.getElementById(id);
+const n2 = x => Math.round(x * 100) / 100;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const chance = p => Math.random() < p;
+function weighted(items, weights) {
+  const tot = weights.reduce((a, b) => a + b, 0); let r = Math.random() * tot;
+  for (let i = 0; i < items.length; i++) { r -= weights[i]; if (r <= 0) return items[i]; }
+  return items[items.length - 1];
+}
+function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// Fluxo: toda await-helper morre em silêncio se a cena trocar no meio (evita texto atropelado)
+const Flow = { tok: 0, bump() { this.tok++; } };
+function wait(ms) { const t = Flow.tok; return new Promise(res => setTimeout(() => { if (t === Flow.tok) res(); }, ms)); }
+
+// ---------- 4. Áudio procedural ----------
+const Audio2 = {
+  ctx: null, master: null, echo: null, on: true, drone: null, hbTimer: null,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    const c = this.ctx = new AC();
+    this.master = c.createGain(); this.master.gain.value = .9; this.master.connect(c.destination);
+    // Eco da caverna: a Voz passa por aqui
+    const d = c.createDelay(1.5); d.delayTime.value = .31;
+    const fb = c.createGain(); fb.gain.value = .48;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400;
+    d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(this.master);
+    this.echo = d;
+    this.startDrone(); this.drips();
+  },
+  toggle() { this.on = !this.on; if (this.master) this.master.gain.value = this.on ? .9 : 0; $('snd-btn').textContent = 'SOM: ' + (this.on ? 'ON' : 'OFF'); },
+  noiseBuf(sec = 2) {
+    const c = this.ctx, b = c.createBuffer(1, c.sampleRate * sec, c.sampleRate), d = b.getChannelData(0); let last = 0;
+    for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; last = (last + .02 * w) / 1.02; d[i] = last * 3.5; } // ruído marrom
+    return b;
+  },
+  startDrone() {
+    const c = this.ctx, g = c.createGain(); g.gain.value = .0; g.connect(this.master);
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 180; lp.connect(g);
+    [43.6, 44.1, 65.4].forEach(f => { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const og = c.createGain(); og.gain.value = .05; o.connect(og).connect(lp); o.start(); });
+    const ns = c.createBufferSource(); ns.buffer = this.noiseBuf(4); ns.loop = true; const ng = c.createGain(); ng.gain.value = .12; ns.connect(ng).connect(lp); ns.start();
+    const lfo = c.createOscillator(); lfo.frequency.value = .07; const lg = c.createGain(); lg.gain.value = 70; lfo.connect(lg).connect(lp.frequency); lfo.start();
+    g.gain.linearRampToValueAtTime(.55, c.currentTime + 4);
+    this.drone = g;
+  },
+  drips() {
+    const go = () => { if (this.ctx) this.tone(1200 + Math.random() * 1400, .12, 'sine', .03, true, 380); setTimeout(go, 2500 + Math.random() * 6000); };
+    setTimeout(go, 3000);
+  },
+  tone(freq, dur, type = 'sine', vol = .08, echo = false, endFreq = null) {
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime;
+    const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+    o.connect(g); g.connect(this.master); if (echo) g.connect(this.echo);
+    o.start(t); o.stop(t + dur + .02);
+  },
+  noise(dur = .2, vol = .25, freq = 900, q = 1) {
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime;
+    const s = c.createBufferSource(); s.buffer = this.noiseBuf(dur + .1);
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+    const g = c.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    s.connect(f).connect(g).connect(this.master); s.start(t); s.stop(t + dur + .05);
+  },
+  step(p = 70) { this.tone(p + Math.random() * 18, .14, 'triangle', .16, false, 26); this.noise(.06, .06, 400, 2); },
+  hit(heavy = 1) { this.noise(.22 * heavy, .32, 300, .8); this.tone(70, .35, 'sawtooth', .1 * heavy, false, 30); },
+  blip(kind) { // "fala" do personagem
+    if (kind === 'voice') this.tone(95 + Math.random() * 30, .09, 'sawtooth', .025, true, 70);
+    else if (kind === 'ghost') this.tone(620 + Math.random() * 90, .12, 'sine', .018, true, 560);
+    else this.tone(180 + Math.random() * 40, .03, 'square', .008);
+  },
+  lighter() { this.noise(.05, .5, 3500, 3); setTimeout(() => this.noise(.05, .4, 3000, 3), 140); setTimeout(() => { this.noise(.8, .18, 700, .5); this.tone(220, .6, 'sine', .03); }, 300); },
+  heartbeat(rateHz) {
+    clearTimeout(this.hbTimer); if (!rateHz) return;
+    const beat = () => { this.tone(55, .16, 'sine', .22, false, 40); setTimeout(() => this.tone(48, .14, 'sine', .16, false, 36), 170); this.hbTimer = setTimeout(beat, 1000 / rateHz); };
+    beat();
+  }
+};
+
+// ---------- 5. Visual ----------
+const AR = 2752 / 1536;
+function fitFrame() {
+  const vw = innerWidth, vh = innerHeight; let w = Math.max(vw, vh * AR) * 1.06, h = w / AR;
+  if (h < vh * 1.06) { h = vh * 1.06; w = h * AR; }
+  const f = $('frame'); f.style.width = w + 'px'; f.style.height = h + 'px';
+}
+addEventListener('resize', fitFrame); fitFrame();
+addEventListener('mousemove', e => { V.mx = e.clientX / innerWidth; V.my = e.clientY / innerHeight; });
+addEventListener('touchmove', e => { const t = e.touches[0]; V.mx = t.clientX / innerWidth; V.my = t.clientY / innerHeight; }, { passive: true });
+
+const dustC = $('dust'), dctx = dustC.getContext('2d'); let dust = [];
+function sizeDust() { dustC.width = innerWidth; dustC.height = innerHeight; dust = Array.from({ length: 60 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 1.6 + .3, vx: (Math.random() - .5) * .15, vy: Math.random() * .2 + .03, a: Math.random() })); }
+addEventListener('resize', sizeDust); sizeDust();
+
+function loop() {
+  V.t += .025;
+  const stg = $('stage'); if (stg.scrollTop || stg.scrollLeft) { stg.scrollTop = 0; stg.scrollLeft = 0; }
+  V.cx += (V.mx - V.cx) * .08; V.cy += (V.my - V.cy) * .08;
+  V.lightR += (V.lightTarget - V.lightR) * .05;
+  const flick = 1 + Math.sin(V.t * 7.1) * .012 + Math.sin(V.t * 13.7) * .008 + (Math.random() - .5) * .01;
+  const m = $('lighter-mask');
+  m.style.setProperty('--mx', (V.cx * 100 + Math.sin(V.t * 5.2) * .5).toFixed(2) + '%');
+  m.style.setProperty('--my', (V.cy * 100 + Math.cos(V.t * 4.3) * .5).toFixed(2) + '%');
+  m.style.setProperty('--r', Math.max(.5, V.lightR * flick).toFixed(2) + 'vmax');
+  if (!V.busy) {
+    let sx = 0, sy = 0;
+    if (V.shake > .4) { sx = (Math.random() - .5) * V.shake; sy = (Math.random() - .5) * V.shake; V.shake *= .85; } else V.shake = 0;
+    const px = (.5 - V.cx) * 26 + sx, py = (.5 - V.cy) * 16 + Math.sin(V.t * .9) * 3.5 + sy;
+    $('camera').style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0) scale(1.02)`;
+  }
+  // poeira só aparece perto da luz
+  dctx.clearRect(0, 0, dustC.width, dustC.height);
+  const lx = V.cx * innerWidth, ly = V.cy * innerHeight, lr = V.lightR / 100 * Math.max(innerWidth, innerHeight) * .7;
+  dust.forEach(p => {
+    p.x += p.vx + Math.sin(V.t + p.a * 9) * .1; p.y += p.vy; if (p.y > innerHeight) { p.y = -4; p.x = Math.random() * innerWidth; }
+    const dd = Math.hypot(p.x - lx, p.y - ly), al = Math.max(0, 1 - dd / (lr || 1)) * .55;
+    if (al > .01) { dctx.fillStyle = `rgba(255,220,170,${al.toFixed(3)})`; dctx.beginPath(); dctx.arc(p.x, p.y, p.r, 0, 6.283); dctx.fill(); }
+  });
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function flash(color, ms = 360, op = .6) { const f = $('fx-flash'); f.style.background = color; f.style.opacity = op; setTimeout(() => f.style.opacity = 0, ms); }
+function shake(a = 18) { V.shake = a; }
+function setLight(r) { V.lightTarget = r; }
+
+// imagens faltando: tenta fallback, senão avisa
+const missing = new Set();
+document.querySelectorAll('img').forEach(img => img.addEventListener('error', () => {
+  const fb = img.dataset.fallback; if (fb && !img.dataset.tried) { img.dataset.tried = 1; img.src = fb; return; }
+  missing.add(img.getAttribute('src')); $('missing').textContent = 'faltando: ' + [...missing].join(', ');
+}));
+
+// ---------- 6. Texto e escolhas ----------
+const Text = {
+  timer: null, full: '', resolve: null, kind: null,
+  say(speaker, text, kind = null, speed = 24) {
+    const t = Flow.tok; clearInterval(this.timer);
+    const el = $('text'); el.className = kind || ''; $('speaker').textContent = speaker || '';
+    this.kind = kind; this.full = text;
+    const plain = text.replace(/\*/g, '');
+    el.textContent = '';
+    return new Promise(res => {
+      let i = 0;
+      const done = () => { clearInterval(this.timer); this.timer = null; el.innerHTML = this.render(text); this.skip = null; setTimeout(() => { if (t === Flow.tok) res(); }, 120); };
+      this.skip = done;
+      this.timer = setInterval(() => {
+        const ch = plain[i++]; if (ch === undefined) return done();
+        el.textContent += ch;
+        if (ch !== ' ' && i % 2 === 0) Audio2.blip(kind);
+      }, kind === 'voice' ? speed + 14 : speed);
+    });
+  },
+  render(t) { const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); return esc(t).replace(/\*([^*]+)\*/g, (_, w) => w.split('').map(c => c === ' ' ? ' ' : `<span class="sh">${c}</span>`).join('')); },
+  clear() { clearInterval(this.timer); $('text').textContent = ''; $('speaker').textContent = ''; }
+};
+$('text').addEventListener('click', () => Text.skip && Text.skip());
+addEventListener('keydown', e => { if (e.key === ' ' && Text.skip) { e.preventDefault(); Text.skip(); } });
+
+const voice = (t) => Text.say(P && P.voiceName ? P.voiceName : 'A VOZ', t, 'voice');
+const ghostSay = (who, t) => Text.say(who, t, 'ghost');
+const narr = (t) => Text.say('', t, null, 20);
+
+function choose(list) { // list: [{label, id, cls, disabled}] -> Promise(id)
+  const t = Flow.tok, box = $('choices'); box.innerHTML = '';
+  return new Promise(res => {
+    list.forEach((it, i) => {
+      const b = document.createElement('button');
+      b.className = 'choice' + (it.cls ? ' ' + it.cls : ''); b.textContent = it.label; b.disabled = !!it.disabled;
+      b.style.animationDelay = (i * .06) + 's';
+      b.onclick = () => { if (t !== Flow.tok) return; box.innerHTML = ''; Audio2.tone(240, .05, 'square', .02); res(it.id !== undefined ? it.id : it.label); };
+      box.appendChild(b);
+    });
+  });
+}
+function clearChoices() { $('choices').innerHTML = ''; }
+
+// ---------- 7. Desenho procedural (SVG, traço de carvão) ----------
+const SVG_DEFS = `<defs>
+  <filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter>
+  <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="8"/><feColorMatrix values="0 0 0 0 0.5  0 0 0 0 0.47  0 0 0 0 0.43  0 0 0 0.35 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+  <filter id="smudge"><feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" seed="2"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.1"/></filter>
+  <filter id="blur8"><feGaussianBlur stdDeviation="8"/></filter>
+  <filter id="blur20"><feGaussianBlur stdDeviation="22"/></filter>
+  <radialGradient id="hole" cx="50%" cy="60%" r="60%"><stop offset="0" stop-color="#000"/><stop offset=".7" stop-color="#050403"/><stop offset="1" stop-color="#1a1714"/></radialGradient>
+  <radialGradient id="gRed" cx="50%" cy="55%" r="55%"><stop offset="0" stop-color="#ff2a1f" stop-opacity=".95"/><stop offset=".6" stop-color="#8a0505" stop-opacity=".55"/><stop offset="1" stop-color="#300" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gYel" cx="50%" cy="55%" r="55%"><stop offset="0" stop-color="#ffe07a" stop-opacity=".9"/><stop offset=".6" stop-color="#9a9a2a" stop-opacity=".5"/><stop offset="1" stop-color="#330" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gBlue" cx="50%" cy="55%" r="55%"><stop offset="0" stop-color="#9cc8ff" stop-opacity=".9"/><stop offset="1" stop-color="#123" stop-opacity="0"/></radialGradient>
+  <radialGradient id="vig" cx="50%" cy="50%" r="70%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".85"/></radialGradient>
+  <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2724"/><stop offset=".55" stop-color="#4a443d"/><stop offset=".72" stop-color="#3a352f"/><stop offset="1" stop-color="#1c1916"/></linearGradient>
+</defs>`;
+
+const Draw = {
+  skull(x, y, s = 1, glow = '') {
+    return `<g transform="translate(${x},${y}) scale(${s})" class="${glow}" filter="url(#rough)">
+      <ellipse cx="0" cy="0" rx="22" ry="20" fill="#d9d1c0" stroke="#111" stroke-width="2.4"/>
+      <rect x="-12" y="12" width="24" height="12" rx="3" fill="#d9d1c0" stroke="#111" stroke-width="2.4"/>
+      <ellipse cx="-8" cy="2" rx="6" ry="7" fill="#111"/><ellipse cx="8" cy="2" rx="6" ry="7" fill="#111"/>
+      <path d="M-2 12 L0 7 L2 12 Z" fill="#111"/><path d="M-8 24 V18 M-3 24 V18 M3 24 V18 M8 24 V18" stroke="#111" stroke-width="1.6"/></g>`;
+  },
+  bone(x, y, len = 60, rot = 0) {
+    return `<g transform="translate(${x},${y}) rotate(${rot})" filter="url(#rough)"><rect x="${-len / 2}" y="-4" width="${len}" height="8" fill="#d6cdbb" stroke="#111" stroke-width="2"/>
+      <circle cx="${-len / 2}" cy="-5" r="6" fill="#d6cdbb" stroke="#111" stroke-width="2"/><circle cx="${-len / 2}" cy="5" r="6" fill="#d6cdbb" stroke="#111" stroke-width="2"/>
+      <circle cx="${len / 2}" cy="-5" r="6" fill="#d6cdbb" stroke="#111" stroke-width="2"/><circle cx="${len / 2}" cy="5" r="6" fill="#d6cdbb" stroke="#111" stroke-width="2"/></g>`;
+  },
+  scratches(R, n, x0, x1, y0, y1, col = '#111', op = .55) {
+    let s = ''; for (let i = 0; i < n; i++) { const x = x0 + R() * (x1 - x0), y = y0 + R() * (y1 - y0), l = 30 + R() * 120, a = (R() - .5) * 2.2;
+      s += `<path d="M${x} ${y} q ${l * .5 * Math.cos(a) + (R() - .5) * 30} ${l * .5 * Math.sin(a) + (R() - .5) * 30} ${l * Math.cos(a)} ${l * Math.sin(a)}" stroke="${col}" stroke-width="${(1 + R() * 2.2).toFixed(1)}" fill="none" opacity="${op}"/>`; }
+    return s;
+  },
+  background(R) { // parede de rocha + chão
+    let s = `<rect width="1600" height="900" fill="url(#rock)"/>`;
+    s += `<rect width="1600" height="900" fill="#000" filter="url(#smudge)" opacity=".75"/>`;
+    s += this.scratches(R, 70, 0, 1600, 0, 620, '#0c0b0a', .55);
+    s += `<path d="M0 640 Q 400 610 800 630 T 1600 630 V900 H0Z" fill="#2e2a26"/>`;
+    s += `<path d="M0 640 Q 400 610 800 630 T 1600 630" stroke="#111" stroke-width="3" fill="none" filter="url(#rough)"/>`;
+    s += this.scratches(R, 60, 0, 1600, 650, 900, '#0e0d0c', .6);
+    return s;
+  },
+  finish() { return `<rect width="1600" height="900" filter="url(#paper)" opacity=".55"/><rect width="1600" height="900" fill="url(#vig)"/>`; },
+
+  arch(cx, base, w, h) {
+    const x0 = cx - w / 2, x1 = cx + w / 2, top = base - h;
+    return `M ${x0} ${base} L ${x0 + w * .04} ${base - h * .55} Q ${x0 + w * .08} ${top} ${cx} ${top} Q ${x1 - w * .08} ${top} ${x1 - w * .04} ${base - h * .55} L ${x1} ${base} Z`;
+  },
+  // Cada entrada: buraco + glows + decoração do tipo
+  entrance(type, cx, base, w, h, R) {
+    const path = this.arch(cx, base, w, h), top = base - h;
+    let deco = '', glowR = '', glowY = '';
+    const gx = cx - w * .75, gw = w * 1.5;
+    if (type === 'dentes') {
+      for (let i = 0; i < 9; i++) { const a = Math.PI * (i / 8), rx = w * .5, ry = h * .55, x = cx - Math.cos(a) * rx * .92, y = base - h * .45 - Math.sin(a) * ry * .82;
+        const ang = Math.atan2(base - h * .5 - y, cx - x), L = 26 + R() * 18;
+        deco += `<path d="M ${x - 11 * Math.sin(ang)} ${y + 11 * Math.cos(ang)} L ${x + L * Math.cos(ang)} ${y + L * Math.sin(ang)} L ${x + 11 * Math.sin(ang)} ${y - 11 * Math.cos(ang)} Z" fill="#e2dccb" stroke="#111" stroke-width="2.5"/>`; }
+      for (let i = 0; i < 6; i++) { const x = cx - w * .38 + i * w * .152; deco += `<path d="M ${x - 12} ${base} L ${x} ${base - 30 - R() * 14} L ${x + 12} ${base} Z" fill="#e2dccb" stroke="#111" stroke-width="2.5"/>`; }
+      deco += `<path d="${this.arch(cx, base + 6, w * 1.16, h * 1.1)}" fill="none" stroke="#1d1a17" stroke-width="14" opacity=".55"/>`;
+      glowR = `<path d="${this.arch(cx, base + 6, w * 1.16, h * 1.1)}" fill="none" stroke="#ff2a2a" stroke-width="10" filter="url(#blur8)"/>`;
+      glowY = `<path d="${this.arch(cx, base + 6, w * 1.16, h * 1.1)}" fill="none" stroke="#ffd86a" stroke-width="10" filter="url(#blur8)"/>`;
+    } else if (type === 'olhos') {
+      const eyes = [[-.62, .25], [-.5, .62], [-.22, .9], [.22, .9], [.5, .62], [.62, .25], [-.7, -.05], [.7, -.05]];
+      eyes.forEach(([ex, ey], i) => { const x = cx + ex * w * .62, y = base - h * .45 - ey * h * .5, s = .8 + R() * .5;
+        deco += `<g transform="translate(${x},${y}) scale(${s})"><path d="M-22 0 Q 0 -16 22 0 Q 0 16 -22 0Z" fill="#d8d0bf" stroke="#111" stroke-width="2.6"/><circle r="7" fill="#111"/><circle cx="2" cy="-2" r="2" fill="#bbb"/></g>`;
+        glowR += `<g transform="translate(${x},${y}) scale(${s})"><path d="M-22 0 Q 0 -16 22 0 Q 0 16 -22 0Z" fill="#ff1e1e"/><circle r="6" fill="#300"/><circle r="26" fill="#ff2020" opacity=".35" filter="url(#blur8)"/></g>`;
+        glowY += `<g transform="translate(${x},${y}) scale(${s})"><path d="M-22 0 Q 0 -16 22 0 Q 0 16 -22 0Z" fill="#ffd34a"/><circle r="6" fill="#320"/><circle r="26" fill="#ffd34a" opacity=".35" filter="url(#blur8)"/></g>`; });
+    } else if (type === 'runas') {
+      const glyphs = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ'; let rs = '';
+      for (let i = 0; i < 11; i++) { const a = Math.PI * (i / 10), x = cx - Math.cos(a) * w * .6, y = base - h * .5 - Math.sin(a) * h * .58;
+        rs += `<text x="${x}" y="${y}" font-size="34" text-anchor="middle" dominant-baseline="middle" font-family="serif">${glyphs[Math.floor(R() * glyphs.length)]}</text>`; }
+      deco += `<path d="${this.arch(cx, base, w * 1.3, h * 1.18)}" fill="none" stroke="#5b544a" stroke-width="36" opacity=".8" filter="url(#rough)"/>`;
+      deco += `<g fill="#151210">${rs}</g>` + this.bone(cx - w * .62, base - h * .4, 70, 80) + this.bone(cx + w * .62, base - h * .45, 70, -80);
+      deco += this.skull(cx - w * .72, base - 26, 1.1) + this.skull(cx - w * .6, base - 60, .9) + this.skull(cx + w * .7, base - 30, 1.05);
+      glowR = `<g fill="#ff3020" filter="url(#blur8)">${rs}</g><g fill="#ff8a70">${rs}</g>`;
+      glowY = `<path d="${this.arch(cx, base, w * 1.3, h * 1.18)}" fill="none" stroke="#ffe48a" stroke-width="30" opacity=".35" filter="url(#blur20)"/><g fill="#ffd24a" filter="url(#blur8)">${rs}</g><g fill="#fff0b0">${rs}</g>`;
+    } else if (type === 'raizes') {
+      for (let i = 0; i < 12; i++) { const side = i % 2 ? 1 : -1, sx = cx + side * (w * .3 + R() * w * .25), sy = base - R() * h * .9;
+        deco += `<path d="M ${sx} ${sy} q ${side * (40 + R() * 60)} ${-30 - R() * 80} ${side * (60 + R() * 90)} ${-100 - R() * 140}" stroke="#1b1612" stroke-width="${5 + R() * 9}" fill="none" stroke-linecap="round" filter="url(#rough)"/>`; }
+      deco += `<path d="${this.arch(cx, base, w * 1.1, h * 1.05)}" fill="none" stroke="#2a221b" stroke-width="22" filter="url(#rough)"/>`;
+      glowR = `<path d="${path}" fill="none" stroke="#ff2a2a" stroke-width="14" filter="url(#blur8)"/>`;
+      glowY = `<path d="${path}" fill="none" stroke="#ffd86a" stroke-width="14" filter="url(#blur8)"/>`;
+    } else if (type === 'maos') {
+      for (let i = 0; i < 7; i++) { const side = i % 2 ? 1 : -1, y = base - h * (.15 + R() * .7), x = cx + side * w * .5;
+        let fingers = ''; for (let f = 0; f < 4; f++) fingers += `<path d="M ${x} ${y + f * 9 - 14} l ${-side * (26 + f * 4)} ${-6 + f * 3}" stroke="#d2c9b6" stroke-width="7" stroke-linecap="round"/>`;
+        deco += `<g filter="url(#rough)"><ellipse cx="${x + side * 10}" cy="${y}" rx="22" ry="20" fill="#d2c9b6" stroke="#111" stroke-width="2"/>${fingers}</g>`; }
+      glowR = `<path d="${path}" fill="none" stroke="#ff2a2a" stroke-width="14" filter="url(#blur8)"/>`;
+      glowY = `<path d="${path}" fill="none" stroke="#ffd86a" stroke-width="14" filter="url(#blur8)"/>`;
+    } else { // fenda
+      deco += this.scratches(R, 14, cx - w * .7, cx + w * .7, top - 40, base, '#0d0c0b', .8);
+      glowR = `<path d="${path}" fill="none" stroke="#ff2a2a" stroke-width="12" filter="url(#blur8)"/>`;
+      glowY = `<path d="${path}" fill="none" stroke="#ffd86a" stroke-width="12" filter="url(#blur8)"/>`;
+    }
+    return `
+      <path d="${path}" fill="url(#hole)" stroke="#0a0908" stroke-width="5" filter="url(#rough)"/>
+      <ellipse class="glow glow-red"    cx="${cx}" cy="${base - h * .42}" rx="${w * .42}" ry="${h * .45}" fill="url(#gRed)"/>
+      <ellipse class="glow glow-yellow" cx="${cx}" cy="${base - h * .42}" rx="${w * .42}" ry="${h * .45}" fill="url(#gYel)" opacity=".9"/>
+      <ellipse class="glow glow-echo"   cx="${cx}" cy="${base - h * .42}" rx="${w * .36}" ry="${h * .4}" fill="url(#gBlue)"/>
+      <path d="${path}" fill="none" stroke="#000" stroke-width="3"/>
+      <g filter="url(#rough)">${deco}</g>
+      <g class="glow glow-red">${glowR}</g>
+      <g class="glow glow-yellow">${glowY}</g>`;
+  },
+  crossroads(ents, seed) { // ents: [{type, ...}] -> {svg, boxes}
+    const R = rng(seed), k = ents.length, boxes = [];
+    let s = `<svg class="layer-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${SVG_DEFS}${this.background(R)}`;
+    const w = k === 1 ? 360 : k === 2 ? 330 : k === 3 ? 290 : 240, h = k === 1 ? 470 : 400 - (k - 2) * 20;
+    ents.forEach((e, i) => {
+      const cx = k === 1 ? 800 : 1600 * ((i + .5) / k) + (R() - .5) * 40, base = 650 + (R() - .5) * 20;
+      s += `<g class="ent" id="ent-${i}">${this.entrance(e.type, cx, base, w, h, R)}</g>`;
+      boxes.push({ left: (cx - w * .55) / 16, top: (base - h - 20) / 9, width: w * 1.1 / 16, height: (h + 30) / 9 });
+    });
+    for (let i = 0; i < 5; i++) s += this.skull(80 + R() * 1440, 740 + R() * 130, .8 + R() * .5);
+    for (let i = 0; i < 6; i++) s += this.bone(80 + R() * 1440, 720 + R() * 160, 40 + R() * 40, R() * 180);
+    s += this.finish() + `</svg>`;
+    return { svg: s, boxes };
+  },
+  room(seed, extra = '') {
+    const R = rng(seed);
+    let s = `<svg class="layer-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${SVG_DEFS}${this.background(R)}`;
+    s += `<path d="M0 0 H360 Q 250 300 300 640 L 0 700Z" fill="#141210" opacity=".9" filter="url(#rough)"/><path d="M1600 0 H1240 Q 1350 300 1300 640 L 1600 700Z" fill="#141210" opacity=".9" filter="url(#rough)"/>`;
+    s += extra;
+    for (let i = 0; i < 4; i++) s += this.skull(120 + R() * 1360, 760 + R() * 110, .7 + R() * .5);
+    for (let i = 0; i < 5; i++) s += this.bone(100 + R() * 1400, 740 + R() * 140, 40 + R() * 40, R() * 180);
+    return s + this.finish() + `</svg>`;
+  },
+  wallText(lines) { return lines.map((l, i) => `<text x="800" y="${220 + i * 62}" text-anchor="middle" font-size="40" font-family="Georgia,serif" fill="#120f0d" opacity=".82" filter="url(#rough)" transform="rotate(${(i % 2 ? 1 : -1) * 1.5} 800 ${220 + i * 62})">${l.replace(/</g, '')}</text>`).join(''); },
+
+  // ---- figuras ----
+  ghostFig() {
+    return `<svg class="layer-svg ghost-float" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${SVG_DEFS}
+      <g opacity=".7"><ellipse cx="800" cy="430" rx="230" ry="320" fill="#6f92c0" opacity=".2" filter="url(#blur20)"/>
+      <path d="M800 160 C 742 160 712 210 716 280 C 690 300 650 330 628 420 C 606 520 600 610 572 700 C 560 760 548 820 540 870 L 575 812 L 598 880 L 630 790 L 662 860 L 690 770 L 724 890 L 748 780 L 782 870 L 806 776 L 836 884 L 858 772 L 892 862 L 916 768 L 948 876 L 968 780 L 1000 846 L 1022 788 L 1056 868 C 1046 800 1030 740 1020 690 C 1000 600 990 520 972 420 C 950 330 910 300 884 280 C 888 210 858 160 800 160Z" fill="#b9cde6" opacity=".42" stroke="#0b1018" stroke-width="3" filter="url(#rough)"/>
+      <path d="M 640 470 C 600 520 590 600 610 660 M 960 470 C 1000 520 1010 600 990 660" stroke="#c9dcf0" stroke-width="10" opacity=".35" fill="none" filter="url(#rough)"/>
+      <path d="M760 228 C 744 236 742 268 752 286 C 762 300 784 298 788 276 C 790 252 778 222 760 228Z" fill="#020305"/>
+      <path d="M840 228 C 856 236 858 268 848 286 C 838 300 816 298 812 276 C 810 252 822 222 840 228Z" fill="#020305"/>
+      <path d="M 752 286 C 750 310 748 330 752 350 M 848 286 C 850 314 852 336 846 356" stroke="#020305" stroke-width="3" opacity=".7"/>
+      <ellipse cx="800" cy="342" rx="18" ry="34" fill="#020305"/>
+      <path d="M 790 376 C 792 400 790 420 794 440 M 810 374 C 808 392 812 410 808 424" stroke="#020305" stroke-width="3" opacity=".6"/></g></svg>`;
+  },
+  npcFig(isMimic) {
+    return `<svg class="layer-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${SVG_DEFS}
+      <ellipse cx="800" cy="760" rx="260" ry="40" fill="#000" opacity=".55" filter="url(#blur8)"/>
+      <g class="breathe" filter="url(#rough)">
+      <path d="M 640 770 C 630 640 660 520 720 470 C 700 430 705 360 760 340 C 790 330 830 335 850 360 C 885 400 880 450 860 475 C 930 520 970 640 960 770 Z" fill="#14110f" stroke="#000" stroke-width="4"/>
+      <path d="M 720 470 C 760 500 840 500 860 475" stroke="#2c2622" stroke-width="5" fill="none"/>
+      <path d="M 700 600 C 760 640 840 640 900 600" stroke="#2c2622" stroke-width="4" fill="none"/>
+      <path d="M 760 360 C 780 350 830 350 845 370 C 835 400 790 405 765 395Z" fill="#050404"/>
+      <circle id="npc-eye-l" cx="788" cy="378" r="4" fill="${isMimic ? '#d9e8a0' : '#2a2420'}" opacity="0"/><circle id="npc-eye-r" cx="818" cy="378" r="4" fill="${isMimic ? '#d9e8a0' : '#2a2420'}" opacity="0"/>
+      </g></svg>`;
+  },
+  merchantFig() {
+    let bottles = ''; [[620, 'f2c45a'], [690, '9c4ad8'], [760, 'c22a2a'], [840, '6ac2a0'], [910, 'e8e0c0'], [980, 'f2c45a']].forEach(([x, c], i) => {
+      bottles += `<g filter="url(#rough)"><rect x="${x - 14}" y="${600 - (i % 2) * 18}" width="28" height="44" rx="6" fill="#${c}" opacity=".75" stroke="#111" stroke-width="2"/><rect x="${x - 6}" y="${588 - (i % 2) * 18}" width="12" height="14" fill="#3a2e22" stroke="#111" stroke-width="2"/></g>`; });
+    return `<svg class="layer-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${SVG_DEFS}
+      <circle cx="1080" cy="430" r="160" fill="#ffd76a" opacity=".25" filter="url(#blur20)"/>
+      <g filter="url(#rough)"><path d="M1060 330 h40 v30 h-40z" fill="#2a2018" stroke="#111" stroke-width="3"/><rect x="1050" y="360" width="60" height="80" rx="10" fill="#ffd76a" opacity=".85" stroke="#111" stroke-width="3"/></g>
+      <g class="breathe" filter="url(#rough)"><path d="M 690 640 C 690 520 720 430 800 410 C 880 430 910 520 910 640Z" fill="#1d1712" stroke="#000" stroke-width="4"/>
+      ${Draw.skull(800, 360, 2.4)}<path d="M760 300 Q 800 250 840 300 L 860 330 L 740 330Z" fill="#241c15" stroke="#000" stroke-width="3"/></g>
+      <rect x="560" y="640" width="480" height="40" fill="#2a2118" stroke="#000" stroke-width="4" filter="url(#rough)"/>${bottles}</svg>`;
+  },
+  throneFig(lensPlaced) {
+    let sk = ''; const R = rng(77);
+    for (let r = 0; r < 7; r++) for (let c = 0; c < 9 - r; c++) sk += this.skull(800 - (9 - r) * 30 + c * 60 + 30, 720 - r * 46, 1.1);
+    for (let i = 0; i < 18; i++) sk += this.bone(560 + R() * 480, 200 + R() * 260, 60 + R() * 50, R() * 180);
+    return `<svg class="layer-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${SVG_DEFS}
+      <path d="M 560 760 L 580 180 Q 800 90 1020 180 L 1040 760 Z" fill="#2a2520" stroke="#000" stroke-width="5" filter="url(#rough)"/>
+      ${sk}
+      <circle cx="800" cy="420" r="${lensPlaced ? 190 : 120}" fill="${lensPlaced ? '#b06aff' : '#e9c45a'}" opacity=".32" filter="url(#blur20)"/>
+      <g filter="url(#rough)"><path d="M 760 440 L 770 395 L 785 420 L 800 380 L 815 420 L 830 395 L 840 440 Z" fill="#e8c25a" stroke="#111" stroke-width="3"/>
+      <circle cx="800" cy="415" r="7" fill="#c0141a"/></g>
+      ${lensPlaced ? `<g filter="url(#rough)"><circle cx="800" cy="500" r="26" fill="#b9a7e8" opacity=".8" stroke="#8b6b2a" stroke-width="7"/></g>` : ''}
+    </svg>`;
+  }
+};
+
+// ---------- 8. Transições ----------
+async function goScene(id, setup) {
+  V.busy = true; $('blackout').classList.add('on'); clearChoices(); Text.clear();
+  await wait(430);
+  if (setup) setup();
+  document.querySelectorAll('.scene').forEach(s => s.classList.toggle('active', s.id === 'scene-' + id));
+  V.scene = id;
+  const cam = $('camera'); cam.style.transition = 'none'; cam.style.transformOrigin = '50% 50%'; cam.style.transform = 'scale(1.12)';
+  await wait(60);
+  $('blackout').classList.remove('on'); cam.style.transition = 'transform .7s ease-out'; cam.style.transform = 'scale(1.02)';
+  await wait(720); cam.style.transition = ''; V.busy = false;
+}
+function runInto(ox, oy) { // corrida em primeira pessoa até a entrada
+  const t = Flow.tok;
+  return new Promise(res => {
+    V.busy = true; clearChoices(); Text.clear();
+    const cam = $('camera'); cam.style.transition = ''; cam.style.transformOrigin = `${ox}% ${oy}%`;
+    const dur = 1100, st = performance.now(); let last = -1;
+    function f(now) {
+      if (t !== Flow.tok) return;
+      const p = Math.min((now - st) / dur, 1), e = p * p * (2.2 - 1.2 * p);
+      const sc = 1.02 + e * 2.85, bob = Math.abs(Math.sin(p * Math.PI * 5)) * 22 * (1 - p * .3), sw = Math.sin(p * Math.PI * 2.5) * 10;
+      cam.style.transform = `translate3d(${sw.toFixed(1)}px,${bob.toFixed(1)}px,0) scale(${sc.toFixed(3)})`;
+      const si = Math.floor(p * 5); if (si > last && si < 5) { last = si; Audio2.step(68 + si * 5); }
+      if (p > .56) $('blackout').classList.add('on');
+      if (p < 1) requestAnimationFrame(f); else res();
+    }
+    requestAnimationFrame(f);
+  });
+}
+
+// ---------- 9. Textos fixos ----------
+const ENT_INFO = {
+  dentes: { label: 'Boca',   desc: 'a boca' },
+  olhos:  { label: 'Olhos',  desc: 'a dos olhos' },
+  runas:  { label: 'Runas',  desc: 'a das runas' },
+  raizes: { label: 'Raízes', desc: 'a das raízes' },
+  fenda:  { label: 'Fenda',  desc: 'a fenda' },
+  maos:   { label: 'Mãos',   desc: 'a das mãos' }
+};
+const ROOM_TRUTH = { combat: 'perigo', chest: 'um baú', campfire: 'fogueira', shop: 'loja', npc: 'alguém', ghost: 'um eco', empty: 'nada' };
+const VOICE_LIKES = { empty: 5, campfire: 4, chest: 2, combat: 1, npc: 0, shop: -1, ghost: -6 }; // ela te quer vivo, não forte
+const HINTS = ['Não confie nele.', 'Escolha os piores caminhos. Ele costuma ajudar.', 'Ele precisa de você vivo. Não forte.',
+  'A Lente não mente. Mas também não diz a verdade.', 'No trono, não pegue nada.', 'Ele também caiu um dia. Igual a você.'];
+const LAST_WORDS = ['Não confie nele.', 'Escolha os piores caminhos. Ele costuma ajudar.', 'A Lente erra.', 'Fique perto do fogo.', 'Não pegue nada no trono.'];
+const OTHERS = [ // fantasmas de outras pessoas, enquanto você ainda não tem os seus
+  { name: 'O MINERADOR', intro: 'Mais um... ele também te prometeu a saída?', words: 'Ele precisa de você vivo. Não forte.', weapon: 'Bastão de madeira', depth: 6 },
+  { name: 'A MENINA DA LANTERNA', intro: 'Você tem luz. Eu tinha luz também.', words: 'Escolha os piores caminhos. Ele costuma ajudar.', weapon: 'Soco', depth: 3 },
+  { name: 'O HOMEM SEM OLHOS', intro: 'Eu tirei a lente. Tarde demais.', words: 'A Lente não mente. Mas também não diz a verdade.', weapon: 'Espada quebrada', depth: 7 }
+];
+const NPC_LINES = ['Por favor... eu caí também. Me ajuda a sair?', 'Você tem luz? Faz dias que eu não vejo nada.', 'Não deixa ele me pegar. A voz... você ouve a voz?', 'Eu conheço você. Você já passou por aqui.'];
+const NPC_CLUES = {
+  human: ['Ele treme de frio. Os lábios estão roxos.', 'Há sangue seco nas unhas, de quem tentou escalar.', 'A sombra dele dança junto com a chama.', 'Ele pisca e vira o rosto quando a luz chega perto.', 'Sai vapor da boca dele a cada respiração.'],
+  mimic: ['A sombra dele não se mexe quando a chama tremula.', 'Ele não pisca. Nem uma vez.', 'Os olhos refletem a luz, como os de um bicho.', 'Ele repete, palavra por palavra, o que você pensou em dizer.', 'Não sai vapor da boca dele. E está frio aqui.'],
+  vague: ['Ele não olha pra você.', 'As roupas são antigas demais.', 'Ele sabe o seu nome.', 'Ele sorri quando você se aproxima.']
+};
+
+// ---------- 10. Jogo ----------
+const Game = {
+  pickRes: null,
+
+  newRun() {
+    Flow.bump(); V.busy = false;
+    Memory.data.runs++; Memory.save();
+    const cp = CFG.player;
+    P = { run: Memory.data.runs, hp: cp.hp, hpmax: cp.hp, weapon: 'Soco', xp: 0, hasLens: false, perception: 0, depth: 0,
+      lensRefusals: 0, obedience: 0, hints: 0, notes: [], bag: { curativo: 0 }, saved: false, echo: false, metRat: false,
+      toldGlow: false, voiceHelp: false, lightBonus: 0, guilt: 0, firstMove: cp.firstMove, reaction: cp.reaction,
+      voiceName: Memory.data.echoOf ? 'VOCÊ?' : 'A VOZ', forceFork: false };
+    document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+    this.hud(); this.intro();
+  },
+
+  hud() {
+    if (!P) return;
+    const eyes = [0, 1, 2, 3].map(i => `<span class="eye ${i < P.perception ? 'on' : ''}"></span>`).join('');
+    $('hud').innerHTML = `TENTATIVA <span class="v">#${P.run}</span> · PROF. <span class="v">${P.depth}/${CFG.throneDepth}</span> · PERCEPÇÃO ${eyes}<br>` +
+      `LENTE: <span class="v">${P.hasLens ? 'SIM' : '—'}</span> · ARMA: <span class="v">${P.weapon}</span> · XP: <span class="v">${n2(P.xp)}</span>`;
+    const fr = Math.max(0, P.hp) / P.hpmax; // vida escondida: só o corpo avisa
+    $('hurt-vignette').style.opacity = fr < .5 ? ((.5 - fr) * 1.8).toFixed(2) : 0;
+    Audio2.heartbeat(fr < .4 && fr > 0 ? 1 + (.4 - fr) * 3 : 0);
+    if (V.lightTarget > 5) setLight(this.lightR());
+  },
+  lightR() { return 40 + P.perception * 2 + P.lightBonus; },
+  note(h) { if (!P.notes.includes(h)) { P.notes.push(h); P.hints++; } },
+
+  async intro() {
+    $('blackout').classList.add('on'); setLight(0); Text.clear();
+    await wait(1100);
+    const deaths = Memory.data.deaths.length;
+    if (Memory.data.echoOf) {
+      await voice('Bem-vindo novamente ao jogo.');
+      await voice(`Reconhece essa voz? É a *sua*. Tentativa #${Memory.data.echoOf}. Você pegou o que estava no trono.`);
+    } else {
+      await voice(P.run > 1 ? 'Bem-vindo *novamente* ao jogo.' : 'Bem-vindo novamente ao jogo.');
+    }
+    await voice('Você sabe por que está aqui?');
+    const a = await choose([{ label: 'Não.', id: 'n' }, { label: 'Eu caí.', id: 'c' }, { label: '...', id: 's' }]);
+    if (a === 'n') await voice('Claro que não. Ninguém sabe.');
+    else if (a === 'c') await voice('Caiu. Todos caem. O que importa é o que você faz *depois*.');
+    else await voice('Silêncio. Esse eu conheço bem.');
+    await voice('Tome. Um isqueiro.');
+    await choose([{ label: '[ Acender o isqueiro ]', id: 1, cls: 'special' }]);
+    const plan = this.planCross();
+    this.renderCross(plan);
+    document.querySelectorAll('.scene').forEach(s => s.classList.toggle('active', s.id === 'scene-' + (plan.fork ? 'fork' : 'cross')));
+    Audio2.lighter(); flash('rgba(255,170,80,.5)', 500, .45);
+    await wait(300); $('blackout').classList.remove('on'); setLight(this.lightR());
+    await wait(900);
+    await voice(deaths ? `Embora os outros não tenham conseguido... ${deaths} antes de você, se não me engano.` : 'Embora os outros não tenham conseguido.');
+    await voice('Você terá caminhos para escolher... e eventuais lutas.');
+    await this.crossroads(plan);
+  },
+
+  // --- Encruzilhada ---
+  planCross() {
+    P.depth++; this.hud();
+    const fork = P.forceFork || chance(.28); P.forceFork = false;
+    const k = fork ? 2 : weighted([2, 3, 4], [3, 5, 2]);
+    const pool = Object.keys(ENT_INFO).sort(() => Math.random() - .5);
+    const types = fork ? ['raizes', 'runas'] : pool.slice(0, k);
+    const w = Object.assign({}, CFG.roomWeights);
+    const ents = types.map(type => {
+      let room;
+      if (!P.hasLens) room = 'chest';
+      else if (!P.metRat) room = 'combat';
+      else room = weighted(Object.keys(w), Object.values(w));
+      return { type, room, glow: '' };
+    });
+    // Lente probabilística: indica chance, nunca certeza
+    if (P.hasLens && P.perception > 0) {
+      const acc = CFG.lensAcc[Math.min(P.perception, 4)], miss = (1 - acc) * CFG.falseGlow;
+      ents.forEach(e => {
+        const danger = e.room === 'combat' || e.room === 'ghost';
+        if (danger) e.glow = chance(acc) ? 'red' : '';
+        else if (chance(miss)) e.glow = 'red';
+        if (!e.glow && P.perception >= 2) {
+          if (e.room === 'shop') e.glow = chance(acc) ? 'yellow' : '';
+          else if (!danger && chance(miss * .6)) e.glow = 'yellow';
+        }
+      });
+    }
+    if (P.echo) { const i = Math.floor(Math.random() * ents.length); ents[i].echo = true; P.echo = false; }
+    let best = -1, bs = -99; // a Voz recomenda o que te mantém fraco e vivo
+    ents.forEach((e, i) => { const s = VOICE_LIKES[e.room] + Math.random(); if (s > bs) { bs = s; best = i; } });
+    return { fork, ents, voicePick: P.depth >= 2 && chance(.8) ? best : -1, seed: (Math.random() * 1e9) | 0 };
+  },
+  renderCross(plan) {
+    if (plan.fork) {
+      plan.boxes = [{ left: 7, top: 24, width: 29, height: 52 }, { left: 65, top: 20, width: 28, height: 58 }];
+      plan.ents.forEach((e, i) => $('fork-glow-' + i).className = 'img-glow ' + (e.echo ? 'echo' : e.glow));
+    } else {
+      const d = Draw.crossroads(plan.ents, plan.seed); $('cross-svg').innerHTML = d.svg; plan.boxes = d.boxes;
+      plan.ents.forEach((e, i) => { const g = $('ent-' + i); if (e.glow) g.classList.add(e.glow); if (e.echo) g.classList.add('echo'); });
+    }
+  },
+  async crossroads(plan) {
+    if (!plan) {
+      if (P.depth + 1 >= CFG.throneDepth) return this.throneApproach();
+      plan = this.planCross();
+      await goScene(plan.fork ? 'fork' : 'cross', () => this.renderCross(plan));
+    }
+    if (P.depth === 5 && P.hasLens && P.perception < 3) { P.perception = 3; this.hud(); await narr('Seus olhos se acostumam ao escuro. A Lente parece mais nítida.'); }
+    const anyGlow = plan.ents.some(e => e.glow);
+    if (anyGlow && !P.toldGlow) { P.toldGlow = true; await voice('Vermelho é conflito. Amarelo é comércio. *Provavelmente.*'); }
+    if (plan.ents.some(e => e.echo)) await ghostSay('ECO', 'Uma lembrança que não é sua acende uma das entradas.');
+    if (plan.voicePick >= 0) {
+      const e = plan.ents[plan.voicePick], d = ENT_INFO[e.type].desc;
+      let line = pick([`Vá pela ${d}. Confie em mim.`, `Eu iria pela ${d}... se ainda tivesse pernas.`, `${d[0].toUpperCase() + d.slice(1)}. Essa é segura.`]);
+      if (e.glow === 'red') line = `${d[0].toUpperCase() + d.slice(1)}. Ignore o vermelho, a Lente *exagera*.`;
+      await voice(line);
+    } else if (P.depth > 1) await narr(pick(['Silêncio. Só o pinga-pinga da água.', 'O isqueiro estala. Escolha.', 'Algo respira atrás de uma das entradas.']));
+    const idx = await this.pickEntrance(plan);
+    const e = plan.ents[idx];
+    if (plan.voicePick >= 0) {
+      if (idx === plan.voicePick) P.obedience++;
+      else { P.obedience--; P.voiceHelp = (e.room === 'combat') && chance(CFG.voiceHelpAgainstAdvice); }
+    }
+    const b = plan.boxes[idx];
+    await runInto(b.left + b.width / 2, b.top + b.height / 2);
+    await this.room(e.room);
+  },
+  pickEntrance(plan) {
+    const t = Flow.tok, box = $(plan.fork ? 'fork-hot' : 'cross-hot'); box.innerHTML = '';
+    return new Promise(res => {
+      const done = i => { if (t !== Flow.tok || V.busy) return; box.innerHTML = ''; clearChoices(); res(i); };
+      plan.boxes.forEach((b, i) => {
+        const e = plan.ents[i], lab = ENT_INFO[e.type].label + (e.echo ? ' · eco: ' + ROOM_TRUTH[e.room] : '');
+        const h = document.createElement('div'); h.className = 'hotspot';
+        Object.assign(h.style, { left: b.left + '%', top: b.top + '%', width: b.width + '%', height: b.height + '%' });
+        h.innerHTML = `<span class="hl">${lab}</span>`; h.onclick = () => done(i); box.appendChild(h);
+      });
+      choose(plan.ents.map((e, i) => ({ label: `[ ${ENT_INFO[e.type].label}${e.echo ? ' · ' + ROOM_TRUTH[e.room] : ''} ]`, id: i, cls: e.echo ? 'ghostc' : '' }))).then(done);
+    });
+  },
+  next() { return this.crossroads(null); },
+
+  async room(type) {
+    if (type === 'combat') { const r = await Combat.start(Object.assign({}, CFG.enemies.rat)); if (r !== 'dead') return this.next(); return; }
+    if (type === 'chest') return Chest.run();
+    if (type === 'campfire') return Camp.run();
+    if (type === 'shop') return Shop.run();
+    if (type === 'npc') return NPC.run();
+    if (type === 'ghost') return Ghost.run();
+    if (type === 'throne') return Throne.run();
+    return Empty.run();
+  },
+
+  async die(cause) {
+    P.dead = true; shake(28); flash('rgba(190,0,0,.85)', 900, .7); Audio2.hit(1.6); Audio2.tone(42, 2.2, 'sawtooth', .12);
+    Audio2.heartbeat(0); setLight(9);
+    await narr('Sua visão escurece.');
+    await voice(pick(['Mais um.', 'Que pena. Você estava indo tão bem.', 'Eu te avisei.', 'Tudo bem. Sempre cai outro.']));
+    await narr('Antes do fim, você risca uma última mensagem na pedra. Alguém vai ler.');
+    const w = await choose(LAST_WORDS.map(l => ({ label: `"${l}"`, id: l })));
+    Memory.data.deaths.push({ run: P.run, depth: P.depth, weapon: P.weapon, cause, words: w });
+    Memory.data.deaths = Memory.data.deaths.slice(-12); Memory.save();
+    await narr(`Tentativa #${P.run}: ${cause}.\nSeu eco agora vaga pela caverna.`);
+    await choose([{ label: '[ Cair na caverna novamente ]', id: 1, cls: 'danger' }]);
+    this.newRun();
+  },
+
+  openBag() {
+    if (!P) return;
+    Modal.open('-=-= MOCHILA =-=-', () => {
+      const notes = P.notes.length ? P.notes.map(h => '· ' + h).join('\n') : '(nenhum recado ainda)';
+      return `Arma: ${P.weapon} (dano ${WEAPONS[P.weapon].dmg})\nCurativos: ${P.bag.curativo}\nXP: ${n2(P.xp)}\n\nRecados dos mortos:\n${notes}`;
+    }, () => [
+      { label: `[ Usar curativo (+3 HP) ]`, disabled: !P.bag.curativo || (C && C.active), fn: () => { P.bag.curativo--; P.hp = Math.min(P.hpmax, n2(P.hp + 3)); this.hud(); Audio2.tone(330, .5, 'sine', .06); return 'Você enfaixa as feridas. A respiração fica mais leve.'; } },
+      { label: '[ Fechar ]', close: true }
+    ]);
+  }
+};
+
+// ---------- 11. Modal genérico (STATUS, loja, mochila) ----------
+const Modal = {
+  res: null,
+  open(title, bodyFn, itemsFn) {
+    const t = Flow.tok;
+    return new Promise(res => {
+      $('modal-h').textContent = title;
+      const draw = (msg) => {
+        $('modal-out').textContent = msg || bodyFn();
+        const g = $('modal-grid'); g.innerHTML = '';
+        itemsFn().forEach(it => {
+          const b = document.createElement('button'); b.className = 'choice' + (it.cls ? ' ' + it.cls : ''); b.textContent = it.label; b.disabled = !!it.disabled;
+          b.onclick = () => { if (it.close) { $('modal').classList.remove('open'); if (t === Flow.tok) res(); return; } const m = it.fn(); draw(m); };
+          g.appendChild(b);
+        });
+      };
+      draw(); $('modal').classList.add('open');
+    });
+  },
+  close() { $('modal').classList.remove('open'); }
+};
+
+// ---------- 12. Baú ----------
+const Chest = {
+  open() { const b = document.querySelector('#choices .choice'); if (b && /Abrir/.test(b.textContent)) b.click(); },
+  async run() {
+    await goScene('chest', () => { const s = $('scene-chest'); s.classList.remove('opened'); s.classList.toggle('plain', P.hasLens); });
+    Audio2.tone(115, .9, 'sine', .06);
+    if (!P.hasLens) {
+      await narr('Você achou um baú! Algo brilha pela fresta...');
+      while (true) {
+        const c = await choose([{ label: '[ Abrir o baú ]', id: 'o' }, { label: '[ Recusar ]', id: 'r', cls: 'struck' }]);
+        if (c === 'o') break; if (await this.refuse()) return;
+      }
+      $('scene-chest').classList.add('opened'); Audio2.tone(320, .8, 'triangle', .08); flash('rgba(170,90,255,.35)', 500, .4);
+      await narr('Item encontrado: LENTE!');
+      await voice('Coloque a lente e siga as regras.');
+      while (true) {
+        const c = await choose([{ label: '[ Equipar a Lente ]', id: 'e', cls: 'special' }, { label: '[ Recusar ]', id: 'r', cls: 'struck' }]);
+        if (c === 'e') break; if (await this.refuse()) return;
+      }
+      P.hasLens = true; P.perception = Math.max(P.perception, 1); Game.hud();
+      flash('rgba(165,70,235,.7)', 650, .65); Audio2.tone(440, 1.2, 'sine', .09, true);
+      await narr('Você coloca a lente nos seus olhos...\nSua percepção do local melhora.');
+      await voice('Agora você vê o que *pode* estar lá. Pode. Não confunda com o que *está*.');
+    } else {
+      await narr('Um baú esquecido repousa entre os ossos.');
+      const c = await choose([{ label: '[ Abrir o baú ]', id: 'o' }, { label: '[ Ignorar e seguir ]', id: 'i' }]);
+      if (c === 'o') {
+        $('scene-chest').classList.add('opened'); Audio2.tone(320, .7, 'triangle', .08);
+        if (chance(.35)) {
+          const q = chance(.3) ? 2 : 1; P.bag.curativo += q;
+          await narr(`Dentro, panos limpos e ervas. +${q} curativo${q > 1 ? 's' : ''}.`);
+        } else {
+          const pool = ['Espada quebrada', 'Bastão de madeira'];
+          const loot = weighted(pool, pool.map(w => Math.floor(100 / (1 + WEAPONS[w].dmg ** 2)))); // items.py
+          await narr(`Você encontra: ${loot}! (dano ${WEAPONS[loot].dmg})\nAtual: ${P.weapon} (dano ${WEAPONS[P.weapon].dmg})`);
+          const e = await choose([{ label: `[ Equipar ${loot} ]`, id: 'e' }, { label: '[ Deixar pra lá ]', id: 'n' }]);
+          if (e === 'e') { P.weapon = loot; Game.hud(); await narr(`${loot} agora é sua arma.`); }
+        }
+      }
+    }
+    return Game.next();
+  },
+  async refuse() {
+    P.lensRefusals++;
+    if (P.lensRefusals >= 2) {
+      shake(28); flash('rgba(200,10,10,.85)', 800); Audio2.tone(45, 1.4, 'sawtooth', .14);
+      await narr('Um som estremece a caverna. Uma lança atravessa seu pescoço.');
+      await voice('*Eu te avisei.*');
+      await Game.die('Lança no pescoço (recusou a Lente)'); return true;
+    }
+    Audio2.tone(88, .5, 'sawtooth', .08);
+    await voice('Siga as regras. Você não quer morrer, quer?');
+    return false;
+  }
+};
+
+// ---------- 13. Fogueira (campfire.py) ----------
+const Camp = {
+  rest() { const b = document.querySelector('#choices .choice'); if (b && /Descansar/.test(b.textContent)) b.click(); },
+  async run() {
+    await goScene('campfire');
+    Audio2.tone(165, 1, 'sine', .05);
+    await narr('Uma fogueira ainda acesa no meio da escuridão.\nQuem acendeu?');
+    const own = Memory.data.deaths;
+    if (own.length && chance(.4)) { const d = pick(own); await narr(`Perto das brasas, alguém riscou com carvão:\n"${d.words}"  (tentativa #${d.run})`); Game.note(d.words); }
+    const c = await choose([{ label: '[ Descansar ]', id: 'r' }, { label: '[ Seguir adiante ]', id: 's' }]);
+    if (c === 'r') {
+      const h = CFG.campHeal, rec = n2(weighted(h.mults, h.w) * P.hpmax);
+      P.hp = Math.min(P.hpmax, n2(P.hp + rec)); Game.hud();
+      flash('rgba(255,175,75,.32)', 450); Audio2.tone(260, .9, 'sine', .07);
+      await narr(`O calor alivia suas feridas.\nHP recuperado: +${rec.toFixed(2)}`);
+      if (P.obedience > 0) await voice('Descanse. Você vai precisar estar *inteiro* quando chegarmos.');
+      await choose([{ label: '[ Levantar e seguir ]', id: 1 }]);
+    }
+    return Game.next();
+  }
+};
+
+// ---------- 14. Combate (new_combat_model.py) ----------
+const Combat = {
+  setPose(pose) {
+    if (!C) return;
+    if (C.kind === 'rat') {
+      ['idle', 'attack', 'dodge', 'taunt'].forEach(p => {
+        const el = $('pose-' + p); el.classList.toggle('visible', p === pose);
+        el.style.transform = p !== pose ? 'scale(1)' : pose === 'attack' ? 'scale(1.08)' : pose === 'dodge' ? 'translateX(14px) scale(.98)' : pose === 'taunt' ? 'scale(1.04)' : 'scale(1)';
+      });
+    } else {
+      const f = $('room-fig'); f.style.transition = 'transform .25s ease, opacity .25s';
+      f.style.transform = pose === 'attack' ? 'scale(1.28)' : pose === 'dodge' ? 'translateX(9%) scale(.94)' : pose === 'taunt' ? 'scale(1.05) skewX(-2deg)' : 'none';
+      f.style.opacity = pose === 'dodge' ? .45 : 1;
+    }
+  },
+  updateReaction() {
+    const v = Math.pow(C.xp * (Math.max(0, C.hp) + 1), .5) / Math.pow(C.baseDmg, 1.25);
+    C.reaction = Math.min(.95, Math.max(.05, n2(v)));
+  },
+  hurtPlayer(mult, heavy = 1) {
+    P.hp = n2(P.hp - mult * C.dmg); shake(14 + 8 * heavy); flash('rgba(195,15,15,.65)', 340); Audio2.hit(heavy); Game.hud();
+  },
+  hurtEnemy(mult) { C.hp = n2(C.hp - mult * C.plyrDmg); shake(12); flash('rgba(255,235,180,.32)', 240); Audio2.tone(260, .3, 'triangle', .09); },
+
+  async start(def) {
+    const kind = def.kind || 'rat';
+    const baseDmg = def.dmg != null ? def.dmg : WEAPONS[def.weapon].dmg;
+    C = { ...def, kind, active: true, maxHp: def.hp, baseDmg, dmg: baseDmg, plyrDmg: WEAPONS[P.weapon].dmg, ea: '1', state: 0, reaction: 0,
+      antiDodge: 0, charge: 0, statusCount: 0, mem: { plyrHp: 'Não se lembra', plyrDmg: 'Não se lembra', enemyHp: ['XX', 'XX'], enemyDmg: ['XX', 'XX'] } };
+    if (kind === 'rat') await goScene('rat');
+    this.setPose('idle');
+    Audio2.tone(58, 1, 'sawtooth', .08);
+    if (kind === 'rat') await narr(pick(['Olhos vermelhos no escuro. Um Rato selvagem bloqueia o caminho.', 'Um guincho. Algo grande demais pra ser um rato... é um rato.']));
+    if (P.voiceHelp) {
+      P.voiceHelp = false; await voice(pick(['Hm. Não foi por aqui que eu mandei.', 'Teimoso. Tudo bem, eu ajudo.']));
+      C.hp = n2(C.hp * .6); shake(10); flash('rgba(120,0,0,.4)', 300);
+      await narr(`Algo invisível crava as unhas no ${C.name}. Ele sangra antes de você agir.`);
+    }
+    while (true) {
+      if (P.hp <= 0 && !(await this.voiceSave())) { C.active = false; await Game.die(`${C.name}, profundidade ${P.depth}`); return 'dead'; }
+      if (C.hp <= 0) return this.win();
+      this.updateReaction();
+      if (C.hp < .2 * C.maxHp) C.state = 1;
+      C.ea = weighted(['1', '2', '3'], { 0: [65, 25, 10], 1: [35, 45, 20], 2: [40, 40, 20] }[C.state]);
+      this.setPose('idle');
+      await narr(`${C.name} ${pick(DIALOGUES[kind === 'rat' ? 'rat' : 'ghost'][C.ea])}`);
+      const opts = [
+        { label: '[1] Atacar', id: '1', cls: 'danger' }, { label: '[2] Esquivar', id: '2' }, { label: '[3] Provocar', id: '3' },
+        { label: '[4] STATUS', id: '4' }, { label: '[5] Fugir', id: '5' }
+      ];
+      if (P.bag.curativo) opts.push({ label: `[6] Curativo (${P.bag.curativo})`, id: '6' });
+      if (C.charge >= 3) opts.push({ label: '[*] Ataque Imprevisível', id: '*', cls: 'special' });
+      let pa = await choose(opts);
+      while (pa === '4') { await this.status(); if (P.hp <= 0) break; pa = await choose(opts); }
+      if (P.hp <= 0) continue;
+      const r = await this.resolve(pa);
+      if (r === 'flee') { C.active = false; return 'flee'; }
+      await wait(1300);
+    }
+  },
+  async voiceSave() {
+    if (!CFG.voiceSave || P.saved || P.obedience < 0) return false;
+    P.saved = true; P.hp = 1; Game.hud(); flash('rgba(0,0,0,.9)', 900, .9); Audio2.tone(70, 1.5, 'sine', .1, true);
+    await voice('*Ainda não.* Você não morre antes de chegar lá.');
+    await narr('Seu coração volta a bater. Alguém não quer que você morra... ainda.');
+    return true;
+  },
+  async win() {
+    C.active = false; P.xp = n2(P.xp + C.xp);
+    this.setPose('dodge'); flash('rgba(255,225,130,.3)', 400); Audio2.tone(300, .9, 'triangle', .08);
+    if (P.hasLens && P.perception < 2) P.perception = 2;
+    Game.hud();
+    await narr(`VITÓRIA! (+${C.xp} XP)`);
+    if (C.kind === 'rat' && !P.metRat) {
+      P.metRat = true;
+      await voice('Sua missão é me trazer esta lente.');
+      await voice('Em troca, te tirarei desse lugar.');
+    }
+    return 'win';
+  },
+  async resolve(pa) {
+    const ea = C.ea; let msg = '';
+    const nm = C.kind === 'rat' ? 'o rato' : 'o eco';
+    if (pa === '5') {
+      if (chance(CFG.fleeChance)) { Audio2.step(85); await narr('Você desliza pelas sombras e escapa!'); return 'flee'; }
+      this.setPose('attack'); this.hurtPlayer(1.5);
+      msg = `Você tropeça nas rochas... ${nm} te acerta enquanto você tenta fugir!`;
+    } else if (pa === '6') {
+      P.bag.curativo--; P.hp = Math.min(P.hpmax, n2(P.hp + 3)); Game.hud(); Audio2.tone(330, .5, 'sine', .06);
+      if (ea === '1') { this.setPose('attack'); this.hurtPlayer(1); msg = `Você enfaixa a ferida, mas ${nm} aproveita e te ataca!`; }
+      else msg = 'Você enfaixa a ferida enquanto ele hesita.';
+    } else if (pa === '*' && (ea === '2' || ea === '3')) {
+      this.setPose('dodge'); C.hp = n2(C.hp - 2 * C.plyrDmg); shake(16); flash('rgba(255,215,90,.45)', 300); Audio2.tone(360, .35, 'triangle', .1);
+      C.charge = 0; C.antiDodge = 0;
+      msg = `Ataque imprevisível! Você lê o movimento d${nm.slice(1)} e acerta em cheio!`;
+    } else if ((pa === '1' || pa === '*') && ea === '1') {
+      C.antiDodge = 0; this.setPose('attack');
+      if (pa === '*') { this.hurtPlayer(2, 1.4); C.charge = 0; msg = `Você avança rápido, mas ${nm} também! Vulnerável, você leva em cheio!`; }
+      else {
+        C.charge = 0;
+        if (P.firstMove > C.firstMove) { this.hurtEnemy(1); msg = 'Ambos atacam! Você é mais ágil e acerta primeiro!'; }
+        else { this.hurtPlayer(1); msg = `Ambos atacam! Mas ${nm} é mais ágil e te acerta primeiro!`; }
+      }
+    } else if (pa === '1' && ea === '2') {
+      C.antiDodge = 0; this.setPose('dodge');
+      if (chance(C.reaction)) { setTimeout(() => this.setPose('attack'), 280); this.hurtPlayer(1.5); msg = `Você ataca, ${nm} se esquiva e contra-ataca antes de você se recompor!`; }
+      else { Audio2.tone(180, .2, 'sine', .05); msg = `Você ataca, mas ${nm} se esquiva. Você se recompõe rápido.`; }
+    } else if (pa === '1' && ea === '3') {
+      C.antiDodge = 0; this.setPose('taunt'); this.hurtEnemy(1.25);
+      msg = `${nm[0].toUpperCase() + nm.slice(1)} te provoca... você aproveita a brecha e acerta com toda força!`;
+    } else if (pa === '2' && ea === '1') {
+      C.antiDodge = 0; this.setPose('attack');
+      if (chance(P.reaction)) { this.hurtEnemy(1.5); msg = `${nm[0].toUpperCase() + nm.slice(1)} avança! Você esquiva e acerta antes que ele se recomponha!`; }
+      else { Audio2.tone(150, .25, 'sine', .06); msg = `${nm[0].toUpperCase() + nm.slice(1)} avança, mas você esquiva a tempo.`; }
+    } else if (pa === '2' && ea === '2') {
+      C.antiDodge++;
+      if (C.antiDodge > 2) { this.setPose('attack'); this.hurtPlayer(2, 1.3); msg = `${nm[0].toUpperCase() + nm.slice(1)} prevê sua esquiva repetida e te acerta em cheio!`; }
+      else { this.setPose('dodge'); msg = 'Ambos se esquivam. Vocês se encaram no escuro...'; }
+    } else if (pa === '2' && ea === '3') {
+      C.antiDodge++; C.dmg = n2(C.dmg * 1.025);
+      if (C.antiDodge > 2) { this.setPose('attack'); this.hurtPlayer(2, 1.3); msg = `${nm[0].toUpperCase() + nm.slice(1)} prevê sua esquiva, te acerta e ainda provoca!`; }
+      else { this.setPose('taunt'); Audio2.tone(110, .35, 'sawtooth', .07); msg = `Você esquiva, mas ${nm} te provoca e fica mais forte.`; }
+    } else if (pa === '3' && ea === '1') {
+      C.antiDodge = 0; C.charge = 0; this.setPose('attack'); this.hurtPlayer(1.25, 1.1);
+      msg = `Você provoca, mas ${nm} parte pra cima e te acerta com toda força!`;
+    } else if (pa === '3' && ea === '2') {
+      C.antiDodge = 0; C.charge++; this.setPose('dodge'); C.plyrDmg = n2(C.plyrDmg * 1.025); Audio2.tone(220, .3, 'triangle', .07);
+      msg = `Você provoca enquanto ${nm} recua! Seus ataques ficam mais fortes (${Math.min(C.charge, 3)}/3).`;
+    } else if (pa === '3' && ea === '3') {
+      C.antiDodge = 0; C.charge++; this.setPose('taunt'); C.plyrDmg = n2(C.plyrDmg * 1.025); C.dmg = n2(C.dmg * 1.025); Audio2.tone(190, .35, 'triangle', .07);
+      msg = `Ambos se provocam e se fortalecem no calor da luta! (${Math.min(C.charge, 3)}/3)`;
+    }
+    await narr(msg);
+    return null;
+  },
+  status() { // STATUS: informação custa caro, e a memória envelhece
+    return Modal.open('-=-=-=-= STATUS =-=-=-=-', () => 'O que deseja consultar?', () => {
+      const it = [
+        { label: '[1] Sua vida (ouvir batimentos)', fn: () => { C.statusCount++; C.mem.plyrHp = `${P.hp.toFixed(2)} HP`; return `Você põe a mão no peito...\nVida atual: ${P.hp.toFixed(2)} HP`; } },
+        { label: '[2] Seu dano (ferir a si mesmo)', fn: () => { C.statusCount++; P.hp = n2(P.hp - C.plyrDmg); shake(10); flash('rgba(180,20,20,.45)', 250); Game.hud(); C.mem.plyrDmg = C.plyrDmg.toFixed(2); return `Você se machuca pra testar a letalidade...\nSeu dano: ${C.plyrDmg.toFixed(2)} (você perdeu HP)`; } },
+        { label: '[3] Vida do inimigo (percepção)', fn: () => { C.statusCount++; const lo = n2(pick([.8, .85, .9, .95, 1]) * C.hp), hi = n2(pick([1.2, 1.15, 1.1, 1.05, 1]) * C.hp); C.mem.enemyHp = [lo, hi]; return `Você observa o físico do inimigo...\nEstimativa: ${lo} ~ ${hi} HP`; } },
+        { label: '[4] Dano do inimigo (baixar a guarda)', fn: () => { C.statusCount++; this.setPose('attack'); P.hp = n2(P.hp - C.dmg); shake(18); flash('rgba(200,15,15,.6)', 320); Audio2.hit(1); Game.hud(); C.mem.enemyDmg = [C.weapon || 'Garras', C.dmg]; return `Você baixa a guarda por um momento...\nDano recebido (${C.weapon || 'Garras'}): ${C.dmg}`; } }
+      ];
+      if (C.statusCount >= 1) it.push({ label: '[*] Memória (valores anteriores)', cls: 'special', fn: () => `Sua vida: ${C.mem.plyrHp}\nSeu dano: ${C.mem.plyrDmg}\nInimigo HP: ${C.mem.enemyHp[0]} ~ ${C.mem.enemyHp[1]}\nInimigo dano: ${C.mem.enemyDmg[0]} (${C.mem.enemyDmg[1]})` });
+      it.push({ label: '[5] Voltar à luta', close: true });
+      return it;
+    });
+  }
+};
+
+// ---------- 15. Fantasma (você do passado) ----------
+const Ghost = {
+  async run() {
+    const own = Memory.data.deaths.filter(d => d.run !== P.run);
+    const isOwn = own.length > 0 && chance(.8);
+    const g = isOwn ? pick(own) : pick(OTHERS);
+    const who = isOwn ? `VOCÊ · TENTATIVA #${g.run}` : g.name;
+    await goScene('room', () => { $('room-svg').innerHTML = Draw.room((Math.random() * 1e9) | 0); $('room-fig').innerHTML = Draw.ghostFig(); $('room-fig').style.transform = 'none'; $('room-fig').style.opacity = 1; });
+    Audio2.tone(520, 2, 'sine', .03, true); Audio2.tone(523 * 1.5, 2, 'sine', .02, true);
+    await narr('O ar fica gelado. A chama do isqueiro fica azul.');
+    if (isOwn) await ghostSay(who, `Você... eu *era* você. Caí na profundidade ${g.depth}.\n${g.cause}.`);
+    else await ghostSay(who, g.intro);
+    let heard = false;
+    while (true) {
+      const c = await choose([
+        ...(heard ? [] : [{ label: '[ Ouvir ]', id: 'o', cls: 'ghostc' }]),
+        { label: '[ Lutar ]', id: 'l', cls: 'danger' }, { label: '[ Deixar ir ]', id: 'd' }]);
+      if (c === 'o') {
+        heard = true;
+        const extra = pick(HINTS.filter(h => h !== g.words));
+        await ghostSay(who, `"${g.words}"`); Game.note(g.words);
+        await ghostSay(who, extra); Game.note(extra);
+        await voice(pick(['Não dê ouvidos aos mortos. Eles erraram. Por isso estão mortos.', 'Ele está confuso. A morte faz isso.']));
+        continue;
+      }
+      if (c === 'l') {
+        const def = { name: isOwn ? 'Seu eco' : g.name[0] + g.name.slice(1).toLowerCase(), kind: 'ghost', hp: n2(CFG.ghost.hpBase + P.depth * CFG.ghost.hpPerDepth),
+          weapon: g.weapon, dmg: n2(Math.max(.4, WEAPONS[g.weapon].dmg * CFG.ghost.dmgScale)), xp: CFG.ghost.xp, firstMove: CFG.ghost.firstMove };
+        const r = await Combat.start(def);
+        if (r === 'dead') return;
+        if (r === 'win') {
+          await ghostSay(who, 'Obrigado... agora eu lembro do caminho.');
+          P.echo = true; await narr('Você absorve a memória dele.\n(Eco: na próxima encruzilhada, uma entrada mostra a verdade.)');
+        }
+        return Game.next();
+      }
+      $('room-fig').style.transition = 'opacity 1.5s'; $('room-fig').style.opacity = 0;
+      await narr(heard ? 'O eco se desfaz devagar, satisfeito por ter sido ouvido.' : 'Ele te olha um tempo... e some.');
+      return Game.next();
+    }
+  }
+};
+
+// ---------- 16. NPC (no estilo "humano ou não?") ----------
+const NPC = {
+  async run() {
+    const mimic = chance(.45);
+    await goScene('room', () => { $('room-svg').innerHTML = Draw.room((Math.random() * 1e9) | 0); $('room-fig').innerHTML = Draw.npcFig(mimic); $('room-fig').style.transform = 'none'; $('room-fig').style.opacity = 1; });
+    await narr('Uma figura encolhida no canto. Ela fala antes de você:');
+    await Text.say('DESCONHECIDO', pick(NPC_LINES));
+    let looks = 0, voiced = false;
+    while (true) {
+      const c = await choose([
+        { label: `[ Aproximar a luz (${2 - looks}) ]`, id: 'x', disabled: looks >= 2 },
+        { label: '[ Ajudar ]', id: 'a' }, { label: '[ Matar ]', id: 'm', cls: 'danger' }, { label: '[ Ignorar ]', id: 'i' }]);
+      if (c === 'x') {
+        looks++; setLight(Game.lightR() + 10); setTimeout(() => setLight(Game.lightR()), 2500);
+        const cat = chance(.72) ? (mimic ? 'mimic' : 'human') : 'vague';
+        const clue = pick(NPC_CLUES[cat]);
+        if (mimic && /olhos/i.test(clue)) ['npc-eye-l', 'npc-eye-r'].forEach(id => { const e = $(id); if (e) e.setAttribute('opacity', 1); });
+        await narr(clue);
+        if (!voiced && chance(.5)) { voiced = true; await voice(pick(['Esse aí já estava aqui quando eu cheguei.', 'Eu não perderia tempo com ele.', 'Quantos você acha que fingem?'])); }
+        continue;
+      }
+      if (c === 'a') {
+        if (mimic) {
+          shake(24); P.hp = n2(P.hp - 2.5); Game.hud(); flash('rgba(190,10,10,.7)', 400); Audio2.hit(1.4);
+          await narr('A pele do rosto dele se abre como uma boca. Ele te morde e foge pela escuridão.');
+          await voice('Hahaha. Gentileza mata, aqui embaixo.');
+        } else {
+          P.bag.curativo++; Audio2.tone(330, .6, 'sine', .05);
+          await Text.say('DESCONHECIDO', 'Obrigado... tome, achei isso perto do trono. Ninguém volta de lá.');
+          await Text.say('DESCONHECIDO', 'Ele me disse a mesma coisa que diz pra você. Que ia me tirar daqui.'); Game.note('Ele promete a saída pra todo mundo.');
+          await narr('+1 curativo.');
+        }
+      } else if (c === 'm') {
+        Audio2.hit(1); shake(14);
+        if (mimic) { P.xp = n2(P.xp + 1); Game.hud(); await narr('O corpo se desfaz em cera preta. Não era humano. (+1 XP)'); }
+        else { P.xp = n2(P.xp + .3); P.guilt++; P.obedience++; Game.hud(); await narr('Ele não reage. Era só um homem.'); await voice('Agora sim. Você está *aprendendo*.'); }
+      } else {
+        await narr(mimic ? 'Você segue. Atrás de você, algo imita seus passos... e para.' : 'Você segue. Ele chama por você até a voz sumir.');
+      }
+      return Game.next();
+    }
+  }
+};
+
+// ---------- 17. Loja ----------
+const SHOP = [
+  { name: 'Curativo (+3 HP)', cost: .5, buy() { P.bag.curativo++; } },
+  { name: 'Espada quebrada (dano 0.65)', cost: .6, buy() { P.weapon = 'Espada quebrada'; } },
+  { name: 'Bastão de madeira (dano 0.8)', cost: 1, buy() { P.weapon = 'Bastão de madeira'; } },
+  { name: 'Coração de rato (+2 HP máx)', cost: .8, buy() { P.hpmax += 2; P.hp += 2; } },
+  { name: 'Óleo de isqueiro (luz maior)', cost: .4, buy() { P.lightBonus += 7; } },
+  { name: 'Olho de vidro (+1 percepção)', cost: 1.2, buy() { P.perception = Math.min(4, P.perception + 1); }, ok: () => P.perception < 4 }
+];
+const Shop = {
+  async run() {
+    await goScene('room', () => { $('room-svg').innerHTML = Draw.room((Math.random() * 1e9) | 0); $('room-fig').innerHTML = Draw.merchantFig(); $('room-fig').style.transform = 'none'; $('room-fig').style.opacity = 1; });
+    Audio2.tone(392, .5, 'triangle', .04, true);
+    await Text.say('MERCADOR', 'Ah. Um vivo. Eu aceito o que você aprendeu aqui embaixo. Experiência é a única moeda que não apodrece.');
+    if (chance(.6)) { await Text.say('MERCADOR', 'Ele parou de falar comigo quando eu parei de obedecer. O silêncio foi o preço.'); Game.note('Quem desobedece, ele para de ouvir.'); }
+    const c = await choose([{ label: '[ Ver mercadorias ]', id: 'v', cls: 'special' }, { label: '[ Seguir ]', id: 's' }]);
+    if (c === 'v') {
+      await Modal.open('-=-= MERCADOR =-=-', () => `Sua XP: ${n2(P.xp)}`, () => [
+        ...SHOP.map(it => ({ label: `${it.name} — ${it.cost} XP`, disabled: P.xp < it.cost || (it.ok && !it.ok()), fn: () => { P.xp = n2(P.xp - it.cost); it.buy(); Game.hud(); Audio2.tone(520, .2, 'triangle', .05); return `Comprado: ${it.name}.\nSua XP: ${n2(P.xp)}`; } })),
+        { label: '[ Fechar ]', close: true }
+      ]);
+      await voice(pick(['Gastou? Coisas pesadas te deixam lento.', 'Ele te vendeu lixo. Mas tudo bem.']));
+    }
+    return Game.next();
+  }
+};
+
+// ---------- 18. Sala vazia (paredes com recados dos mortos) ----------
+const Empty = {
+  async run() {
+    const own = Memory.data.deaths.slice(-3);
+    const lines = own.length ? own.map(d => `#${d.run}: ${d.words}`) : ['NÃO CONFIE NELE', 'CONTE OS PASSOS', 'ELE MENTE QUANDO AJUDA'];
+    await goScene('room', () => { $('room-svg').innerHTML = Draw.room((Math.random() * 1e9) | 0, Draw.wallText(lines)); $('room-fig').innerHTML = ''; });
+    await narr('Uma câmara vazia. Na parede, riscos feitos com unha.');
+    if (own.length) { own.forEach(d => Game.note(d.words)); await narr('Alguns têm a sua letra.'); }
+    if (chance(.12)) { P.bag.curativo++; await narr('Num canto, um pano limpo. +1 curativo.'); }
+    if (P.obedience > 0) await voice('Viu? Nada aqui. Eu te disse que era seguro.');
+    await choose([{ label: '[ Seguir ]', id: 1 }]);
+    return Game.next();
+  }
+};
+
+// ---------- 19. Trono de ossos ----------
+Game.throneApproach = async function () {
+  P.depth = CFG.throneDepth; this.hud();
+  const plan = { fork: false, ents: [{ type: 'runas', room: 'throne', glow: 'yellow' }], voicePick: -1, seed: 1234 };
+  await goScene('cross', () => this.renderCross(plan));
+  $('ent-0').classList.add('red');
+  await voice('Só há um caminho agora. Sempre houve.');
+  const idx = await this.pickEntrance(plan); const b = plan.boxes[idx];
+  await runInto(b.left + b.width / 2, b.top + b.height / 2);
+  return Throne.run();
+};
+const Throne = {
+  async run() {
+    await goScene('room', () => { $('room-svg').innerHTML = Draw.room(99); $('room-fig').innerHTML = Draw.throneFig(false); $('room-fig').style.transform = 'none'; $('room-fig').style.opacity = 1; });
+    Audio2.tone(65, 3, 'sawtooth', .06, true);
+    await narr('Um trono feito de ossos. Centenas.\nSobre o assento, algo pequeno pulsa.');
+    await voice('Chegamos.');
+    await voice('Deixe a lente no trono... e pegue o que está nele. É assim que a saída se abre.');
+    if (P.hints >= 2) await ghostSay('ECOS', 'Não pegue. Foi assim que *ele* ficou preso.');
+    const canBreak = P.hasLens && (P.hints >= 2 || P.obedience <= -2);
+    const opts = [{ label: '[ Colocar a lente e pegar o objeto ]', id: 't', cls: 'special' }, { label: '[ Recusar ]', id: 'r', cls: 'danger' }];
+    if (canBreak) opts.push({ label: '[ Quebrar a lente ]', id: 'b', cls: 'ghostc' });
+    const c = await choose(opts);
+    if (c === 't') return this.take();
+    if (c === 'b') return this.breakLens();
+    await voice('Depois de tudo isso?');
+    await voice('*Eu te avisei.*');
+    shake(28); flash('rgba(200,10,10,.85)', 800);
+    await narr('Os ossos do trono se mexem. Uma lança de costela atravessa seu peito.');
+    return Game.die('Recusou o trono');
+  },
+  async take() {
+    $('room-fig').innerHTML = Draw.throneFig(true); flash('rgba(170,90,255,.6)', 700, .6); Audio2.tone(440, 2, 'sine', .08, true);
+    await narr('Seus dedos fecham em volta do objeto. Está quente. Pulsando.');
+    await voice('Obrigado.');
+    await wait(600); setLight(14);
+    await voice('Finalmente... eu posso ir.');
+    await narr('A voz se afasta, subindo. Você tenta gritar. O que sai é um *eco*.');
+    P.voiceName = 'VOCÊ';
+    await voice('Bem-vindo novamente ao jogo.');
+    Memory.data.endings.push('eco'); Memory.data.echoOf = P.run; Memory.save();
+    return this.end('FINAL: O ECO', 'A maldição passou pra você. Agora é a sua voz que ecoa pela caverna.\nAlguém vai cair. Sempre cai.');
+  },
+  async breakLens() {
+    await narr('Você arranca a lente do olho e esmaga contra os ossos.');
+    shake(34); Audio2.hit(2); Audio2.noise(1.5, .4, 2000, .5);
+    await voice('*NÃO NÃO NÃO NÃO*');
+    setLight(3); await wait(1200);
+    await narr('Pela primeira vez desde que você caiu: silêncio. Nenhum eco.');
+    setLight(30); await narr('...e lá em cima, bem longe, um fio de luz.');
+    Memory.data.endings.push('silencio'); Memory.data.echoOf = null; Memory.save();
+    return this.end('FINAL: SILÊNCIO', `Você ouviu os mortos (${P.hints} recados) e quebrou o ciclo.\nPor enquanto.`);
+  },
+  async end(title, text) {
+    Audio2.heartbeat(0);
+    await narr(`${title}\n\n${text}`);
+    await narr(`Finais encontrados: ${[...new Set(Memory.data.endings)].length}/2 · Tentativas: ${Memory.data.runs}`);
+    await choose([{ label: '[ Cair de novo ]', id: 1, cls: 'danger' }]);
+    Game.newRun();
+  }
+};
+
+// ---------- 20. Dev ----------
+const Dev = {
+  perc() { if (!P) return; P.perception = Math.min(4, P.perception + 1); Game.hud(); },
+  lens() { if (!P) return; P.hasLens = true; P.metRat = true; P.perception = Math.max(1, P.perception); Game.hud(); },
+  hp() { if (P) narr(`[DEV] HP ${P.hp}/${P.hpmax} · obediência ${P.obedience} · recados ${P.hints}`); },
+  wipe() { Memory.wipe(); location.reload(); },
+  go(x) {
+    if (!P) return; Modal.close(); Flow.bump(); V.busy = false; setLight(Game.lightR()); $('blackout').classList.remove('on');
+    if (x !== 'chest' && x !== 'cross' && x !== 'fork') { P.hasLens = true; P.metRat = true; P.perception = Math.max(1, P.perception); }
+    if (x === 'cross') return Game.next();
+    if (x === 'fork') { P.forceFork = true; return Game.next(); }
+    if (x === 'rat') return Game.room('combat');
+    if (x === 'throne') { P.depth = CFG.throneDepth - 1; return Game.throneApproach(); }
+    return Game.room(x);
+  }
+};
+
+// ---------- 21. Início ----------
+$('title-run').textContent = Memory.data.runs ? `tentativas anteriores: ${Memory.data.runs} · ecos na caverna: ${Memory.data.deaths.length}` : 'use fones · o mouse é a sua luz';
+$('title').addEventListener('click', () => { Audio2.init(); $('title').classList.add('gone'); Game.newRun(); }, { once: true });
+
+</script>
+</body>
+</html>
