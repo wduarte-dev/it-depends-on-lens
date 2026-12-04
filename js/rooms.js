@@ -2,7 +2,7 @@
 const Chest = {
   open() { const b = document.querySelector('#choices .choice'); if (b && /Abrir/.test(b.textContent)) b.click(); },
   async run() {
-    await goScene('chest', () => { const s = $('scene-chest'); s.classList.remove('opened'); s.classList.toggle('plain', P.hasLens); s.classList.toggle('hasclosed', !!SPR.bau); $('img-bau').src = SPR.bau || 'img/bau_aberto.jpg'; });
+    await goScene('chest', () => { const s = $('scene-chest'); s.classList.remove('opened'); s.classList.toggle('plain', P.hasLens); s.classList.toggle('hasclosed', !!SPR.bau); $('img-bau').src = (P.hasLens && SPR.bau_comum) || SPR.bau || 'img/bau_aberto.jpg'; }); // bau.jpg vaza luz roxa: é o baú da Lente
     Audio2.tone(115, .9, 'sine', .06);
     if (!P.hasLens) {
       await narr('Você achou um baú! Algo brilha pela fresta...');

@@ -81,6 +81,13 @@ Mesmo bloco de estilo. Horizontal = 2752x1536 `.jpg`, igual às salas. O código
 
 > O antigo `status_dano.webp` (faca cortando a mão) já foi apagado do jogo.
 
+
+### 1F. Refazer (análise de dez/2026)
+**Bug técnico:** 13 painéis vieram DEITADOS (1376x768) e precisam ser em pé (768x1376): cat_buraco, cat_capela, cat_estatuas, cat_nicho, cat_sarcofago, cat_velario, entrada_cordas, entrada_elevador, entrada_trilho, fun_cachoeira, fun_garganta, fun_ninho, fun_olhos. `mao_lanca` veio com fundo bege (está bloqueado no código, `BAD` em visual.js). `gfx_rosto` é uma cena inteira, não um efeito. `bau.jpg` vaza luz roxa (serve pro baú da Lente; o comum é `bau_comum`).
+**Cara de IA / fora do tom:** rato_provoca e ratazana_provoca (pose de meme dando de ombros), faminto (cartunesco), afogado (zumbi gordo genérico), eco_faminto (não bate com o texto: "massa de braços azuis"), entrada_rosto (caveira de desenho), elias_voz (ondas de som de desenho).
+**Novos:** poses de ataque/desvio/provocação dos 4 chefes (o código já carrega).
+Prompts completos no chat da sessão; nomes acima.
+
 ## PARTE 2: MÚSICA
 
 **Como o jogo toca:** cada camada da mina tem **uma pasta de trilhas que ALTERNAM** sozinhas, com crossfade de ~3,5 s perto do fim. Luta e chefe cortam por cima e, quando acaba, a música da caverna volta. O ambiente gravado (`amb_*`) abaixa pra dar espaço.
