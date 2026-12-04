@@ -1,0 +1,68 @@
+// ---------- 9. Textos fixos ----------
+const ENT_INFO = {
+  dentes: { label: 'Boca',   desc: 'a boca' },
+  olhos:  { label: 'Olhos',  desc: 'a dos olhos' },
+  runas:  { label: 'Runas',  desc: 'a das runas' },
+  raizes: { label: 'Raízes', desc: 'a das raízes' },
+  fenda:  { label: 'Fenda',  desc: 'a fenda' },
+  maos:   { label: 'Mãos',   desc: 'a das mãos' },
+  poco:   { label: 'Poço',   desc: 'o poço' },
+  escada: { label: 'Escada', desc: 'a escada' },
+  porta:  { label: 'Porta',  desc: 'a porta' },
+  desabado: { label: 'Desabamento', desc: 'o desabamento' },
+  teias:  { label: 'Teias',  desc: 'a das teias' },
+  velas:  { label: 'Velas',  desc: 'a das velas' },
+  idolo:  { label: 'Ídolo',  desc: 'a do ídolo' },
+  agua: { label: 'Água', desc: 'a da água' }, boca: { label: 'Boca', desc: 'a boca' }, costelas: { label: 'Costelas', desc: 'a das costelas' },
+  grade: { label: 'Grade', desc: 'a grade' }, rosto: { label: 'Rosto', desc: 'a do rosto' },
+  ossario: { label: 'Ossuário', desc: 'o ossuário' }, tumba: { label: 'Tumba', desc: 'a tumba' }, cripta: { label: 'Cripta', desc: 'a cripta' },
+  sarcofago: { label: 'Sarcófago', desc: 'o sarcófago' }, buraco: { label: 'Buraco', desc: 'o buraco' }, capela: { label: 'Capela', desc: 'a capela' },
+  cogumelos: { label: 'Cogumelos', desc: 'a dos cogumelos' }, casulo: { label: 'Casulo', desc: 'o casulo' }, lago: { label: 'Lago', desc: 'o lago' },
+  raiz: { label: 'Raiz oca', desc: 'a raiz oca' }, esporos: { label: 'Esporos', desc: 'a dos esporos' }, garganta: { label: 'Garganta', desc: 'a garganta' }
+};
+const por = d => d.startsWith('a ') ? 'pela ' + d.slice(2) : d.startsWith('o ') ? 'pelo ' + d.slice(2) : 'por ' + d;
+// Painéis verticais (sem brilho pintado: o brilho da Lente é sempre código). layer 1 = pedra (1-3), 2 = catacumbas (4-5), 3 = fungo (6-7)
+const PANELS = {};
+['agua', 'boca', 'costelas', 'escada', 'fenda', 'grade', 'maos', 'olhos', 'poco', 'porta', 'raizes', 'rosto', 'runas', 'teias', 'velas'].forEach(t => PANELS[t] = { file: 'entrada_' + t, layer: 1 });
+PANELS.desabado = { file: 'entrada_desabada', layer: 1 }; PANELS.boca.dim = PANELS.olhos.dim = true;
+PANELS.cripta = { file: 'cat_grade', layer: 2 };
+['ossario', 'tumba', 'sarcofago', 'buraco', 'capela'].forEach(t => PANELS[t] = { file: 'cat_' + t, layer: 2 });
+['cogumelos', 'casulo', 'lago', 'raiz', 'esporos', 'garganta'].forEach(t => PANELS[t] = { file: 'fun_' + t, layer: 3 });
+function pickPanels(k, depth) {
+  const layer = depth <= 3 ? 1 : depth <= 5 ? 2 : 3, mix = { 1: [1, 0, 0], 2: [.4, .6, 0], 3: [0, .3, .7] }[layer];
+  const out = [];
+  for (let i = 0; i < k; i++) {
+    const L = weighted([1, 2, 3], mix), pool = Object.keys(PANELS).filter(t => PANELS[t].layer === L && SPR[PANELS[t].file] && !out.includes(t));
+    const any = Object.keys(PANELS).filter(t => SPR[PANELS[t].file] && !out.includes(t));
+    out.push(pick(pool.length ? pool : any));
+  }
+  return out;
+}
+const panelsOK = () => Object.values(PANELS).filter(p => SPR[p.file]).length >= 8;
+// Encruzilhadas desenhadas: caixas em % (left, top, width, height) de cada entrada
+const B2 = [[12, 24, 26, 54], [62, 24, 26, 54]], B3 = [[5, 26, 24, 52], [38, 26, 24, 52], [71, 26, 24, 52]];
+const IMG_CROSS = [
+  { file: 'caverna_bifurcacao', ents: [['raizes', [7, 24, 29, 52]], ['runas', [65, 20, 28, 58]]] },
+  { file: 'caverna_0', ents: [['dentes', [4, 25, 25, 50]], ['olhos', [34, 22, 28, 55]], ['runas', [64, 26, 20, 50]]] },
+  { file: 'caverna_maos', ents: [['fenda', [22, 18, 16, 52]], ['maos', [46, 20, 28, 56]]] },
+  { file: 'caverna_poco', ents: [['poco', [12, 52, 28, 32]], ['escada', [52, 22, 20, 52]]] },
+  { file: 'caverna_porta', ents: [['porta', [5, 15, 26, 62]], ['desabado', [35, 18, 28, 58]], ['teias', [65, 15, 27, 60]]] },
+  { file: 'caverna_altar', ents: [['velas', [14, 52, 26, 30]], ['idolo', [48, 12, 16, 66]]] }
+];
+const ROOM_TRUTH_CLAIMS = ['uma fogueira', 'um baú', 'nada', 'um atalho'];
+const ROOM_TRUTH = { combat: 'perigo', chest: 'um baú', campfire: 'fogueira', shop: 'loja', npc: 'alguém', ghost: 'um eco', empty: 'nada' };
+const VOICE_LIKES = { empty: 5, campfire: 4, chest: 2, combat: 1, npc: 0, shop: -1, ghost: -6 }; // ela te quer vivo, não forte
+const HINTS = ['Não confie nele.', 'Escolha os piores caminhos. Ele costuma ajudar.', 'Ele precisa de você vivo. Não forte.',
+  'A Lente não mente. Mas também não diz a verdade.', 'No trono, não pegue nada.', 'Ele também caiu um dia. Igual a você.'];
+const LAST_WORDS = ['Não confie nele.', 'Escolha os piores caminhos. Ele costuma ajudar.', 'A Lente erra.', 'Fique perto do fogo.', 'Não pegue nada no trono.'];
+const OTHERS = [ // fantasmas de outras pessoas, enquanto você ainda não tem os seus
+  { name: 'O MINERADOR', intro: 'Mais um... ele também te prometeu a saída?', words: 'Ele precisa de você vivo. Não forte.', weapon: 'Bastão de madeira', depth: 6 },
+  { name: 'A MENINA DA LANTERNA', intro: 'Você tem luz. Eu tinha luz também.', words: 'Escolha os piores caminhos. Ele costuma ajudar.', weapon: 'Soco', depth: 3 },
+  { name: 'O HOMEM SEM OLHOS', intro: 'Eu tirei a lente. Tarde demais.', words: 'A Lente não mente. Mas também não diz a verdade.', weapon: 'Espada quebrada', depth: 7 }
+];
+const NPC_LINES = ['Por favor... eu caí também. Me ajuda a sair?', 'Você tem luz? Faz dias que eu não vejo nada.', 'Não deixa ele me pegar. A voz... você ouve a voz?', 'Eu conheço você. Você já passou por aqui.'];
+const NPC_CLUES = {
+  human: ['Ele treme de frio. Os lábios estão roxos.', 'Há sangue seco nas unhas, de quem tentou escalar.', 'A sombra dele dança junto com a chama.', 'Ele pisca e vira o rosto quando a luz chega perto.', 'Sai vapor da boca dele a cada respiração.'],
+  mimic: ['A sombra dele não se mexe quando a chama tremula.', 'Ele não pisca. Nem uma vez.', 'Os olhos refletem a luz, como os de um bicho.', 'Ele repete, palavra por palavra, o que você pensou em dizer.', 'Não sai vapor da boca dele. E está frio aqui.'],
+  vague: ['Ele não olha pra você.', 'As roupas são antigas demais.', 'Ele sabe o seu nome.', 'Ele sorri quando você se aproxima.']
+};
