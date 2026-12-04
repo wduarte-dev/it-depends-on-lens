@@ -19,6 +19,7 @@ const Profile = {
     const m = this.d(); m.inRun = null; if (kind === 'dead') m.streak = (m.streak || 0) + 1;
     const p = this.person(P.name); if (p) { p.best = Math.max(p.best || 0, P.depth); if (kind === 'dead') p.deaths = (p.deaths || 0) + 1; else (p.endings = p.endings || []).push(kind); p.lastCause = cause || p.lastCause; }
     m.lastG = P.g; Memory.save();
+    if (typeof AI !== 'undefined') AI.over(kind, cause);
   },
 
   // --- falas antes de pedir o nome: intervalo, hora, abandono ---

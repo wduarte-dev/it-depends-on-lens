@@ -79,6 +79,7 @@ const Combat = {
     let files = this.spriteFiles(def);
     if (!files && def.name === 'Ratazana') { files = this.spriteFiles(CFG.enemies.rat); C.imgFilter = 'sepia(.55) contrast(1.3) brightness(.78)'; C.imgBase = 1.14; }
     if (kind === 'ghost' && !files) files = this.spriteFiles({ sprite: { idle: 'fantasma', attack: 'fantasma_ataque', dodge: 'fantasma_desvio', taunt: 'fantasma_provoca' } });
+    AI.start(def);
     C.useImgs = !!files; C.codeAnim = !!(files && files.onlyIdle); C.has = files ? files.has : null;
     GFX.clear();
     if (files) {
@@ -107,6 +108,7 @@ const Combat = {
       orc: ['O chão treme. Algo enorme ocupa o túnel inteiro.', 'Um bafo quente. Um porrete de osso arrasta no chão.']
     }[kind] || [ENEMY_INTRO[def.key] || `${def.name} sai do escuro.`]));
     await this.specialIntro(def);
+    if (kind !== 'ghost' && !first) await AI.intro();
     if (!first && kind !== 'ghost') { const cl = Profile.combatLine(); if (cl) await voice(cl); }
     if (P.voiceHelp) {
       P.voiceHelp = false; await voice(pick(['Hm. Não foi por aqui que eu mandei.', G('Teimoso', 'Teimosa', 'Que teimosia') + '. Tudo bem, eu ajudo.']));
@@ -115,9 +117,10 @@ const Combat = {
     }
     while (true) {
       for (const m of C.after.splice(0)) await narr(m);
-      if (P.hp <= 0 && !(await this.voiceSave())) { C.active = false; Text.auto = false; Mem.hide(); await Game.die(`${C.name}, profundidade ${P.depth}`); return 'dead'; }
+      if (P.hp <= 0 && !(await this.voiceSave())) { AI.killed(); C.active = false; Text.auto = false; Mem.hide(); await Game.die(`${C.name}, profundidade ${P.depth}`); return 'dead'; }
       if (C.hp > 0 && C.bleed > 0) { C.bleed--; C.hp = n2(C.hp - .35); this.blood(); GFX.pop('gfx_sangue_2', 'mul', { size: 30, hold: 160 }); await narr(`${cap(C.nm)} perde sangue. (-0.35)`); }
       if (C.hp <= 0) return this.win();
+      if (await AI.flee()) return 'win';
       this.updateReaction(); C.turn++; Mem.draw();
       if (C.hp < .2 * C.maxHp) C.state = 1;
       C.ea = this.think();
@@ -128,8 +131,8 @@ const Combat = {
       if (C.stunned) { C.stunned = false; C.ea = '3'; await this.clue(`${cap(C.nm)} ainda está tonto. A guarda está aberta.`); }
       else if (hidden) await this.clue(pick(['Você não vê nada. Só sente o frio chegando mais perto.', 'A escuridão se mexe. Pra onde?', 'Sem a Lente afiada, ela é só um arrepio.']));
       else {
-        const bl = CFG.bluff, bp = Math.min(.5, bl.base + bl.perDepth * P.depth + (C.boss ? bl.boss : 0)) * (Memory.data.runs <= 1 && P.depth <= 2 ? .3 : 1);
-        const shown = chance(bp) ? pick(['1', '2', '3'].filter(x => x !== C.ea)) : C.ea;
+        const bl = CFG.bluff, bp = Math.min(.5, bl.base + bl.perDepth * P.depth + (C.boss ? bl.boss : 0)) * (Memory.data.runs <= 1 && P.depth <= 2 ? .3 : 1) * AI.bluffMul();
+        const shown = C.shown = chance(bp) ? pick(['1', '2', '3'].filter(x => x !== C.ea)) : C.ea;
         await this.clue(`${C.name} ${pick((DIALOGUES[kind] || DIALOGUES.rat)[shown])}` + (shown !== C.ea && P.perception >= 3 && chance(bl.lensSees) ? '\n(A Lente treme. Ele está *fingindo*.)' : ''));
       }
       const opts = [
@@ -140,6 +143,7 @@ const Combat = {
       if (C.charge >= 3) opts.push({ label: '[*] Ataque Imprevisível', id: '*', cls: 'special' });
       let pa = await choose(opts);
       while (pa === '4') { await this.status(); if (P.hp <= 0) break; pa = await choose(opts); }
+      AI.read(pa);
       if (P.hp <= 0) continue;
       const r = await this.resolve(pa);
       if (r === 'flee') { C.active = false; Text.auto = false; Mem.hide(); return 'flee'; }
@@ -174,6 +178,7 @@ const Combat = {
     if (C.key === 'olho' && !hasItem('chave') && chance(.6)) { addItem('chave'); await narr('Dentro do olho, onde devia ter pupila, uma chave de ferro com um olho gravado. (+chave do olho)'); }
     else if (C.kind === 'beast' && chance(.22)) { addItem('dente'); await narr(`Você arranca um dente ${C.nm.startsWith('a ') ? 'dela' : 'dele'}. Alguém lá embaixo aceita dentes. (+1 dente)`); }
     if (C.key === 'rainha_aranha') P.tookEgg = false;
+    await AI.won();
     return 'win';
   },
   // IA: personalidade do bicho + leitura dos seus hábitos + vida baixa + medo do seu combo. Bosses e fundo da mina leem mais rápido.
@@ -195,7 +200,8 @@ const Combat = {
       // ele também evita ser lido: não repete a mesma coisa 3x seguidas
       if (C.eHist.length >= 2 && C.eHist.slice(-2).every(x => x === C.eHist[C.eHist.length - 1])) w[+C.eHist[C.eHist.length - 1] - 1] *= .35;
     }
-    const ea = weighted(['1', '2', '3'], w.map(x => Math.max(3, x)));
+    AI.tweak(w);
+    const ea = AI.first() || weighted(['1', '2', '3'], w.map(x => Math.max(3, x)));
     C.eHist.push(ea); return ea;
   },
   // Janela de esquiva: cada tipo de bicho tem um ritmo FIXO (dá pra aprender). wind = ms até o golpe, win = largura da janela.
@@ -205,7 +211,7 @@ const Combat = {
     let [wind, win] = O[C.key] || T[C.kind] || [900, 400];
     win += ((WEAPONS[P.weapon] || {}).react || 0) * 500 + (P.reaction || 0) * 120; // armas defensivas alargam a janela
     if (C.boss) win *= .85;
-    return { wind, win: Math.round(win) };
+    return AI.timing({ wind, win: Math.round(win) });
   },
   parry() {
     const { wind, win } = this.timing(), t = Flow.tok;

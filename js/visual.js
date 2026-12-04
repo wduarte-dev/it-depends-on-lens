@@ -176,7 +176,7 @@ const Text = {
 // Clique em qualquer lugar da tela (fora de botões/menus) ou Espaço/Enter passa o diálogo
 document.addEventListener('click', e => { if (!e.target.closest('#choices,#modal,.mini-btn,#title,#dev,#page,#cutscene,button,input,select')) Text.advance(); });
 addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest('button,input,select') && (Text.skip || Text.waiting)) { e.preventDefault(); Text.advance(); } });
-const voice = (t) => Text.say(P && P.voiceName ? P.voiceName : 'A VOZ', t, 'voice');
+const voice = (t) => Text.say(P && P.voiceName ? P.voiceName : 'A VOZ', typeof AI !== 'undefined' ? AI.moody(t) : t, 'voice');
 const ghostSay = (who, t) => Text.say(who, t, 'ghost');
 const narr = (t) => Text.say('', t, null, 20);
 

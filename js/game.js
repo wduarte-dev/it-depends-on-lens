@@ -191,7 +191,7 @@ const Game = {
     if (img) types = img.ents.map(e => e[0]);
     else if (usePanels) { panels = true; types = pickPanels(weighted([2, 3, 4], [3, 5, 2]), P.depth); }
     else { const k = weighted([2, 3, 4], [3, 5, 2]); types = ['dentes', 'olhos', 'runas', 'raizes', 'fenda', 'maos'].sort(() => Math.random() - .5).slice(0, k); }
-    const w = Object.assign({}, CFG.roomWeights);
+    const w = AI.roomW(Object.assign({}, CFG.roomWeights));
     if (P.depth <= 2) w.special = 6;
     const taken = [];
     const ents = types.map(type => {
@@ -235,6 +235,7 @@ const Game = {
       else plan.claim = { text: pick(ROOM_TRUTH_CLAIMS.filter(c => c !== truth)), lie: true };
       if (plan.claim.text === 'nada' && e.room !== 'empty') plan.claim.lie = true;
     }
+    AI.strategy(plan); // mentira estratégica: a tática que mais funcionou com você
     return plan;
   },
   renderCross(plan) {
@@ -275,6 +276,7 @@ const Game = {
       await goScene(plan.img ? 'fork' : 'cross', () => this.renderCross(plan));
     }
     if (P.lieNote) { const ln = P.lieNote; P.lieNote = null; SFX.play('mentira', .7); await narr(`(Ele disse que lá tinha ${ln}. Não tinha.)`); if (P.caught === 2) { GFX.pop('gfx_rosto', 'scr', { size: 70, x: 15, y: 0, rot: 0, hold: 1100, op: .55 }); await voice('Você está prestando atenção demais.'); } }
+    await AI.crossLines(plan); // humor + lembranças
     if (P.depth === 5 && P.hasLens && P.perception < 3) { P.perception = 3; this.hud(); await narr('Seus olhos se acostumam ao escuro. A Lente parece mais nítida.'); }
     const anyGlow = plan.ents.some(e => e.glow);
     if (anyGlow && !P.toldGlow && Memory.once('dicaBrilho')) { P.toldGlow = true; await voice('Vermelho é conflito. Amarelo é comércio. *Provavelmente.*'); }
@@ -304,6 +306,7 @@ const Game = {
     const idx = await this.pickEntrance(plan);
     const e = plan.ents[idx];
     await Profile.afterPick(plan, Profile.side(idx, plan.ents.length));
+    await AI.afterPick(plan, idx, e);
     if (plan.voicePick >= 0) {
       Profile.obey(idx === plan.voicePick);
       if (idx === plan.voicePick) { P.obedience++; if (plan.claim && plan.claim.lie && !plan.claim.exit) { P.caught++; P.lieNote = plan.claim.text; } }
@@ -347,12 +350,14 @@ const Game = {
     if (type === 'combat') {
       let key = P.ratKey || 'rat';
       if (P.metRat) {
-        const pool = Object.entries(CFG.enemies).filter(([k, e]) => e.w > 0 && P.depth >= e.minDepth && P.depth <= (e.maxDepth || 99));
+        const dd = Math.max(1, P.depth + AI.depthShift()); // diretor: às vezes bichos de uma profundidade acima/abaixo
+        const pool = Object.entries(CFG.enemies).filter(([k, e]) => e.w > 0 && dd >= e.minDepth && dd <= (e.maxDepth || 99));
         const ww = pool.map(([k, e]) => e.w * (k === 'rainha_aranha' && P.tookEgg ? 8 : 1));
         key = weighted(pool.map(x => x[0]), ww);
         if (Memory.data.deaths.length >= 3 && P.depth >= 5 && !P.metEcho && chance(.12)) { key = 'eco_faminto'; P.metEcho = true; }
       }
-      const r = await Combat.start(Object.assign({}, CFG.enemies[key]));
+      const nem = AI.pickNemesis(); if (nem) key = nem;
+      const r = await Combat.start(Object.assign({}, CFG.enemies[key], nem ? { nemesis: true, key: nem } : {}));
       if (r === 'flee' && !P.metRat && P.start === 'rato' && !P.hasLens) { P.start = pick(['bau', 'cadaver', 'poco']); if (P.start === 'cadaver' && !Memory.data.deaths.length) P.start = 'bau'; P.lensAt = P.depth + 1; await narr('O rato some num buraco. Você vê um brilho roxo entre os dentes dele. A lente foi junto.'); await voice('Ótimo. Agora vai ter que achar outra.'); }
       if (r === 'flee' && !P.metRat) await this.ratMission();
       if (r !== 'dead') return this.next(); return;
