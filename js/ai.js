@@ -37,8 +37,8 @@ const AI = {
     const pv = (typeof Profile !== 'undefined' && Profile.prev) || {}, deep = P.depth >= CFG.throneDepth - 2;
     if (deep && P.obedience < 0) return 'desesperada';
     if (P.obedience <= -2 || P.caught >= 2) return 'irritada';
-    if ((pv.streak || 0) >= 3 || (Memory.data.streak || 0) >= 3) return 'debochada';
     if (P.obedience >= 2) return 'carinhosa';
+    if ((pv.streak || 0) >= 3 || (Memory.data.streak || 0) >= 3) return 'debochada';
     return null;
   },
   moody(t) { // chamado por voice(): às vezes ela deixa escapar o humor no fim da frase
@@ -66,18 +66,18 @@ const AI = {
     }
   },
   async crossLines(plan) {
-    const m = this.d(), old = P.mood; P.mood = this.mood();
-    if (P.mood && P.mood !== old && P.depth > 1) { await voice(this.MOODS[P.mood].shift); return; }
+    const m = this.d(); P.mood = this.mood();
+    if (P.mood && P.mood !== P.moodSaid && P.depth >= 2) { P.moodSaid = P.mood; await voice(this.MOODS[P.mood].shift); return; }
     // profundidade onde você sempre morre
     const cnt = {}; (m.deaths || []).forEach(x => cnt[x.depth] = (cnt[x.depth] || 0) + 1);
-    if ((cnt[P.depth] || 0) >= 3 && !P.toldDoom) { P.toldDoom = true; await voice(pick([`Profundidade ${P.depth}. Você *sempre* morre aqui.`, `${P.depth}. Conhece esse lugar? Você já morreu ${cnt[P.depth]} vezes nele.`, `Daqui pra baixo você nunca passou muito. Profundidade ${P.depth} é a sua parede.`])); return; }
+    if (P.depth >= 3 && (cnt[P.depth] || 0) >= 3 && !P.toldDoom) { P.toldDoom = true; await voice(pick([`Profundidade ${P.depth}. Você *sempre* morre aqui.`, `Profundidade ${P.depth}. Conhece esse lugar? Você já morreu ${cnt[P.depth]} vezes nele.`, `Daqui pra baixo você nunca passou muito. Profundidade ${P.depth} é a sua parede.`])); return; }
     // lembrança específica de uma run antiga
     if (P.depth >= 2 && !P.toldLog && m.log.length >= 3 && chance(.14)) {
       const here = plan.ents.map(e => e.type), cand = [];
-      m.log.forEach(r => r.trail.forEach(s => { if (here.includes(s.ent) && s.what) cand.push([r, s]); }));
+      m.log.forEach(r => r.trail.forEach(s => { if (here.includes(s.ent) && s.what && !/Lente|^algo$/.test(s.what)) cand.push([r, s]); }));
       if (cand.length) {
         P.toldLog = true; const [r, s] = pick(cand), d = ENT_INFO[s.ent].desc;
-        await voice(pick([`Na tentativa #${r.run} você entrou ${por(d)}. Tinha ${s.what} lá.`, `Lembra da tentativa #${r.run}? Você foi ${por(d)}. ${cap(s.what)}. ${r.killer ? 'E depois, ' + r.killer.toLowerCase() + '.' : ''}`.trim(),
+        await voice(pick([`Na tentativa #${r.run} você entrou ${por(d)}. Tinha ${s.what} lá.`, `Lembra da tentativa #${r.run}? Você foi ${por(d)}. Tinha ${s.what} lá.${r.killer ? ' Depois veio: ' + r.killer.toLowerCase() + '.' : ''}`,
           `${cap(d)}... ${r.name !== P.name ? r.name + ' entrou' : 'Você entrou'} aí uma vez. Encontrou ${s.what}.`]));
       }
     }
@@ -129,7 +129,7 @@ const AI = {
     if (C.nemesis) {
       const n = C.nemesis;
       await narr(pick([`${cap(C.nm)} tem ${n.scar}. Ele te encara como quem reconhece.`, `É ${C.nm}. *O mesmo.* Ainda tem ${n.scar}.`]));
-      await voice(pick([`Olha quem voltou. Ele te matou na tentativa #${n.run}. Chamam ele de ${n.name}.`, `${n.name}. ${n.kills > 1 ? n.kills + ' vezes' : 'Uma vez'} ele já te mandou de volta pra mim.`, `Ah, ${n.name}. Ele lembra de você. Lembra *exatamente* do que fez.`]));
+      await voice(pick([`Olha quem voltou. Ele te matou na tentativa #${n.run}. Chamam ele de ${n.name}.`, `${cap(n.name)}. ${n.kills > 1 ? n.kills + ' vezes' : 'Uma vez'} ele já te mandou de volta pra mim.`, `Ah, ${n.name}. Ele lembra de você. Lembra *exatamente* do que fez.`]));
       return;
     }
     const L = [];
@@ -161,8 +161,8 @@ const AI = {
   },
   read(pa) { if (!/^[123]$/.test(pa)) return; const r = this.d().reads; pa === this.COUNTER[C.ea] ? r.hit++ : r.miss++; if (r.hit + r.miss > 200) { r.hit *= .5; r.miss *= .5; } },
   async flee() { // covarde ou com medo, ferido: some na escuridão (meio XP, sem drop)
-    if (C.boss || C.nemesis || !P.metRat || C.kind === 'ghost' || C.fled || C.hp / C.maxHp >= .3) return false;
-    if (!((C.temper === 'covarde' && chance(.45)) || (C.attitude === 'medo' && chance(.35)))) return false;
+    if (C.boss || C.nemesis || !P.metRat || C.kind === 'ghost' || C.fled || C.hp / C.maxHp >= .45) return false;
+    if (!((C.temper === 'covarde' && chance(.55)) || (C.attitude === 'medo' && chance(.4)))) return false;
     C.fled = true; C.active = false; Text.auto = false; Mem.hide(); P.xp = n2(P.xp + C.xp * .5); Game.hud();
     await narr(pick([`${cap(C.nm)} guincha e se joga num buraco. Fugiu. (+${n2(C.xp * .5)} XP)`, `${cap(C.nm)} dá meia-volta e some na escuridão. Covarde. (+${n2(C.xp * .5)} XP)`]));
     this.bump(.02); return true;
@@ -172,7 +172,7 @@ const AI = {
     this.sp(key).d++;
     const n = m.nemesis;
     if (n && n.key === key && C.nemesis) { n.kills++; n.run = P.run; n.move = C.ea; }
-    else if (!C.boss || chance(.5)) m.nemesis = { key, name: pick(this.EPITHETS), scar: pick(['o seu sangue seco na boca', 'um pedaço da sua roupa preso nos dentes', 'a marca da sua arma no rosto', 'um olho fechado pela sua última pancada']), move: C.ea, kills: 1, run: P.run, depth: P.depth, temper: C.temper };
+    else if ((CFG.enemies[key] || {}).w > 0 && (!C.boss || chance(.5))) m.nemesis = { key, name: pick(this.EPITHETS), scar: pick(['o seu sangue seco na boca', 'um pedaço da sua roupa preso nos dentes', 'a marca da sua arma no rosto', 'um olho fechado pela sua última pancada']), move: C.ea, kills: 1, run: P.run, depth: P.depth, temper: C.temper };
     Memory.save();
   },
   async won() {
@@ -180,7 +180,7 @@ const AI = {
     this.bump(P.hp / P.hpmax > .7 ? .06 : P.hp / P.hpmax < .3 ? -.03 : .01);
     if (C.nemesis) {
       m.nemesis = null; m.nemSlain = (m.nemSlain || 0) + 1; Memory.save();
-      await voice(pick([`${C.nemesis.name} caiu. Eu... não esperava isso.`, 'Vingança. Que coisa mais humana.', 'Hm. Você aprendeu com ele. Eu vou ter que aprender com você.']));
+      await voice(pick([`${cap(C.nemesis.name)} caiu. Eu... não esperava isso.`, 'Vingança. Que coisa mais humana.', 'Hm. Você aprendeu com ele. Eu vou ter que aprender com você.']));
       await Game.offerWeapon(Game.rollLoot(3), 'O corpo dele deixa algo raro');
     }
     Memory.save();
@@ -189,7 +189,8 @@ const AI = {
   // ================= FIM DA RUN =================
   over(kind, cause) {
     const m = this.d();
-    if (kind === 'dead') this.bump((m.streak || 0) >= 2 ? -.15 : -.08); else this.bump(.05);
+    m.dir.t += (.5 - m.dir.t) * .3; // a tensão esquece aos poucos
+    if (kind === 'dead') this.bump((m.streak || 0) >= 3 ? -.08 : -.03); else this.bump(.05);
     m.log.push({ run: P.run, name: P.name, depth: P.depth, trail: (P.trail || []).slice(-12), killer: kind === 'dead' ? cause : null });
     m.log = m.log.slice(-40); Memory.save();
   }
