@@ -11,39 +11,80 @@ const ITEMS = {
   vela:     { icon: 15, name: 'Vela da capela',   desc: 'Acender: mais luz, e sombras não se escondem.', use: true }
 };
 
-// ---------- Diário de Elias (HISTORIA.md §1). Persistente entre runs ----------
+// ---------- Diário de Elias (HISTORIA.md §1). 10 páginas, em ordem, no máximo 2 por run. Persistente entre runs ----------
+// Flashback (cut) só nas páginas-chave. Entre uma página e outra, riscos nas paredes (WALL_LORE) completam a história.
 const DIARY = [
-  { title: '14 DE AGOSTO DE 1897', img: 'elias_queda', text:
-`O Nível 9 desabou às onze da noite. Doze homens do lado de lá, Seu Bento entre eles. Ainda ouço eles batendo na pedra.
+  { title: '14 DE AGOSTO DE 1897', text:
+`O Nível 9 desabou às onze da noite.
 
-O senhor Brandt me emprestou a lente dele. Diz que ela mostra onde as coisas *provavelmente* estão.
+Doze homens do lado de lá. Seu Bento entre eles. Ainda ouço eles batendo na pedra.` },
+  { title: '15 DE AGOSTO', text:
+`O senhor Brandt, o engenheiro, me emprestou uma lente de latão. Diz que ela mostra onde as coisas *provavelmente* estão.
 
 Eu perguntei: e a saída?
-Ela brilhou pra baixo.`,
+Ela brilhou pra baixo.` },
+  { title: '16 DE AGOSTO', img: 'elias_queda', text:
+`Desci na frente com a lamparina. Como sempre.
+
+As batidas pararam ontem. A lente não. Ela acende as passagens: vermelho onde tem bicho, amarelo onde tem gente.
+Quase nunca amarelo.`,
     cut: ['1897. Mina de São Lázaro.', 'Elias Vidal, 23 anos, o lanterneiro.', 'Ele desceu na frente com a luz. Como sempre.', 'Dessa vez, a luz não voltou.'] },
-  { title: 'SEM DATA', img: 'elias_idolo', text:
-`Desci três dias. Ou um. A lamparina apagou e a lente continuou brilhando.
+  { title: 'SEM DATA', text:
+`A lamparina apagou. Conto os dias pelas vezes que durmo, e durmo pouco.
 
-Achei uma câmara que não está em mapa nenhum. No meio, uma coroa pequena, com uma pedra vermelha que bate como um coração.
+Achei riscos na pedra que não são nossos. Mais velhos que a mina. Alguém cavou aqui antes de nós.
+Os riscos apontam pra baixo também.` },
+  { title: 'SEM DATA', text:
+`Uma câmara que não está em mapa nenhum.
 
-Quando segurei, a fome passou. O frio passou. O medo passou.
-Não sei se isso é bom.`,
-    cut: ['Uma câmara que não estava em mapa nenhum.', 'Uma coroa pequena. Uma pedra que batia como coração.', 'Ele segurou.', 'E parou de sentir fome, frio e medo.'] },
-  { title: '(A LETRA TREME)', img: 'elias_trono', text:
-`Voltei pro Nível 9 com a coroa. Seu Bento disse que o ouro era deles, que eles cavaram a vida inteira por ele.
+No meio, uma coroa pequena. Uma pedra vermelha no centro, que bate. Igual coração.
+Não toquei. Juro que não toquei.` },
+  { title: 'SEM DATA', text:
+`Toquei.
 
-Eles queriam a coroa. Eu disse que não.
+A fome passou. O frio passou. O medo passou.
+Não sei se isso é bom. Sei que não quero soltar.` },
+  { title: 'NÍVEL 9', img: 'elias_idolo', text:
+`Voltei pro Nível 9 com a coroa na mão. Eles estavam vivos. Magros, mas vivos.
+
+Seu Bento olhou pra coroa antes de olhar pra mim.
+"Isso é nosso. A gente cavou a vida inteira por isso."`,
+    cut: ['Os Doze esperaram o lanterneiro voltar com ajuda.', 'Ele voltou sem ajuda.', 'E com a coroa.', 'Seu Bento olhou pra ela antes de olhar pra ele.'] },
+  { title: '(A LETRA TREME)', text:
+`Eles queriam a coroa. Eu disse que não.
 
 Faz muito tempo que não durmo. Empilhei eles com cuidado. É o mínimo.
-Se alguém achar isto: meu nome é Elias Vidal.`,
-    cut: ['Os Doze esperaram o lanterneiro voltar com ajuda.', 'Ele voltou sem ajuda. E com a coroa.', 'O Ídolo não mata. Ele *mantém*.', 'Elias não morreu. Não envelheceu. Não saiu.'] }
-];
+A coroa ficou quente o dia inteiro.` },
+  { title: '(QUASE ILEGÍVEL)', text:
+`A coroa fala. Com a *minha* voz.
 
+Ela me faz falar no escuro com quem cai. Mandar eles buscarem a lente, porque a lente é a única coisa que acha a gente aqui embaixo.
+Eu não quero que achem. Ela quer.` },
+  { title: 'A ÚLTIMA', img: 'elias_trono', text:
+`Se alguém achar isto: meu nome é Elias Vidal.
+
+Quando ouvir a voz, não obedeça.
+*Me chame pelo nome.* Talvez eu lembre quem eu era.`,
+    cut: ['O Ídolo não mata. Ele *mantém*.', 'Elias não morreu. Não envelheceu. Não saiu.', 'Virou a voz que manda os outros descerem.', 'E esqueceu o próprio nome.'] }
+];
+// riscos nas paredes, liberados conforme as páginas lidas (o índice é quantas páginas você já tem)
+const WALL_LORE = [
+  ['"NÍVEL 9 — 12 HOMENS — ESPEREM"', '"O LANTERNEIRO VEM"'],
+  ['"A LENTE MENTE PRA BAIXO"', '"BRANDT SABIA"'],
+  ['"PAROU DE BATER"', '"NÃO SIGA O VERMELHO"'],
+  ['Riscos antigos, de outra mão: um círculo com uma pedra no meio.', '"ANTES DE NÓS"'],
+  ['"A CÂMARA NÃO TEM MAPA"', '"ELA BATE"'],
+  ['"ELE NÃO SENTE MAIS FOME"', '"NÃO TOQUE NA COROA"'],
+  ['"BENTO — VALDIR — ZÉ — ..."  doze nomes, o último pela metade.', '"ELE VOLTOU SOZINHO"'],
+  ['"ELE EMPILHA"', '"COM CUIDADO"'],
+  ['"A VOZ É DELE"', '"A VOZ NÃO É DELE"'],
+  ['"E   L   I   A   S"', '"CHAME"']
+];
 const Page = {
   res: null,
-  show(i) { // abre a página i (0-2) no papel desenhado; promessa resolve ao fechar
-    const d = DIARY[i];
-    $('page-paper').style.backgroundImage = SPR['pagina_' + (i + 1)] ? `url(${SPR['pagina_' + (i + 1)]})` : 'linear-gradient(#d8ccb0,#b9a982)';
+  show(i) { // abre a página i no papel desenhado (pagina_N.jpg se existir; senão alterna as 3 primeiras); promessa resolve ao fechar
+    const d = DIARY[i], pp = SPR['pagina_' + (i + 1)] || SPR['pagina_' + (i % 3 + 1)];
+    $('page-paper').style.backgroundImage = pp ? `url(${pp})` : 'linear-gradient(#d8ccb0,#b9a982)';
     $('page-ink').innerHTML = `<b>${d.title}</b>` + Text.render(d.text);
     $('page').classList.add('open'); if (!SFX.play('pagina', .8)) Audio2.noise(.4, .12, 2500, .6);
     return new Promise(res => { this.res = res; });
@@ -72,13 +113,16 @@ const Cut = {
 };
 
 const Story = {
+  NEED: 10, PER_RUN: 2, // nome + história inteira pra o nome funcionar no trono
   pages() { return Memory.data.pages || (Memory.data.pages = []); },
-  nextPage() { const p = this.pages(); return p.length < 3 ? p.length : -1; },
-  async readPage(i) { // achou a página i: lê, depois flashback
+  nextPage() { const p = this.pages(); if (p.length >= DIARY.length || (P && (P.pagesRun || 0) >= this.PER_RUN)) return -1; return p.length; },
+  lore() { const n = this.pages().length; return pick(WALL_LORE[Math.min(n, WALL_LORE.length - 1)]); },
+  async readPage(i) { // achou a página i: lê; nas páginas-chave, flashback
     const p = this.pages(); if (!p.includes(i)) { p.push(i); Memory.save(); }
+    if (P) P.pagesRun = (P.pagesRun || 0) + 1;
     await Page.show(i);
-    await Cut.play(DIARY[i].img, DIARY[i].cut);
-    if (i === 2) { Game.note(`O lanterneiro se chamava ${CFG.manName} Vidal.`); P.knowsName = true; Memory.data.knowsName = true; Memory.save(); }
+    if (DIARY[i].cut) await Cut.play(DIARY[i].img, DIARY[i].cut);
+    if (i === DIARY.length - 1) { Game.note(`O lanterneiro se chamava ${CFG.manName} Vidal.`); P.knowsName = true; Memory.data.knowsName = true; Memory.save(); }
   },
   // Final secreto: a saída que a Voz oferece na profundidade 4
   async exitEnding() {

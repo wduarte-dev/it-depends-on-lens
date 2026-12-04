@@ -238,3 +238,14 @@ html, body { touch-action: manipulation; overscroll-behavior: none; -webkit-tap-
 .ico.svg { display: inline-flex; align-items: center; justify-content: center; background: none !important; }
 @media (max-height: 500px) { .mem { top: 46px; min-width: 130px; padding: 5px 7px; } }
 #top-right { position: relative; z-index: 6; }
+
+/* mira do ataque: retícula segue o dedo/mouse; o anel em volta é o tempo que sobra */
+#aim { position: fixed; inset: 0; z-index: 70; cursor: none; touch-action: none; }
+#aim .ret { position: absolute; width: 0; height: 0; pointer-events: none; }
+#aim .ret i { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid rgba(240,230,210,.9); box-shadow: 0 0 8px rgba(0,0,0,.9); }
+#aim .ret i::before, #aim .ret i::after { content: ''; position: absolute; background: rgba(240,230,210,.9); }
+#aim .ret i::before { left: 15px; top: -8px; width: 1.5px; height: 46px; } #aim .ret i::after { top: 15px; left: -8px; height: 1.5px; width: 46px; }
+#aim.blade .ret i { border-radius: 2px; transform: rotate(45deg); }
+#aim .ret b { position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; border-radius: 50%; border: 2px solid rgba(255,70,60,.75); animation: aimt linear forwards; }
+@keyframes aimt { from { transform: scale(1); opacity: .9 } to { transform: scale(.47); opacity: .2 } }
+#aim.weak .ret i, #aim.hit .ret i { border-color: #ffe08a; } #aim.miss .ret i, #aim.late .ret i { border-color: #666; }
