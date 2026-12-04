@@ -14,8 +14,7 @@ for name, side, size in [('icon-512', H * .86, 512), ('icon-192', H * .86, 192),
 files = []
 for d in ['img', 'sfx', 'mus']:
     p = os.path.join(R, d)
-    if os.path.isdir(p): files += [d + '/' + f for f in sorted(os.listdir(p)) if f.lower().endswith(('.jpg', '.png', '.ogg', '.mp3', '.json')) and f != 'index.json']
+    if os.path.isdir(p): files += [d + '/' + f for f in sorted(os.listdir(p)) if f.lower().endswith(('.jpg', '.png', '.webp', '.ogg', '.mp3', '.json')) and f != 'index.json']
 json.dump(files, open(os.path.join(R, 'assets.json'), 'w'))
-mp = os.path.join(R, 'mus'); os.makedirs(mp, exist_ok=True)
-json.dump(sorted(f for f in os.listdir(mp) if f.lower().endswith(('.mp3', '.ogg'))), open(os.path.join(mp, 'index.json'), 'w'))
+# mus/index.json é escrito por tools/audio/musica.py (com a cauda de cada faixa)
 print(len(files), 'arquivos em assets.json')

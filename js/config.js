@@ -39,7 +39,7 @@ const CFG = {
     capataz:     { name: 'Capataz Bento Ferraz', nm: 'o capataz',  hp: 9,   weapon: 'Marreta',         xp: 3.0, firstMove: .05, kind: 'human', w: 3,  minDepth: 7, sprite: 'capataz', boss: true, drop: 'Marreta do capataz' },
     // Só aparecem por evento (w: 0)
     imitador:    { name: 'Imitador',          nm: 'o imitador',    hp: 5,   weapon: 'Boca vertical',   xp: 1.8, firstMove: .2,  kind: 'thing', w: 0, minDepth: 99, sprite: 'imitador' },
-    mimico:      { name: 'Baú mímico',        nm: 'o baú',         hp: 5,   weapon: 'Dentes de baú',   xp: 1.6, firstMove: .3,  kind: 'thing', w: 0, minDepth: 99, sprite: { idle: 'bau_mimico' } },
+    mimico:      { name: 'Baú mímico',        nm: 'o baú',         hp: 5,   weapon: 'Dentes de baú',   xp: 1.6, firstMove: .3,  kind: 'thing', w: 0, minDepth: 99, sprite: { idle: 'bau_mimico', attack: 'bau_mimico_aberto', taunt: 'bau_mimico_aberto' } },
     guardiao:    { name: 'Guardião de Ossos', nm: 'o guardião',    hp: 10,  weapon: 'Lança de fêmures', xp: 4.0, firstMove: .1, kind: 'human', w: 0, minDepth: 99, sprite: 'guardiao', boss: true },
     eco_faminto: { name: 'Eco Faminto',       nm: 'o eco faminto', hp: 9,   weapon: 'Muitas mãos',     xp: 4.0, firstMove: .2,  kind: 'thing', w: 0, minDepth: 99, sprite: 'eco_faminto', boss: true }
   },
@@ -86,7 +86,7 @@ const ARSENAL = {
   'Corrente de mina':  { tier: 1, dmg: .75, icon: 20, hand: 'porrete', react: .12, desc: 'Gira e mantém tudo longe.' },
   'Picareta velha':    { tier: 2, dmg: .95, icon: 21, hand: 'picareta', crit: .15, desc: 'Ferramenta dos Doze.' },
   'Adaga de cultista': { tier: 2, dmg: .9,  icon: 22, hand: 'adaga', bleed: .35, desc: 'O cabo tem uma boca entalhada.' },
-  'Lança de costela':  { tier: 2, dmg: .9,  icon: 23, hand: 'haste', fm: .12, desc: 'Alcance. Você acerta de longe.' },
+  'Lança de costela':  { tier: 2, dmg: .9,  icon: 23, hand: 'lanca', fm: .12, desc: 'Alcance. Você acerta de longe.' },
   'Fêmur afiado':      { tier: 2, dmg: 1.0, icon: 24, hand: 'femur', vs: { human: 1.5 }, desc: 'Osso contra osso.' },
   'Machadinha':        { tier: 2, dmg: 1.0, icon: 25, hand: 'espada', bleed: .2, desc: 'Racha lenha. Racha o resto.' },
   'Martelo de forja':  { tier: 2, dmg: 1.1, icon: 26, hand: 'marreta', stun: .2, fm: -.08, desc: 'Atordoa. Mas é lento.' },

@@ -1,10 +1,15 @@
 // ---------- 2. Estado + memória (localStorage) ----------
 const MEM_KEY = 'idol_memory_v3';
 const Memory = {
-  data: { runs: 0, deaths: [], endings: [], echoOf: null },
+  data: { runs: 0, deaths: [], endings: [], echoOf: null, seen: {} },
   load() { try { const d = JSON.parse(localStorage.getItem(MEM_KEY)); if (d) this.data = Object.assign(this.data, d); } catch (e) {} },
   save() { try { localStorage.setItem(MEM_KEY, JSON.stringify(this.data)); } catch (e) {} },
-  wipe() { this.data = { runs: 0, deaths: [], endings: [], echoOf: null }; this.save(); }
+  wipe() { this.data = { runs: 0, deaths: [], endings: [], echoOf: null, seen: {} }; this.save(); },
+  once(k) { const s = this.data.seen || (this.data.seen = {}); if (s[k]) return false; s[k] = 1; this.save(); return true; }, // dica/fala que só aparece uma vez na vida
+  fresh(k, pool) { // escolhe uma fala que ainda não saiu (roda o baralho inteiro antes de repetir)
+    const s = this.data.seen || (this.data.seen = {}), used = s['f_' + k] || [], left = pool.map((_, i) => i).filter(i => !used.includes(i));
+    const i = pick(left.length ? left : pool.map((_, i) => i)); s['f_' + k] = left.length ? [...used, i] : [i]; this.save(); return pool[i];
+  }
 };
 Memory.load();
 

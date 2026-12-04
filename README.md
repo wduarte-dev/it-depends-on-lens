@@ -37,3 +37,13 @@ Roguelike de escolhas numa mina amaldiçoada, no navegador. Uma Voz te guia até
   - `node tools/test_endings.js` confere A Saída, O Nome (com e sem páginas) e o pós-créditos.
   - `node tools/bot.js 120` joga sozinho por 2 min e lista erros/travamentos.
   - `node tools/balance.js 0.8` simula cada luta (0.8 = jogador que lê bem as pistas).
+
+## Sistemas recentes
+- **Música** (`mus/`, `js/music.js`): faixas por camada da mina em rodízio. `tools/audio/musica.py` corta silêncio, nivela (-18 LUFS), suaviza finais cortados e mede a cauda de cada faixa (`mus/index.json`). A próxima entra antes do fim em crossfade de potência constante; luta corta por cima e a caverna volta de onde parou.
+- **Esquiva com timing**: ao esquivar um ataque, um anel fecha no centro; tocar na janela vermelha = esquiva perfeita (com contra-ataque). Cada criatura tem ritmo fixo (`Combat.timing`).
+- **IA dos inimigos** (`Combat.think`): personalidade por tipo, lê seus hábitos (repetir a mesma ação vira contra), reage a vida baixa e ao combo carregado.
+- **Memória da luta**: o que você descobre no STATUS fica nos cantos (esquerda = você, direita = inimigo), com a idade da informação.
+- **Replay**: falas já ouvidas não repetem (`Memory.fresh`/`Memory.once`); intro curta e diferente a partir da 2ª tentativa, comentando a última morte/final.
+- **Entradas bloqueadas** (`BLOCKED` em data.js): passar por desabamento, grade, poço etc. é narrado e pode custar vida.
+- **CONFIG**: volume de música/efeitos, som, tela cheia, instalar app, baixar offline e RESETAR TUDO (dois toques).
+- Efeitos `gfx_*` e mãos `mao_*` em `.webp` com transparência real.

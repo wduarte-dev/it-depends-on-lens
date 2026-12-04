@@ -6,12 +6,18 @@ const Audio2 = {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const c = this.ctx = new AC();
     this.master = c.createGain(); this.master.gain.value = .9; this.master.connect(c.destination);
-    // Eco da caverna: a Voz passa por aqui
-    const d = c.createDelay(1.5); d.delayTime.value = .31;
-    const fb = c.createGain(); fb.gain.value = .48;
-    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400;
-    d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(this.master);
-    this.echo = d;
+    // Eco da caverna: a Voz passa por aqui. Reverb longa e fria (resposta sintética de 4 s, estéreo) + duas repetições
+    // distantes e agudas. Corta o grave antes, senão o sussurro vira um arroto embolado.
+    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 420;
+    const rv = c.createConvolver(), L = Math.floor(c.sampleRate * 4), ir = c.createBuffer(2, L, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < L; i++) { const t = i / c.sampleRate; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 3.2) * (t < .02 ? t / .02 : 1) * (1 - .5 * Math.min(1, t / 2)); } }
+    rv.buffer = ir;
+    const wet = c.createGain(); wet.gain.value = .55;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
+    const d = c.createDelay(2); d.delayTime.value = .62; const fb = c.createGain(); fb.gain.value = .28; const dl = c.createGain(); dl.gain.value = .35;
+    hp.connect(rv); rv.connect(lp); lp.connect(wet); wet.connect(this.master);
+    hp.connect(d); d.connect(fb); fb.connect(d); d.connect(dl); dl.connect(rv);
+    this.echo = hp;
     this.startDrone(); this.drips(); SFX.load();
   },
   toggle() { this.on = !this.on; if (this.master) this.master.gain.value = this.on ? .9 : 0; $('snd-btn').textContent = 'SOM: ' + (this.on ? 'ON' : 'OFF'); SFX.volAll(); },
@@ -66,6 +72,7 @@ const Audio2 = {
 // ---------- 4b. Sons gravados (sfx/*.ogg, gerados no ElevenLabs: ver docs/audio.md). Se faltar o arquivo, o procedural acima responde ----------
 const SFX_EXT = new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3'; // iPhone antigo não toca ogg: usa a cópia .mp3
 const SFX = {
+  gain: 1, // volume dos efeitos (menu CONFIG)
   files: ['isqueiro', 'passo_1', 'passo_2', 'passo_3', 'golpe_1', 'golpe_2', 'acerto_1', 'acerto_2', 'acerto_3', 'dano_1', 'dano_2', 'critico', 'tiro', 'esquiva',
     'morte', 'batida', 'cura', 'bau', 'lente', 'pagina', 'sino', 'correntes', 'vidro', 'dados', 'forja', 'agua', 'armadilha', 'queda', 'pedra', 'vitoria', 'mentira',
     'rato', 'besta_1', 'besta_2', 'inseto', 'morto', 'coisa', 'chefe', 'fantasma', 'sussurro_1', 'sussurro_2', 'sussurro_3'],
@@ -85,21 +92,28 @@ const SFX = {
     const f = pick(v), now = performance.now(); if (this.last[f] && now - this.last[f] < 40) return true; this.last[f] = now;
     const rate = (o.rate || 1) * (o.exact ? 1 : .94 + Math.random() * .12);
     if (this.buf[f]) {
-      const c = Audio2.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = this.buf[f]; s.playbackRate.value = rate; g.gain.value = vol;
+      const c = Audio2.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = this.buf[f]; s.playbackRate.value = rate; g.gain.value = vol * (this.gain ?? 1);
       s.connect(g).connect(Audio2.master); if (o.echo) g.connect(Audio2.echo); s.start(); return true;
     }
-    const a = this.el[f].cloneNode(); a.volume = Audio2.on ? Math.min(1, vol * .9) : 0; a.playbackRate = rate; a.play().catch(() => {}); return true;
+    const a = this.el[f].cloneNode(); a.volume = Audio2.on ? Math.min(1, vol * .9 * (this.gain ?? 1)) : 0; a.playbackRate = rate; a.play().catch(() => {}); return true;
   },
   // Ambiente em loop por camada da mina, com crossfade. spot = segundo canal (fogueira)
-  ambEl(name) { const a = new Audio('sfx/' + name + '.' + SFX_EXT); a.loop = true; a.volume = 0; a.dataset.v = 0; return a; },
-  fade(a, to, ms = 2500) {
-    if (!a) return; a.dataset.v = to; const from = a.volume, st = performance.now();
-    if (to > 0 && a.paused) a.play().catch(() => {});
-    const step = () => { const k = Math.min(1, (performance.now() - st) / ms); a.volume = Math.max(0, Math.min(1, (from + (to * (Audio2.on ? 1 : 0) - from) * k)));
-      if (k < 1) requestAnimationFrame(step); else if (to === 0) a.pause(); };
-    step();
+  ambEl(name) { // ambiente com ganho WebAudio (no iPhone o volume do <audio> não muda)
+    const a = new Audio('sfx/' + name + '.' + SFX_EXT); a.loop = true; a.dataset.v = 0;
+    if (Audio2.ctx && location.protocol.startsWith('http')) { try { const s = Audio2.ctx.createMediaElementSource(a); a._g = Audio2.ctx.createGain(); a._g.gain.value = 0; s.connect(a._g).connect(Audio2.master); } catch (e) { a._g = null; } }
+    if (!a._g) a.volume = 0;
+    return a;
   },
-  ambient(name, vol = (typeof Mus !== 'undefined' && Mus.a ? .3 : .55)) {
+  fade(a, to, ms = 2500) {
+    if (!a) return; a.dataset.v = to; clearTimeout(a._st);
+    if (to > 0 && a.paused) a.play().catch(() => {});
+    if (a._g) { const p = a._g.gain, now = Audio2.ctx.currentTime; p.cancelScheduledValues(now); p.setValueAtTime(p.value, now); p.linearRampToValueAtTime(to, now + ms / 1000); }
+    else { const from = a.volume, st = performance.now();
+      const step = () => { if (+a.dataset.v !== to) return; const k = Math.min(1, (performance.now() - st) / ms); a.volume = Math.max(0, Math.min(1, (from + (to * (Audio2.on ? 1 : 0) - from) * k))); if (k < 1) requestAnimationFrame(step); };
+      step(); }
+    if (to === 0) a._st = setTimeout(() => a.pause(), ms + 100);
+  },
+  ambient(name, vol = (typeof Mus !== 'undefined' && Mus.cur ? .3 : .55)) {
     if (!Audio2.ctx || this.amb.cur === name) return;
     const old = this.amb.a; this.amb.cur = name;
     if (old) this.fade(old, 0, 3000);
@@ -113,7 +127,7 @@ const SFX = {
     if (this.amb.spot) this.fade(this.amb.spot, 0, 1500);
     this.amb.spot = name ? this.ambEl(name) : null; if (name) this.fade(this.amb.spot, vol, 1500);
   },
-  volAll() { [this.amb.a, this.amb.spot, typeof Mus !== 'undefined' ? Mus.a : null].forEach(a => { if (a) a.volume = Audio2.on ? +a.dataset.v : 0; }); },
+  volAll() { [this.amb.a, this.amb.spot].forEach(a => { if (a && !a._g) a.volume = Audio2.on ? +a.dataset.v : 0; }); if (typeof Mus !== 'undefined' && Mus.cur && !Mus.cur.g) Mus.cur.a.volume = Audio2.on ? Mus.cur.to || 0 : 0; },
   forScene(id) { // chamado a cada troca de cena
     if (!P) return;
     const d = P.depth, layer = id === 'throne' || d >= CFG.throneDepth ? 'amb_trono' : d <= 3 ? 'amb_pedra' : d <= 5 ? 'amb_catacumba' : 'amb_fungo';

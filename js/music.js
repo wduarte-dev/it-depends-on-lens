@@ -1,21 +1,27 @@
-// ---------- Música: trilhas em loop que ALTERNAM por camada da mina; luta e chefe cortam por cima ----------
-// Arquivos em mus/ (mp3 ou ogg). Nome = contexto, ou contexto_1, contexto_2... (várias = alternam sozinhas, com crossfade). Ver docs/musica.md.
-// Se a pasta mus/ estiver vazia, não acontece nada: o ambiente gravado + o drone procedural continuam.
+// ---------- Música: trilhas que ALTERNAM por camada da mina, sem buraco e sem corte seco ----------
+// mus/<contexto>.mp3 ou mus/<contexto>_1.mp3, _2... (várias = rodízio). tools/audio/musica.py prepara os arquivos e grava mus/index.json com
+// a "cauda" de cada faixa (xf): a próxima entra xf segundos ANTES do fim, num crossfade de potência constante.
+// Uma faixa sozinha emenda nela mesma (loop sem costura). Luta/chefe cortam por cima; ao voltar, a música da caverna continua de onde parou.
+// O volume passa por WebAudio (no iPhone o volume do <audio> é só leitura). Sem arquivos em mus/, nada acontece.
 const Mus = {
-  ONESHOT: ['morte', 'final_eco', 'final_silencio', 'final_nome', 'final_saida', 'creditos'], // tocam uma vez e acabam
-  LEVEL: { luta: .5, chefe: .55, titulo: .45 },
-  ctx: null, a: null, mood: null, idx: null, dead: new Set(), last: {},
+  ONESHOT: ['morte', 'final_eco', 'final_silencio', 'final_nome', 'final_saida', 'creditos'],
+  LAYER: ['pedra', 'catacumba', 'fungo', 'trono'],
+  LEVEL: { luta: .5, chefe: .55, titulo: .48, morte: .6 },
+  ctx: null, cur: null, mood: null, meta: null, dead: new Set(), last: {}, parked: {}, vol: 1,
   canOgg: !!new Audio().canPlayType('audio/ogg; codecs="vorbis"'),
   init() {
-    if (!location.protocol.startsWith('http')) return; // do disco (file://) vai no escuro: tenta pelos nomes
-    fetch('mus/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (j) this.idx = j; }).catch(() => {});
+    if (location.protocol.startsWith('http')) fetch('mus/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
+      .then(j => { if (j) this.meta = Array.isArray(j) ? Object.fromEntries(j.map(f => [f, {}])) : j; }).catch(() => {});
+    setInterval(() => { this.tick(); this.watch(); }, 120);
   },
-  file(n) { // devolve a url tocável deste nome, ou null
-    if (this.idx) { const fs = this.idx.filter(f => f.replace(/\.\w+$/, '') === n).sort(f => /\.mp3$/.test(f) ? -1 : 1); const f = fs.find(f => this.canOgg || !/\.ogg$/.test(f)); return f ? 'mus/' + f : null; }
-    return 'mus/' + n + '.mp3';
+  file(n) {
+    if (this.meta) return Object.keys(this.meta).find(f => f.replace(/\.\w+$/, '') === n && (this.canOgg || !/\.ogg$/.test(f))) || null;
+    return n + '.mp3'; // do disco (file://): tenta pelo nome
   },
+  info(f) { return (this.meta && this.meta[f]) || {}; },
   cands(ctx) { return [ctx, ...[1, 2, 3, 4, 5, 6].map(i => ctx + '_' + i)].filter(n => !this.dead.has(n) && this.file(n)); },
-  want() { // que música deveria estar tocando agora?
+  level(ctx) { return (this.LEVEL[ctx] || .42) * this.vol; },
+  want() {
     if (!Audio2.ctx) return null;
     if (!P) return 'titulo';
     if (this.mood) return this.mood;
@@ -25,21 +31,63 @@ const Mus = {
     if (V.scene === 'campfire') return 'fogueira';
     return P.depth >= CFG.throneDepth ? 'trono' : P.depth <= 3 ? 'pedra' : P.depth <= 5 ? 'catacumba' : 'fungo';
   },
-  tick() { const w = this.want(); if (w && w !== this.ctx) { this.ctx = w; this.start(w); } },
-  start(ctx) {
-    const old = this.a, c = this.cands(ctx), one = this.ONESHOT.includes(ctx);
-    if (old) SFX.fade(old, 0, one ? 1200 : 3500);
-    if (!c.length) { this.a = null; this.duck(false); return; }
-    const pool = c.filter(n => n !== this.last[ctx]), n = pick(pool.length ? pool : c); this.last[ctx] = n;
-    const a = new Audio(this.file(n)); a.loop = c.length === 1 && !one; a.volume = 0; a.dataset.v = 0; this.a = a;
-    a.addEventListener('error', () => { this.dead.add(n); if (this.a === a) { this.a = null; if (this.ctx === ctx) this.start(ctx); } });
-    a.addEventListener('playing', () => { if (this.a !== a) return; SFX.fade(a, this.LEVEL[ctx] || (one ? .6 : .4), one ? 1200 : 3500); this.duck(true); }, { once: true });
-    a.addEventListener('timeupdate', () => { // perto do fim, emenda a próxima trilha do mesmo contexto
-      if (!a.loop && !one && a.duration && a.duration - a.currentTime < 6 && !a.dataset.nx && this.a === a && this.ctx === ctx) { a.dataset.nx = 1; this.start(ctx); }
-    });
-    a.play().catch(() => {});
+  // --- uma faixa = <audio> + ganho WebAudio ---
+  mk(ctx) {
+    const c = this.cands(ctx); if (!c.length) return null;
+    const pool = c.filter(n => n !== this.last[ctx]), n = pick(pool.length ? pool : c), f = this.file(n); this.last[ctx] = n;
+    const a = new Audio('mus/' + f); a.preload = 'auto';
+    const t = { a, f, n, ctx, one: this.ONESHOT.includes(ctx), g: null };
+    if (Audio2.ctx && location.protocol.startsWith('http')) {
+      try { const s = Audio2.ctx.createMediaElementSource(a); t.g = Audio2.ctx.createGain(); t.g.gain.value = 0; s.connect(t.g).connect(Audio2.master); } catch (e) { t.g = null; }
+    }
+    if (!t.g) a.volume = 0;
+    a.addEventListener('error', () => { this.dead.add(n); if (this.cur === t) { this.cur = null; this.ctx = null; } });
+    return t;
   },
-  duck(on) { if (SFX.amb.a) SFX.fade(SFX.amb.a, on ? .3 : .55, 2500); }, // com música, o ambiente gravado fica mais baixo
-  now() { return this.a && !this.a.paused ? this.a.dataset.name || this.ctx : null; }
+  ramp(t, to, sec) { // crossfade de potência constante (seno/cosseno), sem buraco de volume no meio
+    if (!t) return; clearTimeout(t.stopT); t.to = to; sec = Math.max(.05, sec);
+    if (t.g) {
+      const p = t.g.gain, now = Audio2.ctx.currentTime, from = p.value;
+      p.cancelScheduledValues(now); p.setValueAtTime(from, now);
+      for (let i = 1; i <= 12; i++) { const x = i / 12, v = to > from ? from + (to - from) * Math.sin(x * Math.PI / 2) : to + (from - to) * Math.cos(x * Math.PI / 2); p.linearRampToValueAtTime(v, now + x * sec); }
+    } else { // abrindo do disco: sem WebAudio no elemento, vai no volume
+      const a = t.a, from = a.volume, st = performance.now();
+      const step = () => { if (t.to !== to) return; const x = Math.min(1, (performance.now() - st) / (sec * 1000));
+        a.volume = Math.max(0, Math.min(1, (to > from ? from + (to - from) * Math.sin(x * Math.PI / 2) : to + (from - to) * Math.cos(x * Math.PI / 2)) * (Audio2.on ? 1 : 0)));
+        if (x < 1) requestAnimationFrame(step); };
+      step();
+    }
+    if (to === 0) t.stopT = setTimeout(() => t.a.pause(), sec * 1000 + 150);
+    else if (t.a.paused) t.a.play().catch(() => {});
+  },
+  // --- troca de contexto (luta, loja, camada...) ---
+  tick() { const w = this.want(); if (w && w !== this.ctx) { const from = this.ctx; this.ctx = w; this.go(w, this.xfBetween(from, w)); } },
+  xfBetween(a, b) { if (b === 'luta' || b === 'chefe') return 1.2; if (this.ONESHOT.includes(b)) return 1.5; if (a === 'luta' || a === 'chefe') return 3; return 3.5; },
+  go(ctx, xf) {
+    const old = this.cur;
+    if (old) { this.ramp(old, 0, xf); if (!old.one && this.LAYER.includes(old.ctx) && old.ctx !== ctx) this.parked[old.ctx] = { t: old, at: Date.now() }; }
+    let t = null; const pk = this.parked[ctx]; delete this.parked[ctx];
+    if (pk && Date.now() - pk.at < 150000 && !pk.t.a.ended && pk.t.a.duration - pk.t.a.currentTime > 12) t = pk.t; // volta de onde parou
+    else t = this.mk(ctx);
+    if (t) { t.nx = false; this.ramp(t, this.level(ctx), xf); }
+    this.cur = t; this.duck(!!t);
+  },
+  // --- emenda: perto do fim, a próxima faixa do mesmo contexto entra por baixo da cauda desta ---
+  watch() {
+    const t = this.cur; if (!t || t.nx || t.a.paused) return;
+    const a = t.a, d = a.duration; if (!d || !isFinite(d)) return;
+    const left = d - a.currentTime, xf = Math.min(9, Math.max(3, this.info(t.f).xf || 4));
+    if (!t.pre && !t.one && left < xf + 25) t.pre = this.mk(t.ctx);            // pré-carrega a próxima ~25 s antes
+    if (t.one) { if (left < .3) { t.nx = true; this.duck(false); } return; }    // final/morte toca uma vez e acaba
+    if (left <= xf) {
+      t.nx = true; const n = t.pre || this.mk(t.ctx); t.pre = null;
+      this.ramp(t, 0, Math.max(.3, left));                                       // esta sai junto com a própria cauda
+      if (n) { if (!n.g) n.a.volume = 0; n.a.currentTime = 0; this.ramp(n, this.level(t.ctx), xf); } // a próxima sobe no mesmo tempo
+      this.cur = n || t;
+    }
+  },
+  duck(on) { if (SFX.amb.a) SFX.fade(SFX.amb.a, on ? .3 : .55, 2500); }, // com música, o ambiente gravado abaixa
+  setVol(v) { this.vol = v; if (this.cur) this.ramp(this.cur, this.level(this.cur.ctx), .3); },
+  now() { return this.cur && !this.cur.a.paused ? this.cur.n : null; }
 };
-Mus.init(); setInterval(() => Mus.tick(), 600);
+Mus.init();

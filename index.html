@@ -83,11 +83,18 @@
       <div id="top-right">
         <div>
           <button class="mini-btn" onclick="Game.openBag()">MOCHILA</button>
+          <button class="mini-btn" onclick="Cfg.toggle()" id="cfg-btn">CONFIG</button>
+        </div>
+        <div id="cfg">
+          <h3>CONFIGURAÇÕES</h3>
+          <label>MÚSICA <input type="range" id="cfg-mus" min="0" max="100" value="100" oninput="Cfg.vol('mus', this.value)"></label>
+          <label>EFEITOS <input type="range" id="cfg-sfx" min="0" max="100" value="100" oninput="Cfg.vol('sfx', this.value)"></label>
           <button class="mini-btn" onclick="Audio2.toggle()" id="snd-btn">SOM: ON</button>
           <button class="mini-btn" onclick="Fs.toggle()" id="fs-btn">TELA CHEIA</button>
           <button class="mini-btn" onclick="PWA.install()" id="inst-btn" style="display:none">INSTALAR APP</button>
           <button class="mini-btn" onclick="PWA.offline()" id="off-btn" style="display:none">BAIXAR OFFLINE</button>
           <button class="mini-btn" onclick="document.getElementById('dev').classList.toggle('open')">DEV</button>
+          <button class="mini-btn danger" onclick="Cfg.reset()" id="reset-btn">RESETAR TUDO</button>
         </div>
         <div id="dev">
           <button class="mini-btn" onclick="Dev.perc()">+PERC</button>
@@ -112,6 +119,7 @@
         </div>
       </div>
     </div>
+    <div id="mem-l" class="mem"></div><div id="mem-r" class="mem"></div>
     <div id="dialogue">
       <div id="speaker"></div>
       <div id="text"></div>

@@ -69,9 +69,10 @@ const Combat = {
   async start(def) {
     const kind = def.kind || 'rat';
     const baseDmg = def.dmg != null ? def.dmg : WEAPONS[def.weapon].dmg;
-    C = { ...def, kind, active: true, useImgs: false, codeAnim: false, imgFilter: '', imgBase: 1, maxHp: def.hp, baseDmg, dmg: baseDmg, plyrDmg: Game.pDmg(), ea: '1', state: 0, reaction: 0,
+    C = { ...def, kind, active: true, useImgs: false, codeAnim: false, imgFilter: '', imgBase: 1, maxHp: def.hp, baseDmg, dmg: baseDmg, plyrDmg: Game.pDmg(), ea: '1', state: 0, reaction: 0, hist: [], eHist: [],
       nm: def.nm || ({ rat: def.name === 'Ratazana' ? 'a ratazana' : 'o rato', bat: 'o morcego', goblin: 'o goblin', orc: 'o orc' }[kind] || 'o eco'), after: [], bleed: 0, stunned: false,
-      antiDodge: 0, charge: 0, statusCount: 0, mem: { plyrHp: 'Não se lembra', plyrDmg: 'Não se lembra', enemyHp: ['XX', 'XX'], enemyDmg: ['XX', 'XX'] } };
+      antiDodge: 0, charge: 0, statusCount: 0, mem: {}, turn: 0 };
+    Mem.show();
     // Sprites reais se existirem; Ratazana sem sprite = rato escurecido e maior; o resto usa figura procedural
     let files = this.spriteFiles(def);
     if (!files && def.name === 'Ratazana') { files = this.spriteFiles(CFG.enemies.rat); C.imgFilter = 'sepia(.55) contrast(1.3) brightness(.78)'; C.imgBase = 1.14; }
@@ -87,11 +88,16 @@ const Combat = {
     this.setPose('idle');
     if (!SFX.creature(def)) Audio2.tone(58, 1, 'sawtooth', .08);
     const first = !P.metRat && def.name === 'Rato selvagem';
-    if (first) { // story.py: rat_initial_combat_story
+    if (first && Memory.once('rato1')) { // story.py: rat_initial_combat_story
       await narr('E se depara com uma figura assustadora...');
       await narr('Isto te encara profundamente.\nOs olhos estão famintos.\nE a boca está suja de sangue...\nVocê permanece imóvel.');
       await voice(`Você já deve ter percebido, ${P.name}.\nNada aqui é normal.\nNem este rato gigante.`);
-      if (Memory.data.runs <= 2) { await voice('Uma dica, de graça. Olhe o que ele faz *antes* de agir.'); await voice('Quem avança, você desvia. Quem recua, você provoca. Quem debocha... você bate.'); }
+    } else if (first) {
+      await narr(Memory.fresh('rato_volta', ['O rato de sempre. Ou outro igual. Os olhos são os mesmos.', 'Um guincho conhecido. Ele lembra de você? Parece que sim.', 'Ele já está esperando, sentado em cima de algo que um dia teve nome.', 'Um rato do tamanho de um cachorro. Você jura que ele sorri.']));
+      await voice(Memory.fresh('rato_voz', ['Seu velho amigo.', 'Lembra da dica? Ótimo. Eu não vou repetir.', 'Esse aí já comeu um de vocês. Talvez você.', 'Mostre que aprendeu alguma coisa.']));
+    }
+    if (first) {
+      if (Memory.once('dicaLuta')) { await voice('Uma dica, de graça. Olhe o que ele faz *antes* de agir.'); await voice('Quem avança, você desvia. Quem recua, você provoca. Quem debocha... você bate.'); }
     } else if (kind !== 'ghost') await narr(pick({
       rat: [`Olhos vermelhos no escuro. ${def.name} bloqueia o caminho.`, 'Um guincho. Algo grande demais pra ser um rato... é um rato.'],
       bat: ['Um farfalhar no teto. Asas do tamanho de lençóis.', 'Um guincho agudo te arrepia a nuca.'],
@@ -106,12 +112,13 @@ const Combat = {
     }
     while (true) {
       for (const m of C.after.splice(0)) await narr(m);
-      if (P.hp <= 0 && !(await this.voiceSave())) { C.active = false; Text.auto = false; await Game.die(`${C.name}, profundidade ${P.depth}`); return 'dead'; }
+      if (P.hp <= 0 && !(await this.voiceSave())) { C.active = false; Text.auto = false; Mem.hide(); await Game.die(`${C.name}, profundidade ${P.depth}`); return 'dead'; }
       if (C.hp > 0 && C.bleed > 0) { C.bleed--; C.hp = n2(C.hp - .35); this.blood(); GFX.pop('gfx_sangue_2', 'mul', { size: 30, hold: 160 }); await narr(`${cap(C.nm)} perde sangue. (-0.35)`); }
       if (C.hp <= 0) return this.win();
-      this.updateReaction();
+      this.updateReaction(); C.turn++; Mem.draw();
       if (C.hp < .2 * C.maxHp) C.state = 1;
-      C.ea = weighted(['1', '2', '3'], { 0: [65, 25, 10], 1: [35, 45, 20], 2: [40, 40, 20] }[C.state]);
+      C.ea = this.think();
+      if (C.read && !C.toldRead) { C.toldRead = true; C.after.push(pick([`${cap(C.nm)} inclina a cabeça. Está estudando seus movimentos.`, `${cap(C.nm)} parou de reagir no instinto. Ele está *aprendendo* você.`, 'Você repetiu demais. Ele percebeu.'])); }
       this.setPose('idle');
       const hidden = C.special === 'shadow' && P.perception < 3 && !P.vela;
       document.querySelectorAll('#scene-rat .pose').forEach(e => e.classList.toggle('shadowy', hidden));
@@ -132,7 +139,7 @@ const Combat = {
       while (pa === '4') { await this.status(); if (P.hp <= 0) break; pa = await choose(opts); }
       if (P.hp <= 0) continue;
       const r = await this.resolve(pa);
-      if (r === 'flee') { C.active = false; Text.auto = false; return 'flee'; }
+      if (r === 'flee') { C.active = false; Text.auto = false; Mem.hide(); return 'flee'; }
     }
   },
   async clue(t) { Text.auto = true; await narr(t); Text.auto = false; }, // a pista aparece junto com as opções (sem esperar clique); o resto da luta espera
@@ -145,8 +152,8 @@ const Combat = {
     return true;
   },
   async win() {
-    C.active = false; Text.auto = false; P.xp = n2(P.xp + C.xp);
-    if (C.useImgs) { this.setPose('idle'); const vis = document.querySelector('#scene-rat .pose.visible'); if (vis) vis.classList.add('dead'); GFX.pop('gfx_poeira', 'scr', { size: 70, y: 20, rot: 0, hold: 900, op: .8 }); }
+    C.active = false; Text.auto = false; Mem.hide(); P.xp = n2(P.xp + C.xp);
+    if (C.useImgs) { this.setPose('idle'); const vis = document.querySelector('#scene-rat .pose.visible'); if (vis) vis.classList.add('dead'); GFX.pop('gfx_poeira', 'scr', { size: 70, y: 20, rot: 0, hold: 900, op: .8 }); if (/esqueleto|guardiao|carnical|bispo/.test(C.key || '')) GFX.pop('gfx_ossos', 'mul', { size: 60, hold: 500 }); }
     else this.setPose('dodge');
     flash('rgba(255,225,130,.3)', 400); if (!SFX.play('vitoria', .7)) Audio2.tone(300, .9, 'triangle', .08);
     if (P.hasLens && P.perception < 2) P.perception = 2;
@@ -162,8 +169,60 @@ const Combat = {
     if (C.key === 'rainha_aranha') P.tookEgg = false;
     return 'win';
   },
+  // IA: personalidade do bicho + leitura dos seus hábitos + vida baixa + medo do seu combo. Bosses e fundo da mina leem mais rápido.
+  think() {
+    const P0 = { beast: [55, 30, 15], rat: [60, 28, 12], bat: [45, 45, 10], goblin: [35, 30, 35], orc: [65, 15, 20], human: [45, 30, 25], undead: [55, 25, 20], thing: [40, 25, 35], ghost: [40, 40, 20] };
+    let w = (P0[C.kind] || [55, 30, 15]).slice();
+    const hp = C.hp / C.maxHp;
+    if (C.state === 1 || hp < .35) { // ferido: bicho desespera e morde, gente esperta recua
+      if (/beast|rat|orc|undead/.test(C.kind)) { w[0] += 20; w[2] -= 8; } else { w[1] += 25; w[0] -= 10; }
+    }
+    if (C.charge >= 2) { w[0] += 25; w[2] -= 10; }             // você carregou o imprevisível: ele parte pra cima pra quebrar
+    const h = C.hist.slice(-5), smart = Math.min(.85, .25 + P.depth * .07 + (C.boss ? .25 : 0));
+    if (h.length >= 3) {
+      const cnt = { 1: 0, 2: 0, 3: 0 }; h.forEach(a => cnt[a]++);
+      const fav = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0], share = cnt[fav] / h.length;
+      if (share >= .6 && chance(smart)) { // contra o seu hábito: ataque → esquiva; esquiva → provoca; provoca → ataca
+        C.read = true; const ctr = { 1: 1, 2: 2, 3: 0 }[fav]; w[ctr] += 45 * share;
+      }
+      // ele também evita ser lido: não repete a mesma coisa 3x seguidas
+      if (C.eHist.length >= 2 && C.eHist.slice(-2).every(x => x === C.eHist[C.eHist.length - 1])) w[+C.eHist[C.eHist.length - 1] - 1] *= .35;
+    }
+    const ea = weighted(['1', '2', '3'], w.map(x => Math.max(3, x)));
+    C.eHist.push(ea); return ea;
+  },
+  // Janela de esquiva: cada tipo de bicho tem um ritmo FIXO (dá pra aprender). wind = ms até o golpe, win = largura da janela.
+  timing() {
+    const T = { rat: [750, 420], bat: [560, 340], goblin: [900, 380], orc: [1400, 520], beast: [820, 400], human: [1050, 420], thing: [1250, 440], ghost: [1000, 400], undead: [1150, 440] };
+    const O = { aranha: [600, 340], cao: [650, 360], sanguessuga: [1300, 500], limo: [1500, 560], capataz: [1250, 400], rainha_aranha: [700, 330], guardiao: [1600, 460], eco_faminto: [880, 330], mimico: [520, 360], enxame: [620, 380] };
+    let [wind, win] = O[C.key] || T[C.kind] || [900, 400];
+    win += ((WEAPONS[P.weapon] || {}).react || 0) * 500 + (P.reaction || 0) * 120; // armas defensivas alargam a janela
+    if (C.boss) win *= .85;
+    return { wind, win: Math.round(win) };
+  },
+  parry() {
+    const { wind, win } = this.timing(), t = Flow.tok;
+    if (TURBO > 1) return Promise.resolve(chance(.6) ? 'perfect' : 'late');
+    return new Promise(res => {
+      const ov = document.createElement('div'); ov.id = 'parry';
+      ov.innerHTML = '<div class="ring"></div><div class="core"></div>';
+      $('stage').appendChild(ov);
+      const ring = ov.firstChild, t0 = performance.now(), open = wind - win * .55, close = wind + win * .45;
+      ring.style.animationDuration = wind + 'ms';
+      this.setPose('taunt'); if (!SFX.creature(C)) Audio2.tone(90, .4, 'sawtooth', .05); // ele arma o golpe
+      let done = false;
+      const end = r => { if (done) return; done = true; clearTimeout(lateT); clearTimeout(openT); window.removeEventListener('keydown', key, true);
+        ov.classList.add(r); setTimeout(() => ov.remove(), 380); if (t === Flow.tok) res(r); };
+      const hit = e => { e.preventDefault(); e.stopPropagation(); const blk = ev => { ev.stopPropagation(); ev.preventDefault(); }; window.addEventListener('click', blk, true); setTimeout(() => window.removeEventListener('click', blk, true), 450); const dt = performance.now() - t0; end(dt < open ? 'early' : dt <= close ? 'perfect' : 'late'); };
+      const key = e => { if (e.code === 'Space' || e.code === 'Enter') hit(e); };
+      ov.addEventListener('pointerdown', hit); window.addEventListener('keydown', key, true);
+      const openT = setTimeout(() => { ov.classList.add('hot'); this.setPose('attack'); Audio2.tone(620, .06, 'square', .03); }, open);
+      const lateT = setTimeout(() => end('late'), close);
+    });
+  },
   async resolve(pa) {
     const ea = C.ea; let msg = '';
+    if ('123*'.includes(pa)) C.hist.push(pa === '*' ? '1' : pa);
     const nm = C.nm;
     if (pa === '1' || pa === '*') GFX.swing();
     if (pa === '2') SFX.play('esquiva', .5);
@@ -195,10 +254,14 @@ const Combat = {
     } else if (pa === '1' && ea === '3') {
       C.antiDodge = 0; this.setPose('taunt'); this.hurtEnemy(1.25);
       msg = `${nm[0].toUpperCase() + nm.slice(1)} te provoca... você aproveita a brecha e acerta com toda força!`;
-    } else if (pa === '2' && ea === '1') {
-      C.antiDodge = 0; this.setPose('attack');
-      if (chance(this.pReact())) { this.hurtEnemy(1.5); msg = `${nm[0].toUpperCase() + nm.slice(1)} avança! Você esquiva e acerta antes que ele se recomponha!`; }
-      else { Audio2.tone(150, .25, 'sine', .06); msg = `${nm[0].toUpperCase() + nm.slice(1)} avança, mas você esquiva a tempo.`; }
+    } else if (pa === '2' && ea === '1') { // esquiva com timing: o bicho arma o golpe, você toca na janela certa
+      C.antiDodge = 0; const r = await this.parry(), Nm = cap(nm);
+      if (r === 'perfect') {
+        this.setPose('dodge');
+        if (chance(Math.min(.95, this.pReact() + .35))) { this.hurtEnemy(1.5); msg = `*Esquiva perfeita!* ${Nm} acerta o vazio e você revida antes que ele se recomponha!`; }
+        else { Audio2.tone(150, .25, 'sine', .06); msg = `*Esquiva perfeita!* ${Nm} passa raspando por você.`; }
+      } else if (r === 'early') { this.setPose('attack'); this.hurtPlayer(1); msg = `Você se joga cedo demais. ${Nm} espera você cair e acerta.`; }
+      else { this.setPose('attack'); this.hurtPlayer(1); msg = `Tarde demais! ${Nm} te acerta antes de você sair do lugar.`; }
     } else if (pa === '2' && ea === '2') {
       C.antiDodge++;
       if (C.antiDodge > 2) { this.setPose('attack'); this.hurtPlayer(2, 1.3); msg = `${nm[0].toUpperCase() + nm.slice(1)} prevê sua esquiva repetida e te acerta em cheio!`; }
@@ -240,17 +303,14 @@ const Combat = {
       if (ns.length) await ghostSay('ECOS', ns.map(n => `${n}...`).join(' ') + '\nNós também chegamos aqui.');
     }
   },
-  status() { // STATUS: informação custa caro, e a memória envelhece
-    return Modal.open('-=-=-=-= STATUS =-=-=-=-', () => 'O que deseja consultar?', () => {
-      const it = [
-        { label: '[1] Sua vida (ouvir batimentos)', fn: () => { C.statusCount++; C.mem.plyrHp = `${P.hp.toFixed(2)} HP`; return `Você põe a mão no peito...\nVida atual: ${P.hp.toFixed(2)} HP`; } },
-        { label: '[2] Seu dano (ferir a si mesmo)', fn: () => { C.statusCount++; P.hp = n2(P.hp - C.plyrDmg); shake(10); flash('rgba(180,20,20,.45)', 250); Game.hud(); C.mem.plyrDmg = C.plyrDmg.toFixed(2); return `Você se machuca pra testar a letalidade...\nSeu dano: ${C.plyrDmg.toFixed(2)} (você perdeu HP)`; } },
-        { label: '[3] Vida do inimigo (percepção)', fn: () => { C.statusCount++; const lo = n2(pick([.8, .85, .9, .95, 1]) * C.hp), hi = n2(pick([1.2, 1.15, 1.1, 1.05, 1]) * C.hp); C.mem.enemyHp = [lo, hi]; return `Você observa o físico do inimigo...\nEstimativa: ${lo} ~ ${hi} HP`; } },
-        { label: '[4] Dano do inimigo (baixar a guarda)', fn: () => { C.statusCount++; this.setPose('attack'); P.hp = n2(P.hp - C.dmg); shake(18); flash('rgba(200,15,15,.6)', 320); Audio2.hit(1); Game.hud(); C.mem.enemyDmg = [C.weapon || 'Garras', C.dmg]; return `Você baixa a guarda por um momento...\nDano recebido (${C.weapon || 'Garras'}): ${C.dmg}`; } }
-      ];
-      if (C.statusCount >= 1) it.push({ label: '[*] Memória (valores anteriores)', cls: 'special', fn: () => `Sua vida: ${C.mem.plyrHp}\nSeu dano: ${C.mem.plyrDmg}\nInimigo HP: ${C.mem.enemyHp[0]} ~ ${C.mem.enemyHp[1]}\nInimigo dano: ${C.mem.enemyDmg[0]} (${C.mem.enemyDmg[1]})` });
-      it.push({ label: '[5] Voltar à luta', close: true });
-      return it;
-    });
+  status() { // STATUS: informação custa caro. O que você descobre fica gravado na HUD (a sua memória), e envelhece
+    const ok = m => { C.statusCount++; Mem.draw(true); return m; };
+    return Modal.open('-=-=-=-= STATUS =-=-=-=-', () => 'O que deseja consultar?', () => [
+      { icon: 'hp', label: '[1] Sua vida (ouvir batimentos)', fn: () => { C.mem.plyrHp = { v: P.hp.toFixed(2), t: C.turn }; return ok(`Você põe a mão no peito...\nVida atual: ${P.hp.toFixed(2)} HP`); } },
+      { icon: 'dmg', label: '[2] Seu dano (ferir a si mesmo)', fn: () => { P.hp = n2(P.hp - C.plyrDmg); shake(10); flash('rgba(180,20,20,.45)', 250); Game.hud(); C.mem.plyrDmg = { v: C.plyrDmg.toFixed(2), t: C.turn }; return ok(`Você se machuca pra testar a letalidade...\nSeu dano: ${C.plyrDmg.toFixed(2)} (você perdeu isso de vida)`); } },
+      { icon: 'eye', label: '[3] Vida do inimigo (percepção)', fn: () => { const lo = n2(pick([.8, .85, .9, .95, 1]) * C.hp), hi = n2(pick([1.2, 1.15, 1.1, 1.05, 1]) * C.hp); C.mem.enemyHp = { v: `${lo} ~ ${hi}`, t: C.turn }; return ok(`Você observa o físico do inimigo...\nEstimativa: ${lo} ~ ${hi} HP`); } },
+      { icon: 'guard', label: '[4] Dano do inimigo (baixar a guarda)', fn: () => { this.setPose('attack'); P.hp = n2(P.hp - C.dmg); shake(18); flash('rgba(200,15,15,.6)', 320); Audio2.hit(1); Game.hud(); C.mem.enemyDmg = { v: C.dmg.toFixed(2), w: C.weapon || 'Garras', t: C.turn }; return ok(`Você baixa a guarda por um momento. ${cap(C.nm)} não perdoa.\nArma: ${C.weapon || 'Garras'} · Dano: ${C.dmg.toFixed(2)}`); } },
+      { label: '[5] Voltar à luta', close: true }
+    ]);
   }
 };

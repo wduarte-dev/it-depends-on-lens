@@ -1,1 +1,212 @@
-[]
+{
+"capela.mp3": {
+"d": 146.3,
+"xf": 4.0,
+"hard": false,
+"one": false
+},
+"catacumba_1.mp3": {
+"d": 177.8,
+"xf": 3.0,
+"hard": false,
+"one": false
+},
+"catacumba_2.mp3": {
+"d": 148.9,
+"xf": 3.0,
+"hard": false,
+"one": false
+},
+"catacumba_3.mp3": {
+"d": 174.4,
+"xf": 3.3,
+"hard": true,
+"one": false
+},
+"catacumba_4.mp3": {
+"d": 175.8,
+"xf": 3.3,
+"hard": true,
+"one": false
+},
+"cemiterio.mp3": {
+"d": 132.3,
+"xf": 3.0,
+"hard": false,
+"one": false
+},
+"chefe_1.mp3": {
+"d": 149.1,
+"xf": 3.2,
+"hard": true,
+"one": false
+},
+"chefe_2.mp3": {
+"d": 148.4,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"chefe_3.mp3": {
+"d": 172.0,
+"xf": 5.4,
+"hard": true,
+"one": false
+},
+"creditos.mp3": {
+"d": 34.1,
+"xf": 3.0,
+"hard": true,
+"one": true
+},
+"fantasma.mp3": {
+"d": 116.3,
+"xf": 3.9,
+"hard": false,
+"one": false
+},
+"final_eco.mp3": {
+"d": 111.0,
+"xf": 3.8,
+"hard": true,
+"one": true
+},
+"final_nome.mp3": {
+"d": 80.1,
+"xf": 3.3,
+"hard": true,
+"one": true
+},
+"final_saida.mp3": {
+"d": 56.1,
+"xf": 3.3,
+"hard": true,
+"one": true
+},
+"final_silencio.mp3": {
+"d": 135.4,
+"xf": 9.0,
+"hard": true,
+"one": true
+},
+"fogueira.mp3": {
+"d": 146.4,
+"xf": 4.0,
+"hard": false,
+"one": false
+},
+"fungo_1.mp3": {
+"d": 168.8,
+"xf": 3.8,
+"hard": false,
+"one": false
+},
+"fungo_2.mp3": {
+"d": 145.1,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"fungo_3.mp3": {
+"d": 174.5,
+"xf": 3.2,
+"hard": false,
+"one": false
+},
+"fungo_4.mp3": {
+"d": 174.9,
+"xf": 4.4,
+"hard": true,
+"one": false
+},
+"loja.mp3": {
+"d": 114.7,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"luta_1.mp3": {
+"d": 117.3,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"luta_2.mp3": {
+"d": 115.5,
+"xf": 3.6,
+"hard": true,
+"one": false
+},
+"luta_3.mp3": {
+"d": 114.9,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"luta_4.mp3": {
+"d": 118.0,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"morte.mp3": {
+"d": 63.1,
+"xf": 3.0,
+"hard": true,
+"one": true
+},
+"npc.mp3": {
+"d": 103.3,
+"xf": 4.2,
+"hard": true,
+"one": false
+},
+"pedra_1.mp3": {
+"d": 148.1,
+"xf": 4.6,
+"hard": false,
+"one": false
+},
+"pedra_2.mp3": {
+"d": 141.9,
+"xf": 3.0,
+"hard": false,
+"one": false
+},
+"pedra_3.mp3": {
+"d": 176.3,
+"xf": 3.4,
+"hard": true,
+"one": false
+},
+"pedra_4.mp3": {
+"d": 148.1,
+"xf": 3.6,
+"hard": false,
+"one": false
+},
+"titulo.mp3": {
+"d": 173.1,
+"xf": 4.0,
+"hard": false,
+"one": false
+},
+"trono_1.mp3": {
+"d": 178.2,
+"xf": 3.0,
+"hard": false,
+"one": false
+},
+"trono_2.mp3": {
+"d": 165.5,
+"xf": 9.0,
+"hard": true,
+"one": false
+},
+"trono_3.mp3": {
+"d": 173.6,
+"xf": 4.8,
+"hard": true,
+"one": false
+}
+}
