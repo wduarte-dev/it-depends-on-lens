@@ -137,7 +137,7 @@ const SPRITE_EXTRA = [
   ...['guardiao', 'capataz', 'rainha_aranha', 'eco_faminto'].flatMap(e => ['ataque', 'desvio', 'provoca'].map(x => e + '_' + x)), 'final_eco_f', 'final_eco_n', 'status_vida', 'status_dano', 'status_olhar', 'status_guarda', ...[4, 5, 6, 7, 8, 9, 10].map(i => 'pagina_' + i)];
 // efeitos (gfx_) e mãos (mao_) vêm em .webp com transparência de verdade (sem fundo branco/preto); o resto é .jpg
 // BAD: arquivos com defeito (mao_lanca tem fundo bege, não transparente). Tirar daqui quando chegar o novo.
-const BAD = new Set(['mao_lanca']);
+const BAD = new Set([]);
 const probe = name => new Promise(res => { if (BAD.has(name)) return res(); const exts = /^(gfx|mao|status)_/.test(name) ? ['webp', 'jpg'] : ['jpg'];
   const tryExt = i => { if (i >= exts.length) return res(); const im = new Image(); im.onload = () => { SPR[name] = im.src; res(); }; im.onerror = () => tryExt(i + 1); im.src = 'img/' + name + '.' + exts[i]; }; tryExt(0); });
 const spritesReady = Promise.all(SPRITE_LIST.map(probe)).then(() => { if (SPR.titulo) $('title-bg').style.backgroundImage = `url(${SPR.titulo})`; });
