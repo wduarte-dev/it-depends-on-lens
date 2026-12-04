@@ -151,6 +151,7 @@
   .modal .choice { opacity: 1; animation: none; }
 
   /* Título */
+  #title-ver { position: absolute; right: 14px; bottom: 10px; font-size: 11px; letter-spacing: 2px; color: #7a6a55; opacity: .55; pointer-events: none; }
   #title { position: fixed; inset: 0; z-index: 80; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; cursor: pointer; transition: opacity 1.4s; }
   #title.gone { opacity: 0; pointer-events: none; }
   #title h1 { font-family: Georgia, serif; font-weight: normal; font-size: clamp(26px, 5vw, 54px); letter-spacing: 6px; color: #d9cfb8; text-shadow: 0 0 22px rgba(255,120,60,.18); }
