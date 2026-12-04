@@ -105,8 +105,9 @@ const Combat = {
       await narr(`Algo invisível crava as unhas no ${C.name}. Ele sangra antes de você agir.`);
     }
     while (true) {
+      Text.auto = true; // dentro da luta o texto passa sozinho (ritmo de combate)
       for (const m of C.after.splice(0)) await narr(m);
-      if (P.hp <= 0 && !(await this.voiceSave())) { C.active = false; await Game.die(`${C.name}, profundidade ${P.depth}`); return 'dead'; }
+      if (P.hp <= 0 && !(await this.voiceSave())) { C.active = false; Text.auto = false; await Game.die(`${C.name}, profundidade ${P.depth}`); return 'dead'; }
       if (C.hp > 0 && C.bleed > 0) { C.bleed--; C.hp = n2(C.hp - .35); this.blood(); GFX.pop('gfx_sangue_2', 'mul', { size: 30, hold: 160 }); await narr(`${cap(C.nm)} perde sangue. (-0.35)`); }
       if (C.hp <= 0) return this.win();
       this.updateReaction();
@@ -133,19 +134,20 @@ const Combat = {
       while (pa === '4') { await this.status(); if (P.hp <= 0) break; pa = await choose(opts); }
       if (P.hp <= 0) continue;
       const r = await this.resolve(pa);
-      if (r === 'flee') { C.active = false; return 'flee'; }
+      if (r === 'flee') { C.active = false; Text.auto = false; return 'flee'; }
       await wait(1300);
     }
   },
   async voiceSave() {
     if (!CFG.voiceSave || P.saved || P.obedience < 0) return false;
+    Text.auto = false;
     P.saved = true; P.hp = 1; Game.hud(); flash('rgba(0,0,0,.9)', 900, .9); Audio2.tone(70, 1.5, 'sine', .1, true);
     await voice('*Ainda não.* Você não morre antes de chegar lá.');
     await narr('Seu coração volta a bater. Alguém não quer que você morra... ainda.');
     return true;
   },
   async win() {
-    C.active = false; P.xp = n2(P.xp + C.xp);
+    C.active = false; Text.auto = false; P.xp = n2(P.xp + C.xp);
     if (C.useImgs) { this.setPose('idle'); const vis = document.querySelector('#scene-rat .pose.visible'); if (vis) vis.classList.add('dead'); GFX.pop('gfx_poeira', 'scr', { size: 70, y: 20, rot: 0, hold: 900, op: .8 }); }
     else this.setPose('dodge');
     flash('rgba(255,225,130,.3)', 400); if (!SFX.play('vitoria', .7)) Audio2.tone(300, .9, 'triangle', .08);

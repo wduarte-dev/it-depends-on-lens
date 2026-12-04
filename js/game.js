@@ -12,7 +12,7 @@ const Game = {
   pickRes: null,
 
   newRun() {
-    Flow.bump(); V.busy = false;
+    Flow.bump(); V.busy = false; Text.auto = false;
     Memory.data.runs++; Memory.save();
     const cp = CFG.player;
     P = { run: Memory.data.runs, hp: cp.hp, hpmax: cp.hp, weapon: 'Soco', xp: 0, hasLens: false, perception: 0, depth: 0,

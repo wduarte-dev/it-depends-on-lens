@@ -104,9 +104,9 @@ const extrasReady = spritesReady.then(async () => { for (let i = 0; i < SPRITE_E
 
 // ---------- 6. Texto e escolhas ----------
 const Text = {
-  timer: null, full: '', resolve: null, kind: null,
+  timer: null, full: '', resolve: null, kind: null, auto: false, waiting: null, // auto = passa sozinho (luta); senão espera clique/espaço depois de escrever
   say(speaker, text, kind = null, speed = 24) {
-    const t = Flow.tok; clearInterval(this.timer);
+    const t = Flow.tok; clearInterval(this.timer); this.waiting = null;
     const el = $('text'); el.className = kind || ''; $('speaker').textContent = speaker || '';
     this.kind = kind; this.full = text;
     if ((kind === 'voice' || kind === 'thing') && text.length > 3 && chance(.55)) SFX.play('sussurro', kind === 'thing' ? .6 : .32, { echo: true, rate: kind === 'thing' ? .7 : 1 });
@@ -114,7 +114,11 @@ const Text = {
     el.textContent = '';
     return new Promise(res => {
       let i = 0;
-      const done = () => { clearInterval(this.timer); this.timer = null; el.innerHTML = this.render(text); this.skip = null; setTimeout(() => { if (t === Flow.tok) res(); }, 120 / TURBO); };
+      const done = () => { clearInterval(this.timer); this.timer = null; el.innerHTML = this.render(text); this.skip = null;
+        if (this.auto || TURBO > 1) { setTimeout(() => { if (t === Flow.tok) res(); }, 120 / TURBO); return; }
+        el.insertAdjacentHTML('beforeend', ' <span class="more">▼</span>');
+        this.waiting = () => { this.waiting = null; const m = el.querySelector('.more'); if (m) m.remove(); if (t === Flow.tok) res(); };
+      };
       this.skip = done;
       this.timer = setInterval(() => {
         const ch = plain[i++]; if (ch === undefined) return done();
@@ -125,10 +129,24 @@ const Text = {
     });
   },
   render(t) { const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); return esc(t).replace(/\*([^*]+)\*/g, (_, w) => w.split('').map(c => c === ' ' ? ' ' : `<span class="sh">${c}</span>`).join('')); },
-  clear() { clearInterval(this.timer); $('text').textContent = ''; $('speaker').textContent = ''; }
+  clear() { clearInterval(this.timer); this.waiting = null; $('text').textContent = ''; $('speaker').textContent = ''; },
+  advance() { if (this.skip) this.skip(); else if (this.waiting) this.waiting(); } // 1º clique termina de escrever, 2º passa
 };
-$('text').addEventListener('click', () => Text.skip && Text.skip());
-addEventListener('keydown', e => { if (e.key === ' ' && Text.skip) { e.preventDefault(); Text.skip(); } });
+// Clique em qualquer lugar da tela (fora de botões/menus) ou Espaço/Enter passa o diálogo
+document.addEventListener('click', e => { if (!e.target.closest('#choices,#modal,.mini-btn,#title,#dev,#page,#cutscene,button,input,select')) Text.advance(); });
+addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest('button,input,select') && (Text.skip || Text.waiting)) { e.preventDefault(); Text.advance(); } });
+
+// Tela cheia
+const Fs = {
+  on() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
+  toggle() {
+    const d = document, el = d.documentElement;
+    if (this.on()) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+    else { const f = el.requestFullscreen || el.webkitRequestFullscreen; if (f) f.call(el).catch(() => {}); }
+  },
+  sync() { const b = $('fs-btn'); if (b) b.textContent = this.on() ? 'SAIR DA TELA CHEIA' : 'TELA CHEIA'; fitFrame(); }
+};
+document.addEventListener('fullscreenchange', () => Fs.sync()); document.addEventListener('webkitfullscreenchange', () => Fs.sync());
 
 const voice = (t) => Text.say(P && P.voiceName ? P.voiceName : 'A VOZ', t, 'voice');
 const ghostSay = (who, t) => Text.say(who, t, 'ghost');
