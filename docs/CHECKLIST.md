@@ -35,7 +35,8 @@
 - [x] **6 eventos dinâmicos novos** (`roleta_coronel`, `fenda_viva`, `mae_ouro`, `gas_grisu`, `mesa_brandt`, `fogueira_falsa`) + prompts de sala em `docs/PROMPTS.md`.
 - [x] **5 lutas diferentes** (`cego_lamparina`, `espelho_vivo`, `afogado_mare`, `gigante_fungo`, `sino_brasa`) + prompts (4 poses cada + músicas) enviados em bloco copiável.
 - [x] **Assets da expansão v1.1 integrados em `wip/v1.1-expansao`**: 5 bichos novos (4 poses cada, 20 `.jpg`), 6 salas novas, 10 painéis novos (36 sprites em `img/` + ajuste em `Combat.BODY`) e 17 músicas novas niveladas em `mus/` + `mus/index.json` + `assets.json` (440 arquivos).
-- [ ] **Pendente antes de mesclar na `main`**: aprovação visual dos screenshots in-game (Playwright), geração dos ambientes novos (`amb_inundado`, `amb_magico`, `amb_infernal`) / novos SFX via ElevenLabs (aguardando chave API) e script Python antigo dos ícones nos botões.
+- [x] **Áudio parcial v1.1 integrado (ElevenLabs)**: ambiente `amb_inundado` + SFX `clique` e `explosao` gerados e convertidos para `sfx/*.ogg` + `.mp3` (6 arquivos novos), ligados em `SFX.ambAvail` / `SFX.files` / `js/special.js` e `assets.json` (446 arquivos).
+- [ ] **Pendente antes de mesclar na `main`**: ambientes `amb_magico` e `amb_infernal` (a serem gerados pelo dono no Google Flow Music), script Python antigo dos ícones nos botões e aprovação/liberação do dono para mesclar `wip/v1.1-expansao` na `main`.
 
 ## Testes
 - Robôs por `file://` (Playwright), em `tools/robo/` (ver README de lá): `ai_test.js` (3 perfis: obediente, rebelde, leitor) e `qte.js` (QTEs sem turbo, esconder o título antes de clicar).

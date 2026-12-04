@@ -469,7 +469,7 @@ const Special = {
       const shot = chambers.shift();
       if (c === 's') {
         if (!shot) {
-          Audio2.tone(820, .06, 'square', .04); P.xp = n2(P.xp + 1.2); Game.hud();
+          if (!SFX.play('clique', .85)) Audio2.tone(820, .06, 'square', .04); P.xp = n2(P.xp + 1.2); Game.hud();
           await narr('Clique. Câmara vazia. Suas mãos param de tremer. (+1.2 XP)');
         } else {
           if (!SFX.play('tiro', .9)) Audio2.noise(.35, .7, 1800, .4);
@@ -485,7 +485,7 @@ const Special = {
           await Game.offerWeapon(Game.rollLoot(2), 'Sob a farda rasgada');
           return;
         } else {
-          Audio2.tone(760, .06, 'square', .04); P.xp = n2(Math.max(0, P.xp - .4)); Game.hud();
+          if (!SFX.play('clique', .85)) Audio2.tone(760, .06, 'square', .04); P.xp = n2(Math.max(0, P.xp - .4)); Game.hud();
           await narr('Clique. Vazio. O maxilar do esqueleto parece rir de você. (-0.4 XP)');
         }
       }
@@ -563,7 +563,7 @@ const Special = {
       await narr('Passo por passo, você sai do bolsão de gás sem uma faísca. (+0.6 XP)');
     } else if (c === 'c') {
       if (chance(.55)) {
-        flash('rgba(255,110,20,.85)', 650, .7); shake(26); Audio2.noise(.6, .7, 450, .8); hurt(2.5);
+        flash('rgba(255,110,20,.85)', 650, .7); shake(26); if (!SFX.play('explosao', .9)) Audio2.noise(.6, .7, 450, .8); hurt(2.5);
         await narr('O grisu explode num clarão azul! O calor derruba você contra a rocha. (-2.5 HP)');
         if (!(await survive('Explosão de gás grisu'))) return 'dead';
       } else {
