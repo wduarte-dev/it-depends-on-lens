@@ -20,13 +20,16 @@ const Mus = {
   },
   info(f) { return (this.meta && this.meta[f]) || {}; },
   cands(ctx) { return [ctx, ...[1, 2, 3, 4, 5, 6].map(i => ctx + '_' + i)].filter(n => !this.dead.has(n) && this.file(n)); },
-  level(ctx) { return (this.LEVEL[ctx] || .42) * this.vol; },
+  level(ctx) { return (this.LEVEL[ctx] || this.LEVEL[ctx.split('_')[0]] || .42) * this.vol; },
   want() {
     if (!Audio2.ctx) return null;
     if (!P) return 'titulo';
     if (this.mood) return this.mood;
     if (P.dead) return 'morte';
-    if (C && C.active) return C.boss ? 'chefe' : 'luta';
+    if (C && C.active) { // chefe com trilha própria (mus/chefe_guardiao.mp3...) e luta por camada (mus/luta_fungo_1.mp3...), senão a geral
+      const L = P.depth <= 3 ? 'pedra' : P.depth <= 5 ? 'catacumba' : 'fungo', k = C.boss ? 'chefe_' + C.key : 'luta_' + L;
+      return this.cands(k).length ? k : C.boss ? 'chefe' : 'luta';
+    }
     if (!P.depth) return 'titulo';
     if (V.scene === 'campfire') return 'fogueira';
     return P.depth >= CFG.throneDepth ? 'trono' : P.depth <= 3 ? 'pedra' : P.depth <= 5 ? 'catacumba' : 'fungo';
@@ -71,7 +74,7 @@ const Mus = {
   },
   // --- troca de contexto (luta, loja, camada...) ---
   tick() { const w = this.want(); if (w && w !== this.ctx) { const from = this.ctx; this.ctx = w; this.go(w, this.xfBetween(from, w)); } },
-  xfBetween(a, b) { if (b === 'luta' || b === 'chefe') return 1.2; if (this.ONESHOT.includes(b)) return 1.5; if (a === 'luta' || a === 'chefe') return 3; return 3.5; },
+  xfBetween(a, b) { if (/^(luta|chefe)/.test(b)) return 1.2; if (this.ONESHOT.includes(b)) return 1.5; if (/^(luta|chefe)/.test(a || '')) return 3; return 3.5; },
   go(ctx, xf) {
     const old = this.cur;
     if (old) { this.ramp(old, 0, xf); if (!old.one && this.LAYER.includes(old.ctx) && old.ctx !== ctx) this.parked[old.ctx] = { t: old, at: Date.now() }; }

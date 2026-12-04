@@ -117,6 +117,23 @@ Mesmo bloco de estilo. Horizontal = 2752x1536 `.jpg`, igual às salas. O código
 | `chefe_1` | Boss fight in the dark. Massive low drums, choir-like pads (no words), pounding bone percussion, a tolling bell on the downbeat, relentless, 100 BPM. 2:30 loop. |
 | `chefe_2` | Boss fight with dread and speed: tremolo strings, distorted low drone, hammering stone anvil, bell and breathy whispers, 130 BPM. 2:30 loop. |
 
+
+### 2E. Lote de dezembro: luta por camada e chefe com tema próprio
+Já ligado no código: se existir `luta_<camada>_N`, a luta naquela camada usa essas faixas; se existir `chefe_<chave>`, aquele chefe tem a trilha dele. Sem os arquivos, cai em `luta_N` / `chefe_N` (em baralho, sem repetir). Depois de soltar em `mus/`, rodar `python3 tools/audio/musica.py` pra cortar, nivelar e atualizar o `mus/index.json`.
+
+| Arquivo | Prompt (bloco de estilo + isto) |
+|---|---|
+| `luta_pedra_1` | D minor, 112 BPM. Fight in cold stone tunnels: pickaxe-on-rock percussion as the beat, plucked viola caipira ostinato, low drone stabs. Tense, dry, close. 2:00 loop. |
+| `luta_pedra_2` | D minor, 118 BPM. Rocks clattering like a drum kit, tremolo low strings, quick breaths of wind, short sharp hits. 2:00 loop. |
+| `luta_catacumba_1` | B-flat minor, 104 BPM. Fight among bones: rattling bone percussion, bowed bass pulsing, tolling bell on every bar, wordless choir pad rising. 2:00 loop. |
+| `luta_catacumba_2` | B-flat minor, 96 BPM. Heavy coffin-lid hits, scraping chains, detuned organ stabs, slow and crushing. 2:00 loop. |
+| `luta_fungo_1` | F-sharp minor, 108 BPM. Fight in wet fungus caves: squelching organic percussion, pulsing sub bass, glassy harmonics swirling, sick and frantic. 2:00 loop. |
+| `luta_fungo_2` | F-sharp minor, 122 BPM. Insect clicks as hi-hat, buzzing drone, reversed swells, claustrophobic. 2:00 loop. |
+| `chefe_guardiao` | C minor, 96 BPM. The Bone Guardian, twelve dead miners fused into one: twelve-stroke bell motif, huge bone drums, wordless male choir of miners, march-like and sacred. 2:30 loop. |
+| `chefe_eco_faminto` | Any minor key, 126 BPM. Made of the player's own dead echoes: layered whispers without words, stuttering reversed fragments of the exploration themes, glitchy music box, frantic heartbeat drums. 2:30 loop. |
+| `chefe_rainha_aranha` | F-sharp minor, 132 BPM. Spider queen: skittering pizzicato strings, clicking percussion, high sustained harmonics, venomous and fast. 2:30 loop. |
+| `chefe_capataz` | D minor, 100 BPM. The foreman Bento Ferraz: anvil and sledgehammer beat, work-song rhythm without words, rusted chains, angry viola caipira strums. 2:30 loop. |
+
 ### 2C. Lugares e eventos (uma trilha cada, loop)
 | Arquivo | Prompt |
 |---|---|
