@@ -79,7 +79,7 @@ const Special = {
       if (c === 'n') return;
       thrown++;
       if (c === 'x') {
-        P.xp = n2(P.xp - .6); Game.hud(); Audio2.tone(900, .4, 'sine', .04, true);
+        P.xp = n2(P.xp - .6); Game.hud(); if (!SFX.play('agua', .8)) Audio2.tone(900, .4, 'sine', .04, true);
         await narr('Você fecha os olhos e solta o que aprendeu lá dentro. Demora pra ouvir o fundo.');
         if (chance(.4)) { flash('rgba(255,215,120,.4)', 500); await Game.offerWeapon(makeWeapon(pick(LOOT(2).concat(LOOT(3))), weighted(['raro', 'lendario'], [3, 1])), 'O poço devolve'); }
         else if (chance(.4)) { addItem('dente'); await narr('O poço devolve... um dente. Alguém pediu isso também. (+1 dente)'); }
@@ -121,7 +121,7 @@ const Special = {
     await voice(pick(['Espelhos mentem mais que eu.', 'Não fique olhando. Você não vai gostar do que tem atrás.']));
     const c = await choose([{ label: '[ Quebrar e levar um caco ]', id: 'q', cls: 'ghostc' }, { label: '[ Seguir ]', id: 'n' }]);
     if (c === 'q') {
-      Audio2.noise(.6, .5, 3200, .7); shake(10); hurt(.5);
+      if (!SFX.play('vidro', .8)) Audio2.noise(.6, .5, 3200, .7); shake(10); hurt(.5);
       addItem('caco', 3); await narr('O vidro corta seus dedos. O caco fica quente quando a Voz fala.\n(Caco de espelho: embaça quando ela mente. 3 usos)');
       await voice('Devolva isso.');
     }
@@ -232,8 +232,8 @@ const Special = {
     if (P.perception >= 3) opts.unshift({ label: '[ Usar a Lente nos gatilhos ]', id: 'l', cls: 'ghostc' });
     const c = await choose(opts);
     if (c === 'l') { await narr('As placas falsas brilham vermelho, fraquinho. Você pisa só nas outras.'); if (chance(.85)) { await narr('Passou limpo.'); return; } await narr('...quase. A Lente erra às vezes.'); hurt(1); }
-    else if (c === 'd') { if (chance(.2)) { Audio2.noise(.2, .6, 1500, 2); hurt(1.5); await narr('Clique. Uma ponta sai da parede e rasga seu braço. (-1.5 HP)'); } else await narr('Um passo de cada vez. Nada acontece. Nada.'); }
-    else { if (chance(.5)) { Audio2.noise(.2, .6, 1500, 2); hurt(2.5); await narr('Clique-clique-clique. Pontas por todo lado. Você passa, mas não inteiro. (-2.5 HP)'); } else await narr('Você corre sem pensar. As pontas saem atrás de você, tarde demais.'); P.xp = n2(P.xp + .6); Game.hud(); }
+    else if (c === 'd') { if (chance(.2)) { SFX.play('armadilha', .8) || Audio2.noise(.2, .6, 1500, 2); hurt(1.5); await narr('Clique. Uma ponta sai da parede e rasga seu braço. (-1.5 HP)'); } else await narr('Um passo de cada vez. Nada acontece. Nada.'); }
+    else { if (chance(.5)) { SFX.play('armadilha', .8) || Audio2.noise(.2, .6, 1500, 2); hurt(2.5); await narr('Clique-clique-clique. Pontas por todo lado. Você passa, mas não inteiro. (-2.5 HP)'); } else await narr('Você corre sem pensar. As pontas saem atrás de você, tarde demais.'); P.xp = n2(P.xp + .6); Game.hud(); }
     if (!(await survive('Armadilha do corredor'))) return 'dead';
   },
 
@@ -246,7 +246,7 @@ const Special = {
       const c = await choose(opts);
       if (c === 'n') { await Text.say('ESQUELETO', pick(['Volta quando tiver mais carne.', 'A casa agradece.', 'Covarde. Como o lanterneiro.'])); return; }
       const bet = c === 'all' ? P.xp : c, cheat = P.perception >= 3 && chance(.3);
-      Audio2.noise(.15, .3, 2000, 2); await wait(300); Audio2.noise(.12, .3, 2400, 2);
+      if (!SFX.play('dados', .8)) { Audio2.noise(.15, .3, 2000, 2); await wait(300); Audio2.noise(.12, .3, 2400, 2); } else await wait(700);
       const a = 1 + Math.floor(Math.random() * 6), b = 1 + Math.floor(Math.random() * 6), win = (a + b) % 2 === 0 && !(chance(.12) && !cheat);
       if (cheat) await narr('A Lente mostra: o esqueleto da esquerda troca um dado na manga. Você segura o pulso dele.');
       if (win || cheat) {
@@ -314,7 +314,7 @@ const Special = {
     const cost = () => n2(.8 + P.wpnBonus * 2.5);
     await Modal.open('-=-= FORJA =-=-', () => `Arma: ${P.weapon} (dano ${Game.pDmg()})\nMelhoria atual: +${n2(P.wpnBonus)}\nSua XP: ${n2(P.xp)}`, () => {
       const a = WEAPONS[P.weapon] || {}, it = [
-        { label: `[ Afiar: +0.2 de dano — ${cost()} XP ]`, disabled: P.weapon === 'Soco' || P.xp < cost() || P.wpnBonus >= .8, fn: () => { P.xp = n2(P.xp - cost()); P.wpnBonus = n2(P.wpnBonus + .2); Game.hud(); Audio2.noise(.15, .5, 3500, 4); return `Clang. Clang. ${P.weapon} sai mais afiada.`; } }];
+        { label: `[ Afiar: +0.2 de dano — ${cost()} XP ]`, disabled: P.weapon === 'Soco' || P.xp < cost() || P.wpnBonus >= .8, fn: () => { P.xp = n2(P.xp - cost()); P.wpnBonus = n2(P.wpnBonus + .2); Game.hud(); if (!SFX.play('forja', .8)) Audio2.noise(.15, .5, 3500, 4); return `Clang. Clang. ${P.weapon} sai mais afiada.`; } }];
       if (a.uses) it.push({ label: `[ Consertar (${P.wpnUses}/${a.uses} golpes) — 0.4 XP ]`, disabled: P.xp < .4 || P.wpnUses >= a.uses, fn: () => { P.xp = n2(P.xp - .4); P.wpnUses = a.uses; Game.hud(); return 'Remendada. Aguenta mais umas pancadas.'; } });
       if (a.ammo) it.push({ label: `[ Fundir balas (${P.ammo}/${a.ammo}) — 0.8 XP ]`, disabled: P.xp < .8 || P.ammo >= a.ammo, fn: () => { P.xp = n2(P.xp - .8); P.ammo = a.ammo; Game.hud(); return 'Chumbo derretido em forminhas de pedra. Três balas novas.'; } });
       if (ARSENAL[P.weapon] && P.weapon !== 'Soco' && !a.rarity && ARSENAL[P.weapon].tier < 3)
@@ -373,7 +373,7 @@ const Special = {
     await narr('A chave do olho esquenta na sua mão. As duas pupilas se procuram.');
     const c = await choose([{ label: '[ Abrir: atalho pro trono ]', id: 'a', cls: 'special' }, { label: '[ Abrir: a câmara de Brandt ]', id: 'b', cls: 'ghostc' }, { label: '[ Não agora ]', id: 'n' }]);
     if (c === 'n') return;
-    P.items.chave--; Audio2.tone(70, 1.5, 'sawtooth', .09, true); shake(14);
+    P.items.chave--; if (!SFX.play('correntes', .9)) Audio2.tone(70, 1.5, 'sawtooth', .09, true); shake(14);
     if (c === 'a') { P.depth = CFG.throneDepth - 1; Game.hud(); await narr('As correntes caem. Um túnel reto, descendo. Você sente o cheiro de osso velho.'); await voice('Você *achou* o caminho. Ninguém acha.'); return; }
     await narr('Uma oficina pequena. Mesas, lentes quebradas, desenhos. Num banco, um casaco de engenheiro dobrado.');
     await narr('Num caderno: "O vidro e a coroa vieram do mesmo veio. A lente não acha ouro. A lente acha *ele*. — A.B."');
@@ -400,7 +400,7 @@ const Special = {
     const c = await choose([{ label: '[ Atravessar ]', id: 'a' }, { label: '[ Atravessar com cuidado (−0.3 XP de tempo) ]', id: 'c', disabled: P.xp < .3 }, { label: '[ Pular no escuro ]', id: 'p', cls: 'danger' }]);
     if (c === 'c') { P.xp = n2(P.xp - .3); Game.hud(); if (chance(.9)) { await narr('Tábua por tábua. A corda geme, mas segura.'); return; } }
     if (c === 'p' || chance(.3)) {
-      Audio2.noise(1.2, .4, 300, .5); shake(30); $('blackout').classList.add('on');
+      SFX.play('queda', .9) || Audio2.noise(1.2, .4, 300, .5); shake(30); $('blackout').classList.add('on');
       await narr(c === 'p' ? 'Você pula. O estômago sobe. O escuro não acaba.' : 'Uma tábua quebra. Você cai.');
       await wait(900); $('blackout').classList.remove('on');
       hurt(c === 'p' ? 3 : 2); if (!(await survive('Caiu da ponte'))) return 'dead';
@@ -417,7 +417,7 @@ const Special = {
     await voice('Não toque. Ele chama coisas.');
     const c = await choose([{ label: '[ Tocar o sino ]', id: 't', cls: 'danger' }, { label: '[ Seguir em silêncio ]', id: 'n' }]);
     if (c !== 't') return;
-    Audio2.tone(196, 4, 'triangle', .14, true); Audio2.tone(293, 3.5, 'sine', .06, true); shake(10);
+    if (!SFX.play('sino', 1, { exact: true, echo: true })) { Audio2.tone(196, 4, 'triangle', .14, true); Audio2.tone(293, 3.5, 'sine', .06, true); } shake(10);
     await narr('BLÉÉÉÉM. O som desce pela mina inteira. E alguma coisa responde.');
     if (Memory.data.deaths.length && chance(.35)) { await narr('A chama fica azul.'); await Ghost.run(); return 'end'; }
     const pool = Object.entries(CFG.enemies).filter(([k, e]) => e.w > 0 && !e.boss && P.depth >= e.minDepth && P.depth <= (e.maxDepth || 99));

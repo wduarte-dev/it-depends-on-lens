@@ -45,7 +45,7 @@ const Page = {
     const d = DIARY[i];
     $('page-paper').style.backgroundImage = SPR['pagina_' + (i + 1)] ? `url(${SPR['pagina_' + (i + 1)]})` : 'linear-gradient(#d8ccb0,#b9a982)';
     $('page-ink').innerHTML = `<b>${d.title}</b>` + Text.render(d.text);
-    $('page').classList.add('open'); Audio2.noise(.4, .12, 2500, .6);
+    $('page').classList.add('open'); if (!SFX.play('pagina', .8)) Audio2.noise(.4, .12, 2500, .6);
     return new Promise(res => { this.res = res; });
   },
   close() { $('page').classList.remove('open'); Audio2.noise(.3, .1, 2200, .6); if (this.res) { const r = this.res; this.res = null; r(); } }
@@ -93,7 +93,7 @@ const Story = {
   },
   async postCredits() { // depois do O Nome: a pedra rachada pulsa uma vez
     $('blackout').classList.add('on'); setLight(0); await wait(2200);
-    const p = $('stone'); p.classList.add('on'); Audio2.tone(40, 3, 'sine', .25); Audio2.heartbeat(0);
+    const p = $('stone'); p.classList.add('on'); if (!SFX.play('pedra', 1, { exact: true })) Audio2.tone(40, 3, 'sine', .25); Audio2.heartbeat(0); SFX.ambient(null); SFX.spot(null);
     setTimeout(() => Audio2.tone(36, 2, 'sine', .2), 900);
     await wait(2600);
     await Text.say('???', 'Bem-vindo novamente ao jogo.', 'thing', 70);

@@ -95,7 +95,7 @@ const Game = {
     await voice('Seu inventário. Poderá acessá-lo em ocasiões específicas... Seja cauteloso.');
     await voice('...\nAcenda o isqueiro.');
     await choose([{ label: '[ Acender o isqueiro ]', id: 1, cls: 'special' }]);
-    Audio2.lighter(); flash('rgba(255,170,80,.5)', 500, .45);
+    Audio2.lighter(); flash('rgba(255,170,80,.5)', 500, .45); SFX.forScene('room');
     if (SPR.isqueiro) {
       roomSet('isqueiro'); document.querySelectorAll('.scene').forEach(s => s.classList.toggle('active', s.id === 'scene-room'));
       await wait(250); $('blackout').classList.remove('on'); setLight(this.lightR());
@@ -209,7 +209,7 @@ const Game = {
       plan = this.planCross();
       await goScene(plan.img ? 'fork' : 'cross', () => this.renderCross(plan));
     }
-    if (P.lieNote) { const ln = P.lieNote; P.lieNote = null; await narr(`(Ele disse que lá tinha ${ln}. Não tinha.)`); if (P.caught === 2) await voice('Você está prestando atenção demais.'); }
+    if (P.lieNote) { const ln = P.lieNote; P.lieNote = null; SFX.play('mentira', .7); await narr(`(Ele disse que lá tinha ${ln}. Não tinha.)`); if (P.caught === 2) await voice('Você está prestando atenção demais.'); }
     if (P.depth === 5 && P.hasLens && P.perception < 3) { P.perception = 3; this.hud(); await narr('Seus olhos se acostumam ao escuro. A Lente parece mais nítida.'); }
     const anyGlow = plan.ents.some(e => e.glow);
     if (anyGlow && !P.toldGlow) { P.toldGlow = true; await voice('Vermelho é conflito. Amarelo é comércio. *Provavelmente.*'); }
@@ -277,7 +277,7 @@ const Game = {
   async die(cause, img) {
     P.dead = true;
     if (SPR[img || 'morte']) { $('room-img').src = SPR[img || 'morte']; await goScene('room', () => roomSet(img || 'morte')); } shake(28); flash('rgba(190,0,0,.85)', 900, .7); Audio2.hit(1.6); Audio2.tone(42, 2.2, 'sawtooth', .12);
-    Audio2.heartbeat(0); setLight(9);
+    Audio2.heartbeat(0); setLight(9); SFX.play('morte', .9, { exact: true }); SFX.ambient(null);
     await narr('Sua visão escurece.');
     await voice(pick(['Mais um.', 'Que pena. Você estava indo tão bem.', 'Eu te avisei.', 'Tudo bem. Sempre cai outro.']));
     await narr('Antes do fim, você risca uma última mensagem na pedra. Alguém vai ler.');
@@ -298,7 +298,7 @@ const Game = {
       const its = Object.keys(P.items).filter(k => P.items[k] > 0 && ITEMS[k] && !ITEMS[k].use).map(k => `${ITEMS[k].name}${P.items[k] > 1 ? ' x' + P.items[k] : ''}`).join(', ');
       return `Arma: ${P.weapon} (dano ${Game.pDmg()})${tr ? '\n' + tr : ''}${extra}\nCurativos: ${P.bag.curativo} · XP: ${n2(P.xp)}${its ? '\nItens: ' + its : ''}${pg ? `\nPáginas do diário: ${pg}/3` : ''}\n\nRecados dos mortos:\n${notes}`;
     }, () => [
-      { icon: 2, label: `[ Usar curativo (+3 HP) ]`, disabled: !P.bag.curativo || (C && C.active), fn: () => { P.bag.curativo--; P.hp = Math.min(P.hpmax, n2(P.hp + 3)); this.hud(); Audio2.tone(330, .5, 'sine', .06); return 'Você enfaixa as feridas. A respiração fica mais leve.'; } },
+      { icon: 2, label: `[ Usar curativo (+3 HP) ]`, disabled: !P.bag.curativo || (C && C.active), fn: () => { P.bag.curativo--; P.hp = Math.min(P.hpmax, n2(P.hp + 3)); this.hud(); if (!SFX.play('cura', .7)) Audio2.tone(330, .5, 'sine', .06); return 'Você enfaixa as feridas. A respiração fica mais leve.'; } },
       ...Object.keys(ITEMS).filter(k => ITEMS[k].use && P.items[k] > 0).map(k => ({ icon: ITEMS[k].icon, cls: 'item', label: `[ ${k === 'vela' ? 'Acender' : 'Comer'}: ${ITEMS[k].name} (${P.items[k]}) ]`, disabled: (C && C.active) || V.busy, fn: () => this.useItem(k) })),
       ...(pg ? [{ icon: 11, label: '[ Reler o diário ]', disabled: C && C.active, fn: () => { Modal.close(); (async () => { for (const i of Memory.data.pages.slice().sort()) await Page.show(i); })(); return ''; } }] : []),
       { label: '[ Fechar ]', close: true }

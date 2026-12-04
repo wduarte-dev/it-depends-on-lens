@@ -1,6 +1,8 @@
 # Plano de integração dos sprites
 
-135 sprites no repo. Os marcados **[ok]** já entram sozinhos pelo `SPRITE_LIST` do `index.html`. O resto precisa de código.
+> **Status (dez/2026):** §1, §2, §3 e §4 integrados. Salas em `js/special.js`, história em `js/story.js`. Ainda faltam só os sprites marcados como "faltam" (cat_sarcofago, cat_buraco, cat_capela, fun_garganta e os GFX extras): o código já procura por eles e usa sozinho quando aparecerem em `img/`.
+
+Sprites ficam em `img/`. Todos entram sozinhos pelo `SPRITE_LIST`/`SPRITE_EXTRA` de `js/visual.js`.
 
 ## Já integrados [ok]
 `rato*`, `fogueira`, `bau`, `bau_aberto`, `caverna_bifurcacao`, `caverna_0/1/2`, `caverna_maos/poco/porta/altar`, `fantasma*`, `npc*`, `mercador`, `trono`, `trono_homem`, `sala_vazia`, `isqueiro`, `lanca`, `morte`, `titulo`, `itens`, `final_eco/silencio/nome`, `goblin_*`, `morcego_*`, `orc_*`, `ratazana_*` (4 poses cada).

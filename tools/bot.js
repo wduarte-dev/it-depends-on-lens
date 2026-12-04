@@ -24,9 +24,11 @@ const secs = +(process.argv[2] || 60), port = process.argv[3] || 8765;
       r.choices = [...document.querySelectorAll('#choices .choice')].filter(b => !b.disabled).map(b => b.textContent);
       r.mchoices = [...document.querySelectorAll('#modal-grid .choice')].filter(b => !b.disabled).map(b => b.textContent);
       r.cut = !!document.querySelector('#cutscene.open');
+      r.title = !document.getElementById('title').classList.contains('gone');
       return r;
     });
     if (st.text !== lastText) { lastText = st.text; stuck = 0; log.push(`[${st.P && st.P.run}|d${st.P && st.P.depth}|hp${st.P && st.P.hp}|${st.scene}] ${st.sp ? st.sp + ': ' : ''}${st.text.slice(0, 140).replace(/\n/g, ' / ')}`); } else stuck++;
+    if (st.title) { await pg.click('#title'); continue; }
     if (st.page) { await pg.click('#page'); continue; }
     if (st.cut) { await pg.click('#cutscene'); continue; }
     if (st.modal) {
@@ -36,7 +38,7 @@ const secs = +(process.argv[2] || 60), port = process.argv[3] || 8765;
     if (st.name) { await pg.fill('#name-in', 'Robo' + Math.floor(Math.random() * 9)); await pg.press('#name-in', 'Enter'); continue; }
     if (st.choices.length) {
       // evita recusar a lente/trono (morte boba) na maioria das vezes
-      let opts = st.choices.map((c, i) => i).filter(i => !/Recusar/.test(st.choices[i]) || Math.random() < .05);
+      let opts = st.choices.map((c, i) => i).filter(i => !/Recusar|Subir/.test(st.choices[i]) || Math.random() < .05);
       if (!opts.length) opts = [0];
       const i = opts[Math.floor(Math.random() * opts.length)];
       seen.add(st.choices[i].replace(/\(.*?\)|\d+(\.\d+)?/g, '').trim());

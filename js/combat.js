@@ -50,13 +50,13 @@ const Combat = {
     if (a.ammo && P.ammo <= 0) d *= .45 / a.dmg; // sem balas: coronhada
     if (a.vs && a.vs[C.kind]) d *= a.vs[C.kind];
     if (C.special === 'nofist' && P.weapon === 'Soco') { d *= .4; if (!C.toldFist) { C.toldFist = true; C.after.push('Seu punho afunda no piche. Quase não faz efeito.'); } }
-    if (a.crit && chance(a.crit)) { d *= 2; C.after.push('*CRÍTICO!*'); GFX.pop('gfx_impacto', 'mul', { size: 64 }); }
+    if (a.crit && chance(a.crit)) { d *= 2; SFX.play('critico', .8); C.after.push('*CRÍTICO!*'); GFX.pop('gfx_impacto', 'mul', { size: 64 }); }
     if (a.bleed && chance(a.bleed) && !C.bleed) { C.bleed = 3; C.after.push(`${cap(C.nm)} está sangrando.`); }
     if (a.stun && chance(a.stun)) { C.stunned = true; C.after.push(`${cap(C.nm)} cambaleia, atordoado.`); }
     if (a.leech) P.hp = Math.min(P.hpmax, n2(P.hp + d * a.leech));
     if (a.selfDmg) { P.hp = n2(P.hp - a.selfDmg); if (!C.toldGold) { C.toldGold = true; C.after.push('O ouro esquenta na sua mão. Ele cobra.'); } }
-    C.hp = n2(C.hp - d); shake(12); flash('rgba(255,235,180,.32)', 240); Audio2.tone(260, .3, 'triangle', .09);
-    if (a.ammo && P.ammo > 0) { P.ammo--; Audio2.noise(.35, .7, 1800, .4); flash('rgba(255,230,160,.6)', 120, .7); if (!P.ammo) C.after.push('Clique. Acabaram as balas. Agora é coronhada.'); }
+    C.hp = n2(C.hp - d); shake(12); flash('rgba(255,235,180,.32)', 240); if (!SFX.play('acerto', .8)) Audio2.tone(260, .3, 'triangle', .09);
+    if (a.ammo && P.ammo > 0) { P.ammo--; if (!SFX.play('tiro', .9)) Audio2.noise(.35, .7, 1800, .4); flash('rgba(255,230,160,.6)', 120, .7); if (!P.ammo) C.after.push('Clique. Acabaram as balas. Agora é coronhada.'); }
     if (a.uses && P.wpnUses > 0 && --P.wpnUses === 0) { C.after.push(`${P.weapon} se despedaça na sua mão.`); Game.equip('Soco'); C.plyrDmg = Game.pDmg(); }
     GFX.pop(d >= 1.6 ? 'gfx_faiscas' : 'gfx_sangue_2', d >= 1.6 ? 'scr' : 'mul', { size: 40, hold: 200 });
     const vis = document.querySelector('#scene-rat .pose.visible'); if (vis) { vis.classList.remove('hit'); void vis.offsetWidth; vis.classList.add('hit'); }
@@ -85,12 +85,13 @@ const Combat = {
       await goScene('room', () => roomSet(null, null, () => fig.call(Draw)));
     }
     this.setPose('idle');
-    Audio2.tone(58, 1, 'sawtooth', .08);
+    if (!SFX.creature(def)) Audio2.tone(58, 1, 'sawtooth', .08);
     const first = !P.metRat && def.name === 'Rato selvagem';
     if (first) { // story.py: rat_initial_combat_story
       await narr('E se depara com uma figura assustadora...');
       await narr('Isto te encara profundamente.\nOs olhos estão famintos.\nE a boca está suja de sangue...\nVocê permanece imóvel.');
       await voice(`Você já deve ter percebido, ${P.name}.\nNada aqui é normal.\nNem este rato gigante.`);
+      if (Memory.data.runs <= 2) { await voice('Uma dica, de graça. Olhe o que ele faz *antes* de agir.'); await voice('Quem avança, você desvia. Quem recua, você provoca. Quem debocha... você bate.'); }
     } else if (kind !== 'ghost') await narr(pick({
       rat: [`Olhos vermelhos no escuro. ${def.name} bloqueia o caminho.`, 'Um guincho. Algo grande demais pra ser um rato... é um rato.'],
       bat: ['Um farfalhar no teto. Asas do tamanho de lençóis.', 'Um guincho agudo te arrepia a nuca.'],
@@ -142,7 +143,7 @@ const Combat = {
     C.active = false; P.xp = n2(P.xp + C.xp);
     if (C.useImgs) { this.setPose('idle'); const vis = document.querySelector('#scene-rat .pose.visible'); if (vis) vis.classList.add('dead'); GFX.pop('gfx_poeira', 'scr', { size: 70, y: 20, rot: 0, hold: 900, op: .8 }); }
     else this.setPose('dodge');
-    flash('rgba(255,225,130,.3)', 400); Audio2.tone(300, .9, 'triangle', .08);
+    flash('rgba(255,225,130,.3)', 400); if (!SFX.play('vitoria', .7)) Audio2.tone(300, .9, 'triangle', .08);
     if (P.hasLens && P.perception < 2) P.perception = 2;
     Game.hud();
     await narr(`VITÓRIA! (+${C.xp} XP)`);
@@ -160,12 +161,14 @@ const Combat = {
     const ea = C.ea; let msg = '';
     const nm = C.nm;
     if (pa === '1' || pa === '*') GFX.swing();
+    if (pa === '2') SFX.play('esquiva', .5);
+    if (ea === '1' && pa !== '2' && chance(.5)) SFX.creature(C);
     if (pa === '5') {
       if (chance(CFG.fleeChance + (hasItem('dados') ? .2 : 0))) { Audio2.step(85); await narr('Você desliza pelas sombras e escapa!'); return 'flee'; }
       this.setPose('attack'); this.hurtPlayer(1.5);
       msg = `Você tropeça nas rochas... ${nm} te acerta enquanto você tenta fugir!`;
     } else if (pa === '6') {
-      P.bag.curativo--; P.hp = Math.min(P.hpmax, n2(P.hp + 3)); Game.hud(); Audio2.tone(330, .5, 'sine', .06);
+      P.bag.curativo--; P.hp = Math.min(P.hpmax, n2(P.hp + 3)); Game.hud(); if (!SFX.play('cura', .7)) Audio2.tone(330, .5, 'sine', .06);
       if (ea === '1') { this.setPose('attack'); this.hurtPlayer(1); msg = `Você enfaixa a ferida, mas ${nm} aproveita e te ataca!`; }
       else msg = 'Você enfaixa a ferida enquanto ele hesita.';
     } else if (pa === '*' && (ea === '2' || ea === '3')) {

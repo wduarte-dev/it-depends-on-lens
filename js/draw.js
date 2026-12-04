@@ -206,7 +206,7 @@ async function goScene(id, setup) {
   await wait(430);
   if (setup) setup();
   document.querySelectorAll('.scene').forEach(s => s.classList.toggle('active', s.id === 'scene-' + id));
-  V.scene = id;
+  V.scene = id; SFX.forScene(id);
   const cam = $('camera'); cam.style.transition = 'none'; cam.style.transformOrigin = '50% 50%'; cam.style.transform = 'scale(1.12)';
   await wait(60);
   $('blackout').classList.remove('on'); cam.style.transition = 'transform .7s ease-out'; cam.style.transform = 'scale(1.02)';

@@ -25,6 +25,6 @@ const Dev = {
 };
 
 // ---------- 21. Início ----------
-$('title-run').textContent = Memory.data.runs ? `tentativas anteriores: ${Memory.data.runs} · ecos na caverna: ${Memory.data.deaths.length}` : 'use fones · o mouse é a sua luz';
+$('title-run').textContent = Memory.data.runs ? `tentativas anteriores: ${Memory.data.runs} · ecos na caverna: ${Memory.data.deaths.length} · finais: ${new Set(Memory.data.endings).size}/4 · páginas: ${(Memory.data.pages || []).length}/3` : 'use fones · o mouse é a sua luz';
 Dev.fill();
 $('title').addEventListener('click', () => { Audio2.init(); $('title').classList.add('gone'); Game.newRun(); }, { once: true });

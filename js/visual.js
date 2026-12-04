@@ -60,6 +60,7 @@ const GFX = {
     setTimeout(() => im.remove(), hold + 700);
   },
   swing() { // mão em primeira pessoa entra pelo canto e golpeia
+    SFX.play('golpe', .55);
     let h = 'mao_' + ((WEAPONS[P.weapon] || {}).hand || 'punho'); if (SPR[h + '2'] && chance(.5)) h += '2'; if (!SPR[h]) return;
     const im = document.createElement('img'); im.src = SPR[h]; im.className = 'mul';
     Object.assign(im.style, { width: '100%', left: '0', top: '0', transform: 'translate(28%,34%) rotate(14deg)', transition: 'transform .16s ease-out, opacity .12s' });
@@ -108,6 +109,7 @@ const Text = {
     const t = Flow.tok; clearInterval(this.timer);
     const el = $('text'); el.className = kind || ''; $('speaker').textContent = speaker || '';
     this.kind = kind; this.full = text;
+    if ((kind === 'voice' || kind === 'thing') && text.length > 3 && chance(.55)) SFX.play('sussurro', kind === 'thing' ? .6 : .32, { echo: true, rate: kind === 'thing' ? .7 : 1 });
     const plain = text.replace(/\*/g, '');
     el.textContent = '';
     return new Promise(res => {

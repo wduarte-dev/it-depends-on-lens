@@ -10,7 +10,7 @@ const Chest = {
         const c = await choose([{ label: '[ Abrir o baú ]', id: 'o' }, { label: '[ Recusar ]', id: 'r', cls: 'struck' }]);
         if (c === 'o') break; if (await this.refuse()) return;
       }
-      $('scene-chest').classList.add('opened'); $('img-bau').src = 'img/bau_aberto.jpg'; Audio2.tone(320, .8, 'triangle', .08); flash('rgba(170,90,255,.35)', 500, .4);
+      $('scene-chest').classList.add('opened'); $('img-bau').src = 'img/bau_aberto.jpg'; if (!SFX.play('bau', .8)) Audio2.tone(320, .8, 'triangle', .08); flash('rgba(170,90,255,.35)', 500, .4);
       await narr('Item encontrado: LENTE!');
       await voice('Coloque a lente e siga as regras.');
       while (true) {
@@ -18,7 +18,7 @@ const Chest = {
         if (c === 'e') break; if (await this.refuse()) return;
       }
       P.hasLens = true; P.perception = Math.max(P.perception, 1); Game.hud();
-      flash('rgba(165,70,235,.7)', 650, .65); Audio2.tone(440, 1.2, 'sine', .09, true);
+      flash('rgba(165,70,235,.7)', 650, .65); if (!SFX.play('lente', .8, { exact: true })) Audio2.tone(440, 1.2, 'sine', .09, true);
       await narr('Você coloca a lente nos seus olhos...');
       await narr('Sua percepção do local melhora...\nEscolhas com possíveis riscos agora são destacadas em *VERMELHO*.');
       await voice('Agora você vê o que *pode* estar lá. Pode. Não confunda com o que *está*.');
@@ -35,7 +35,7 @@ const Chest = {
         if (r === 'dead') return;
         if (r === 'win') await Game.offerWeapon(Game.rollLoot(2), 'Na barriga do baú, entre ossos');
       } else if (c === 'o') {
-        $('scene-chest').classList.add('opened'); $('img-bau').src = 'img/bau_aberto.jpg'; Audio2.tone(320, .7, 'triangle', .08);
+        $('scene-chest').classList.add('opened'); $('img-bau').src = 'img/bau_aberto.jpg'; if (!SFX.play('bau', .8)) Audio2.tone(320, .7, 'triangle', .08);
         if (chance(.3)) {
           const q = chance(.3) ? 2 : 1; P.bag.curativo += q;
           await narr(`Dentro, panos limpos e ervas. +${q} curativo${q > 1 ? 's' : ''}.`);
