@@ -18,7 +18,10 @@ const ENT_INFO = {
   ossario: { label: 'Ossuário', desc: 'o ossuário' }, tumba: { label: 'Tumba', desc: 'a tumba' }, cripta: { label: 'Cripta', desc: 'a cripta' },
   sarcofago: { label: 'Sarcófago', desc: 'o sarcófago' }, buraco: { label: 'Buraco', desc: 'o buraco' }, capela: { label: 'Capela', desc: 'a capela' },
   cogumelos: { label: 'Cogumelos', desc: 'a dos cogumelos' }, casulo: { label: 'Casulo', desc: 'o casulo' }, lago: { label: 'Lago', desc: 'o lago' },
-  raiz: { label: 'Raiz oca', desc: 'a raiz oca' }, esporos: { label: 'Esporos', desc: 'a dos esporos' }, garganta: { label: 'Garganta', desc: 'a garganta' }
+  raiz: { label: 'Raiz oca', desc: 'a raiz oca' }, esporos: { label: 'Esporos', desc: 'a dos esporos' }, garganta: { label: 'Garganta', desc: 'a garganta' },
+  trilho: { label: 'Trilho', desc: 'o trilho' }, elevador: { label: 'Elevador', desc: 'o elevador' }, cordas: { label: 'Cordas', desc: 'a das cordas' },
+  nicho: { label: 'Nichos', desc: 'a dos nichos' }, estatuas: { label: 'Estátuas', desc: 'a das estátuas' }, velario: { label: 'Candelabro', desc: 'o candelabro' },
+  ninhofungo: { label: 'Ninho', desc: 'o ninho' }, olhosfungo: { label: 'Olhos', desc: 'a dos olhos vivos' }, cachoeira: { label: 'Cachoeira', desc: 'a cachoeira' }
 };
 const por = d => d.startsWith('a ') ? 'pela ' + d.slice(2) : d.startsWith('o ') ? 'pelo ' + d.slice(2) : 'por ' + d;
 // Painéis verticais (sem brilho pintado: o brilho da Lente é sempre código). layer 1 = pedra (1-3), 2 = catacumbas (4-5), 3 = fungo (6-7)
@@ -28,6 +31,10 @@ PANELS.desabado = { file: 'entrada_desabada', layer: 1 }; PANELS.boca.dim = PANE
 PANELS.cripta = { file: 'cat_grade', layer: 2 };
 ['ossario', 'tumba', 'sarcofago', 'buraco', 'capela'].forEach(t => PANELS[t] = { file: 'cat_' + t, layer: 2 });
 ['cogumelos', 'casulo', 'lago', 'raiz', 'esporos', 'garganta'].forEach(t => PANELS[t] = { file: 'fun_' + t, layer: 3 });
+// painéis extras (prompts em docs/PROMPTS.md): entram sozinhos quando o .jpg existir
+['trilho', 'elevador', 'cordas'].forEach(t => PANELS[t] = { file: 'entrada_' + t, layer: 1 });
+['nicho', 'estatuas', 'velario'].forEach(t => PANELS[t] = { file: 'cat_' + t, layer: 2 });
+PANELS.ninhofungo = { file: 'fun_ninho', layer: 3 }; PANELS.olhosfungo = { file: 'fun_olhos', layer: 3 }; PANELS.cachoeira = { file: 'fun_cachoeira', layer: 3 };
 function pickPanels(k, depth) {
   const layer = depth <= 3 ? 1 : depth <= 5 ? 2 : 3, mix = { 1: [1, 0, 0], 2: [.4, .6, 0], 3: [0, .3, .7] }[layer];
   const out = [];

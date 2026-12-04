@@ -64,6 +64,7 @@ const Audio2 = {
 };
 
 // ---------- 4b. Sons gravados (sfx/*.ogg, gerados no ElevenLabs: ver docs/audio.md). Se faltar o arquivo, o procedural acima responde ----------
+const SFX_EXT = new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3'; // iPhone antigo não toca ogg: usa a cópia .mp3
 const SFX = {
   files: ['isqueiro', 'passo_1', 'passo_2', 'passo_3', 'golpe_1', 'golpe_2', 'acerto_1', 'acerto_2', 'acerto_3', 'dano_1', 'dano_2', 'critico', 'tiro', 'esquiva',
     'morte', 'batida', 'cura', 'bau', 'lente', 'pagina', 'sino', 'correntes', 'vidro', 'dados', 'forja', 'agua', 'armadilha', 'queda', 'pedra', 'vitoria', 'mentira',
@@ -71,7 +72,7 @@ const SFX = {
   buf: {}, el: {}, last: {}, amb: { cur: null, a: null, spot: null },
   load() { // fetch+decode (servidor) ou <audio> (abrindo o index.html direto do disco)
     this.files.forEach(f => {
-      const url = 'sfx/' + f + '.ogg';
+      const url = 'sfx/' + f + '.' + SFX_EXT;
       const viaEl = () => { const a = new Audio(); a.preload = 'auto'; a.src = url; a.addEventListener('canplaythrough', () => this.el[f] = a, { once: true }); };
       if (location.protocol === 'file:') return viaEl();
       fetch(url).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => Audio2.ctx.decodeAudioData(b)).then(d => this.buf[f] = d).catch(() => {});
@@ -90,7 +91,7 @@ const SFX = {
     const a = this.el[f].cloneNode(); a.volume = Audio2.on ? Math.min(1, vol * .9) : 0; a.playbackRate = rate; a.play().catch(() => {}); return true;
   },
   // Ambiente em loop por camada da mina, com crossfade. spot = segundo canal (fogueira)
-  ambEl(name) { const a = new Audio('sfx/' + name + '.ogg'); a.loop = true; a.volume = 0; a.dataset.v = 0; return a; },
+  ambEl(name) { const a = new Audio('sfx/' + name + '.' + SFX_EXT); a.loop = true; a.volume = 0; a.dataset.v = 0; return a; },
   fade(a, to, ms = 2500) {
     if (!a) return; a.dataset.v = to; const from = a.volume, st = performance.now();
     if (to > 0 && a.paused) a.play().catch(() => {});
@@ -98,7 +99,7 @@ const SFX = {
       if (k < 1) requestAnimationFrame(step); else if (to === 0) a.pause(); };
     step();
   },
-  ambient(name, vol = .55) {
+  ambient(name, vol = (typeof Mus !== 'undefined' && Mus.a ? .3 : .55)) {
     if (!Audio2.ctx || this.amb.cur === name) return;
     const old = this.amb.a; this.amb.cur = name;
     if (old) this.fade(old, 0, 3000);
@@ -112,7 +113,7 @@ const SFX = {
     if (this.amb.spot) this.fade(this.amb.spot, 0, 1500);
     this.amb.spot = name ? this.ambEl(name) : null; if (name) this.fade(this.amb.spot, vol, 1500);
   },
-  volAll() { [this.amb.a, this.amb.spot].forEach(a => { if (a) a.volume = Audio2.on ? +a.dataset.v : 0; }); },
+  volAll() { [this.amb.a, this.amb.spot, typeof Mus !== 'undefined' ? Mus.a : null].forEach(a => { if (a) a.volume = Audio2.on ? +a.dataset.v : 0; }); },
   forScene(id) { // chamado a cada troca de cena
     if (!P) return;
     const d = P.depth, layer = id === 'throne' || d >= CFG.throneDepth ? 'amb_trono' : d <= 3 ? 'amb_pedra' : d <= 5 ? 'amb_catacumba' : 'amb_fungo';

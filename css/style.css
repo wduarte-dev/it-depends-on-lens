@@ -181,3 +181,15 @@
 /* indicador de "clique pra continuar" */
 #text .more { display: inline-block; font-size: .75em; color: rgba(235,225,200,.75); animation: moreblink 1s ease-in-out infinite; margin-left: 4px; }
 @keyframes moreblink { 0%,100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(2px); } }
+
+/* celular: sem zoom por toque duplo, aviso pra girar a tela, ajuda de instalação */
+html, body { touch-action: manipulation; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+#rotate { display: none; position: fixed; inset: 0; z-index: 95; background: #000; color: #d9cfb8; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-family: Georgia, serif; letter-spacing: 2px; }
+#rotate div { font-size: 64px; animation: rot 2.4s ease-in-out infinite; } #rotate p { margin-top: 14px; font-size: 15px; line-height: 1.6; color: rgba(210,200,180,.7); }
+@keyframes rot { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-90deg); } }
+@media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+#install-help { display: none; position: fixed; inset: 0; z-index: 96; background: rgba(0,0,0,.88); align-items: center; justify-content: center; padding: 20px; }
+#install-help.open { display: flex; }
+#install-help .box { max-width: 460px; border: 1px solid rgba(215,205,185,.35); background: rgba(10,9,8,.97); padding: 22px; text-align: center; line-height: 1.6; font-size: 14px; }
+#install-help h3 { letter-spacing: 3px; font-size: 13px; margin-bottom: 12px; color: #cfc6b2; }
+#install-help .tap { margin-top: 14px; font-size: 11px; color: rgba(200,190,170,.5); letter-spacing: 2px; }

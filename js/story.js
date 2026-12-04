@@ -82,6 +82,7 @@ const Story = {
   },
   // Final secreto: a saída que a Voz oferece na profundidade 4
   async exitEnding() {
+    Mus.mood = 'final_saida';
     setLight(70); flash('rgba(255,250,230,.5)', 900, .5);
     await narr('Você agarra as raízes e sobe. As unhas quebram. A luz fica maior.');
     await voice('Isso. Suba. Lá em cima tem ar. Tem sol. Tem *nome*.');
@@ -91,7 +92,7 @@ const Story = {
     await narr('FINAL SECRETO: A SAÍDA\n\nNão existe saída que ele ofereça. Existe só outra queda.');
     await this.toTitle('FINAL SECRETO: A SAÍDA');
   },
-  async postCredits() { // depois do O Nome: a pedra rachada pulsa uma vez
+  async postCredits() { Mus.mood = 'creditos'; // depois do O Nome: a pedra rachada pulsa uma vez
     $('blackout').classList.add('on'); setLight(0); await wait(2200);
     const p = $('stone'); p.classList.add('on'); if (!SFX.play('pedra', 1, { exact: true })) Audio2.tone(40, 3, 'sine', .25); Audio2.heartbeat(0); SFX.ambient(null); SFX.spot(null);
     setTimeout(() => Audio2.tone(36, 2, 'sine', .2), 900);

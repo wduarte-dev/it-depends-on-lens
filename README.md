@@ -5,7 +5,8 @@ Roguelike de escolhas numa mina amaldiçoada, no navegador. Uma Voz te guia até
 ## Jogar
 - **Mais fácil:** dê dois cliques no `index.html`. Funciona direto do disco.
 - **Melhor (som com variação de pitch):** na pasta do jogo, rode `python3 -m http.server 8000` e abra `http://localhost:8000`.
-- Use fone. O mouse é a luz do isqueiro. Espaço ou clique no texto pula a digitação.
+- Use fone. O mouse (ou o dedo) é a luz do isqueiro. Cada fala espera um clique/toque (ou Espaço/Enter): o 1º termina de escrever, o 2º passa. Só a pista do inimigo na luta aparece direto com as opções.
+- **No celular:** abra o link do jogo e use **INSTALAR APP** (Android) ou, no iPhone, Compartilhar → *Adicionar à Tela de Início*. O app abre em tela cheia, deitado. **BAIXAR OFFLINE** guarda tudo (~45 MB) pra jogar sem internet.
 
 ## Como funciona
 - **Combate:** leia o que o inimigo faz antes de agir. Quem avança, você desvia; quem recua, você provoca; quem debocha, você bate. Três provocações liberam o Ataque Imprevisível. Cuidado: quanto mais fundo, mais eles **fingem** (com percepção 3+ a Lente às vezes denuncia o blefe).
@@ -22,7 +23,9 @@ Roguelike de escolhas numa mina amaldiçoada, no navegador. Uma Voz te guia até
 | `css/style.css` | visual |
 | `js/` | `config` (balanceamento) · `core` · `audio` · `visual` · `draw` · `data` (textos) · `game` (encruzilhada) · `rooms` (baú, fogueira) · `combat` · `encounters` (fantasma, NPC, loja, sala vazia) · `throne` · `story` (diário, flashbacks, finais) · `special` (22 salas) · `main` |
 | `img/` | sprites |
-| `sfx/` | sons (ElevenLabs), ver `docs/audio.md` |
+| `sfx/` | sons (ElevenLabs), `.ogg` + cópia `.mp3` pro iPhone, ver `docs/audio.md` |
+| `mus/` | músicas que alternam por camada (arquivos `pedra_1.mp3`…), prompts e nomes em `docs/PROMPTS.md` |
+| `manifest.webmanifest`, `sw.js`, `js/pwa.js`, `icons/` | PWA (instalar, tela cheia, offline). `python3 tools/pwa.py` regenera ícones e listas |
 | `tools/` | robôs de teste e balanceamento |
 
 ## Desenvolvimento

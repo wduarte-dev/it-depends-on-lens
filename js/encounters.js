@@ -1,6 +1,7 @@
 // ---------- 15. Fantasma (você do passado) ----------
 const Ghost = {
   async run() {
+    Mus.mood = 'fantasma';
     const own = Memory.data.deaths.filter(d => d.run !== P.run);
     const isOwn = own.length > 0 && chance(.8);
     const g = isOwn ? pick(own) : pick(OTHERS);
@@ -45,6 +46,7 @@ const Ghost = {
 // ---------- 16. NPC (no estilo "humano ou não?") ----------
 const NPC = {
   async run() {
+    Mus.mood = 'npc';
     const mimic = chance(.45);
     await goScene('room', () => roomSet(mimic && SPR.npc_imitador ? 'npc_imitador' : 'npc', null, () => Draw.npcFig(mimic)));
     await narr('Uma figura encolhida no canto. Ela fala antes de você:');
@@ -103,6 +105,7 @@ const SHOP = [
 ];
 const Shop = {
   async run() {
+    Mus.mood = 'loja';
     await goScene('room', () => roomSet('mercador', null, () => Draw.merchantFig()));
     Audio2.tone(392, .5, 'triangle', .04, true);
     await Text.say('MERCADOR', 'Ah. Um vivo. Eu aceito o que você aprendeu aqui embaixo. Experiência é a única moeda que não apodrece.');

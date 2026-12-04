@@ -105,7 +105,6 @@ const Combat = {
       await narr(`Algo invisível crava as unhas no ${C.name}. Ele sangra antes de você agir.`);
     }
     while (true) {
-      Text.auto = true; // dentro da luta o texto passa sozinho (ritmo de combate)
       for (const m of C.after.splice(0)) await narr(m);
       if (P.hp <= 0 && !(await this.voiceSave())) { C.active = false; Text.auto = false; await Game.die(`${C.name}, profundidade ${P.depth}`); return 'dead'; }
       if (C.hp > 0 && C.bleed > 0) { C.bleed--; C.hp = n2(C.hp - .35); this.blood(); GFX.pop('gfx_sangue_2', 'mul', { size: 30, hold: 160 }); await narr(`${cap(C.nm)} perde sangue. (-0.35)`); }
@@ -116,13 +115,12 @@ const Combat = {
       this.setPose('idle');
       const hidden = C.special === 'shadow' && P.perception < 3 && !P.vela;
       document.querySelectorAll('#scene-rat .pose').forEach(e => e.classList.toggle('shadowy', hidden));
-      if (C.stunned) { C.stunned = false; C.ea = '3'; await narr(`${cap(C.nm)} ainda está tonto. A guarda está aberta.`); }
-      else if (hidden) await narr(pick(['Você não vê nada. Só sente o frio chegando mais perto.', 'A escuridão se mexe. Pra onde?', 'Sem a Lente afiada, ela é só um arrepio.']));
+      if (C.stunned) { C.stunned = false; C.ea = '3'; await this.clue(`${cap(C.nm)} ainda está tonto. A guarda está aberta.`); }
+      else if (hidden) await this.clue(pick(['Você não vê nada. Só sente o frio chegando mais perto.', 'A escuridão se mexe. Pra onde?', 'Sem a Lente afiada, ela é só um arrepio.']));
       else {
         const bl = CFG.bluff, bp = Math.min(.5, bl.base + bl.perDepth * P.depth + (C.boss ? bl.boss : 0)) * (Memory.data.runs <= 1 && P.depth <= 2 ? .3 : 1);
         const shown = chance(bp) ? pick(['1', '2', '3'].filter(x => x !== C.ea)) : C.ea;
-        await narr(`${C.name} ${pick((DIALOGUES[kind] || DIALOGUES.rat)[shown])}`);
-        if (shown !== C.ea && P.perception >= 3 && chance(bl.lensSees)) await narr('(A Lente treme. Ele está *fingindo*.)');
+        await this.clue(`${C.name} ${pick((DIALOGUES[kind] || DIALOGUES.rat)[shown])}` + (shown !== C.ea && P.perception >= 3 && chance(bl.lensSees) ? '\n(A Lente treme. Ele está *fingindo*.)' : ''));
       }
       const opts = [
         { label: '[1] Atacar', id: '1', cls: 'danger' }, { label: '[2] Esquivar', id: '2' }, { label: '[3] Provocar', id: '3' },
@@ -135,9 +133,9 @@ const Combat = {
       if (P.hp <= 0) continue;
       const r = await this.resolve(pa);
       if (r === 'flee') { C.active = false; Text.auto = false; return 'flee'; }
-      await wait(1300);
     }
   },
+  async clue(t) { Text.auto = true; await narr(t); Text.auto = false; }, // a pista aparece junto com as opções (sem esperar clique); o resto da luta espera
   async voiceSave() {
     if (!CFG.voiceSave || P.saved || P.obedience < 0) return false;
     Text.auto = false;

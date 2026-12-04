@@ -7,7 +7,7 @@ function fitFrame() {
 }
 addEventListener('resize', fitFrame); fitFrame();
 addEventListener('mousemove', e => { V.mx = e.clientX / innerWidth; V.my = e.clientY / innerHeight; });
-addEventListener('touchmove', e => { const t = e.touches[0]; V.mx = t.clientX / innerWidth; V.my = t.clientY / innerHeight; }, { passive: true });
+['touchstart', 'touchmove'].forEach(ev => addEventListener(ev, e => { const t = e.touches[0]; if (t) { V.mx = t.clientX / innerWidth; V.my = t.clientY / innerHeight; } }, { passive: true }));
 
 const dustC = $('dust'), dctx = dustC.getContext('2d'); let dust = [];
 function sizeDust() { dustC.width = innerWidth; dustC.height = innerHeight; dust = Array.from({ length: 60 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 1.6 + .3, vx: (Math.random() - .5) * .15, vy: Math.random() * .2 + .03, a: Math.random() })); }
@@ -48,6 +48,7 @@ function setLight(r) { V.lightTarget = r; }
 // GFX: overlays recebidos (gfx_*) e mão do jogador (mao_*). Sem o sprite, não faz nada (o flash continua)
 const GFX = {
   pop(name, blend = 'mul', o = {}) {
+    if (name === 'gfx_sangue_2') name = pick(['gfx_sangue_1', 'gfx_sangue_2', 'gfx_sangue_3'].filter(n => SPR[n])) || name; // varia o respingo se houver mais de um
     if (!SPR[name]) return;
     const im = document.createElement('img'), s = o.size || 46, rot = o.rot != null ? o.rot : (Math.random() - .5) * 50;
     im.src = SPR[name]; im.className = blend; im.style.width = s + '%';
@@ -92,7 +93,8 @@ const SPRITE_EXTRA = [
   ...['aranha', 'verme', 'cao', 'esqueleto', 'mineiro', 'sanguessuga', 'toupeira', 'sapo', 'limo', 'cultista', 'centopeia', 'carnical', 'sombra', 'afogado', 'olho',
     'imitador', 'lagarto', 'bispo', 'enxame', 'caranguejo', 'faminto', 'rainha_aranha', 'capataz', 'guardiao', 'eco_faminto'].map(e => e + '_idle'),
   ...['agua', 'boca', 'costelas', 'desabada', 'escada', 'fenda', 'grade', 'maos', 'olhos', 'poco', 'porta', 'raizes', 'rosto', 'runas', 'teias', 'velas'].map(e => 'entrada_' + e),
-  'cat_ossario', 'cat_tumba', 'cat_grade', 'cat_sarcofago', 'cat_buraco', 'cat_capela', 'fun_cogumelos', 'fun_casulo', 'fun_lago', 'fun_raiz', 'fun_esporos', 'fun_garganta',
+  'cat_ossario', 'cat_tumba', 'cat_grade', 'cat_sarcofago', 'cat_buraco', 'cat_capela', 'fun_cogumelos', 'fun_casulo', 'fun_lago', 'fun_raiz', 'fun_esporos', 'fun_garganta', 'entrada_trilho', 'entrada_elevador', 'entrada_cordas', 'cat_nicho', 'cat_estatuas', 'cat_velario', 'fun_ninho', 'fun_olhos', 'fun_cachoeira',
+  'gfx_sangue_1', 'gfx_sangue_3', 'gfx_rachadura', 'gfx_tinta', 'gfx_maos', 'gfx_rosto', 'gfx_ossos', 'gfx_fumaca', 'gfx_nevoa', 'gfx_chama', 'gfx_olhos', 'gfx_lente',
   'gfx_impacto', 'gfx_garras', 'gfx_sangue_2', 'gfx_faiscas', 'gfx_poeira', 'bau_mimico',
   ...['poco_desejos', 'altar', 'espelho', 'diario', 'cela', 'cogumelos', 'estatua', 'rio', 'ninho', 'armadilha', 'jogo', 'cadaver', 'cemiterio', 'forja', 'capela',
     'acampamento', 'saida_falsa', 'porta_selada', 'fonte', 'ponte', 'sino'].map(e => 'sala_' + e),
@@ -135,19 +137,6 @@ const Text = {
 // Clique em qualquer lugar da tela (fora de botões/menus) ou Espaço/Enter passa o diálogo
 document.addEventListener('click', e => { if (!e.target.closest('#choices,#modal,.mini-btn,#title,#dev,#page,#cutscene,button,input,select')) Text.advance(); });
 addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest('button,input,select') && (Text.skip || Text.waiting)) { e.preventDefault(); Text.advance(); } });
-
-// Tela cheia
-const Fs = {
-  on() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
-  toggle() {
-    const d = document, el = d.documentElement;
-    if (this.on()) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
-    else { const f = el.requestFullscreen || el.webkitRequestFullscreen; if (f) f.call(el).catch(() => {}); }
-  },
-  sync() { const b = $('fs-btn'); if (b) b.textContent = this.on() ? 'SAIR DA TELA CHEIA' : 'TELA CHEIA'; fitFrame(); }
-};
-document.addEventListener('fullscreenchange', () => Fs.sync()); document.addEventListener('webkitfullscreenchange', () => Fs.sync());
-
 const voice = (t) => Text.say(P && P.voiceName ? P.voiceName : 'A VOZ', t, 'voice');
 const ghostSay = (who, t) => Text.say(who, t, 'ghost');
 const narr = (t) => Text.say('', t, null, 20);

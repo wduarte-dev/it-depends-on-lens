@@ -12,7 +12,7 @@ const Game = {
   pickRes: null,
 
   newRun() {
-    Flow.bump(); V.busy = false; Text.auto = false;
+    Flow.bump(); V.busy = false; Text.auto = false; Mus.mood = null;
     Memory.data.runs++; Memory.save();
     const cp = CFG.player;
     P = { run: Memory.data.runs, hp: cp.hp, hpmax: cp.hp, weapon: 'Soco', xp: 0, hasLens: false, perception: 0, depth: 0,
@@ -117,7 +117,7 @@ const Game = {
 
   // --- Encruzilhada ---
   planCross() {
-    P.depth++; this.hud();
+    P.depth++; this.hud(); Mus.mood = null;
     const avail = IMG_CROSS.filter(c => SPR[c.file]);
     let img = null;
     const usePanels = panelsOK();
