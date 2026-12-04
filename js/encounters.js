@@ -142,6 +142,7 @@ const Empty = {
     await goScene('room', () => { if (roomSet('sala_vazia', () => Draw.room((Math.random() * 1e9) | 0, Draw.wallText(lines)))) $('room-over').innerHTML = `<svg class="layer-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${SVG_DEFS}<g transform="translate(0,140)">${Draw.wallText(lines)}</g></svg>`; });
     await narr('Uma câmara vazia. Na parede, riscos feitos com unha.');
     if (own.length) { own.forEach(d => Game.note(d.words)); await narr('Alguns têm a sua letra.'); }
+    if (chance(.75)) await narr('Mais embaixo, riscos mais antigos, de outra mão: ' + Story.lore());
     if (chance(.12)) { P.bag.curativo++; await narr('Num canto, um pano limpo. +1 curativo.'); }
     if (P.obedience > 0) await voice('Viu? Nada aqui. Eu te disse que era seguro.');
     await choose([{ label: '[ Seguir ]', id: 1 }]);

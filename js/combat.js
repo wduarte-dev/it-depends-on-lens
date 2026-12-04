@@ -220,8 +220,44 @@ const Combat = {
       const lateT = setTimeout(() => end('late'), close);
     });
   },
+  ranged() { const h = (WEAPONS[P.weapon] || {}).hand; return (h === 'revolver' && P.ammo > 0) || h === 'estilingue'; },
+  wasted() { const a = WEAPONS[P.weapon]; if (a.ammo && P.ammo > 0) { P.ammo--; if (!SFX.play('tiro', .9)) Audio2.noise(.35, .7, 1800, .4); flash('rgba(255,230,160,.5)', 120, .6); Game.hud(); if (!P.ammo) C.after.push('Clique. Acabaram as balas.'); } },
+  // Mira: corpo e ponto fraco de cada criatura, em % da imagem [x0,y0,x1,y1] e [x,y,raio]. Fixos por espécie, sem dica.
+  BODY: {
+    rato: [[33, 8, 67, 85], [50, 23, 4]], ratazana_idle: [[25, 5, 78, 88], [52, 38, 5]], morcego_idle: [[43, 0, 57, 60], [50, 52, 4]], goblin_idle: [[38, 8, 62, 85], [50, 30, 3.5]],
+    orc_idle: [[20, 5, 85, 88], [52, 20, 5]], fantasma: [[43, 15, 57, 85], [50, 22, 3.5]], aranha_idle: [[20, 15, 80, 80], [50, 48, 4.5]], verme_idle: [[55, 10, 82, 85], [63, 32, 6]],
+    cao_idle: [[30, 20, 70, 85], [50, 52, 4.5]], esqueleto_idle: [[38, 10, 62, 88], [50, 45, 4]], mineiro_idle: [[40, 10, 60, 88], [50, 22, 3.5]], sanguessuga_idle: [[52, 25, 82, 80], [74, 35, 5]],
+    toupeira_idle: [[28, 15, 75, 85], [48, 40, 4.5]], sapo_idle: [[28, 20, 75, 88], [48, 48, 5]], limo_idle: [[30, 15, 72, 88], [48, 50, 4.5]], cultista_idle: [[40, 8, 62, 88], [50, 18, 3.5]],
+    centopeia_idle: [[30, 10, 70, 85], [44, 25, 4.5]], carnical_idle: [[33, 15, 70, 85], [50, 30, 4.5]], sombra_idle: [[44, 15, 56, 85], [50, 40, 3.5]], afogado_idle: [[38, 8, 64, 88], [50, 18, 4.5]],
+    olho_idle: [[26, 18, 58, 70], [37, 40, 4.5]], imitador_idle: [[38, 8, 62, 88], [50, 40, 3.5]], lagarto_idle: [[15, 25, 85, 82], [76, 55, 4.5]], bispo_idle: [[38, 15, 64, 90], [50, 20, 3.5]],
+    enxame_idle: [[38, 10, 62, 88], [50, 40, 4.5]], caranguejo_idle: [[12, 15, 88, 80], [50, 52, 4.5]], faminto_idle: [[28, 10, 74, 88], [50, 65, 5.5]], rainha_aranha_idle: [[25, 15, 78, 85], [50, 25, 4.5]],
+    capataz_idle: [[30, 8, 70, 88], [50, 15, 4.5]], guardiao_idle: [[28, 10, 80, 88], [50, 45, 3.5]], eco_faminto_idle: [[35, 5, 68, 88], [50, 40, 4.5]], bau_mimico: [[38, 40, 64, 88], [47, 72, 4.5]]
+  },
+  aim(mode) { // devolve 'weak' | 'hit' | 'miss' | 'late'
+    const rg = this.ranged(), win = mode === 'race' ? this.timing().wind + 150 : mode === 'taunt' ? (rg ? 1300 : 1500) : (rg ? 650 : 780), t = Flow.tok;
+    if (TURBO > 1) return Promise.resolve(weighted(['weak', 'hit', 'miss', 'late'], [10, 50, 20, 20]));
+    this.setPose('idle'); // mira sempre na pose parada (as coordenadas do corpo são dela)
+    const vis = document.querySelector('#scene-rat .pose.visible'), sp = C.useImgs && this.spriteFiles(C), base = sp ? sp.idle.split('/').pop().replace(/\.\w+$/, '') : '';
+    const [body, weak] = this.BODY[base] || [[35, 15, 65, 85], [50, 35, 4.5]];
+    return new Promise(res => {
+      const ov = document.createElement('div'); ov.id = 'aim'; ov.className = rg ? 'gun' : 'blade';
+      ov.innerHTML = '<div class="ret"><i></i><b></b></div>'; $('stage').appendChild(ov);
+      const ret = ov.firstChild; ret.lastChild.style.animationDuration = win + 'ms';
+      const mv = (x, y) => { ret.style.left = x + 'px'; ret.style.top = y + 'px'; }; mv(V.mx * innerWidth, V.my * innerHeight);
+      const move = e => mv(e.clientX, e.clientY); ov.addEventListener('pointermove', move);
+      let done = false; const end = r => { if (done) return; done = true; clearTimeout(lt); ov.classList.add(r); setTimeout(() => ov.remove(), 260); if (t === Flow.tok) res(r); };
+      ov.addEventListener('pointerdown', e => {
+        e.preventDefault(); e.stopPropagation(); mv(e.clientX, e.clientY);
+        const blk = ev => { ev.stopPropagation(); ev.preventDefault(); }; window.addEventListener('click', blk, true); setTimeout(() => window.removeEventListener('click', blk, true), 450);
+        const R = (vis && C.useImgs ? vis : $('frame')).getBoundingClientRect(), x = (e.clientX - R.left) / R.width * 100, y = (e.clientY - R.top) / R.height * 100;
+        const dw = Math.hypot((x - weak[0]) * R.width, (y - weak[1]) * R.height) / 100, inW = dw <= weak[2] * R.width / 100;
+        end(inW ? 'weak' : x >= body[0] && x <= body[2] && y >= body[1] && y <= body[3] ? 'hit' : 'miss');
+      });
+      const lt = setTimeout(() => end('late'), win);
+    });
+  },
   async resolve(pa) {
-    const ea = C.ea; let msg = '';
+    const ea = C.ea; let msg = '', r1;
     if ('123*'.includes(pa)) C.hist.push(pa === '*' ? '1' : pa);
     const nm = C.nm;
     if (pa === '1' || pa === '*') GFX.swing();
@@ -239,6 +275,10 @@ const Combat = {
       this.setPose('dodge'); C.hp = n2(C.hp - 2 * C.plyrDmg); shake(16); flash('rgba(255,215,90,.45)', 300); Audio2.tone(360, .35, 'triangle', .1);
       C.charge = 0; C.antiDodge = 0;
       msg = `Ataque imprevisível! Você lê o movimento e acerta em cheio!`;
+    } else if (pa === '1' && ea === '1' && this.ranged()) { // arma de longe: atire antes de ele chegar em você
+      C.antiDodge = 0; C.charge = 0; const r = await this.aim('race');
+      if (r === 'weak' || r === 'hit') { this.setPose('dodge'); this.hurtEnemy(r === 'weak' ? 2 : 1.1); msg = r === 'weak' ? `Em cheio! ${cap(nm)} cai pra trás antes de te alcançar.` : `Você atira primeiro. ${cap(nm)} recua antes de te alcançar.`; }
+      else { this.wasted(); this.setPose('attack'); this.hurtPlayer(1); msg = r === 'late' ? `Tarde demais. ${cap(nm)} chega antes do tiro.` : `O tiro passa longe. ${cap(nm)} não erra.`; }
     } else if ((pa === '1' || pa === '*') && ea === '1') {
       C.antiDodge = 0; this.setPose('attack');
       if (pa === '*') { this.hurtPlayer(2, 1.4); C.charge = 0; msg = `Você avança rápido, mas ${nm} também! Vulnerável, você leva em cheio!`; }
@@ -247,13 +287,18 @@ const Combat = {
         if (chance(Math.min(.9, Math.max(.1, .5 + (this.pFM() - C.firstMove) * CFG.firstMoveSpread)))) { this.hurtEnemy(1); msg = 'Ambos atacam! Você é mais ágil e acerta primeiro!'; }
         else { this.hurtPlayer(1); msg = `Ambos atacam! Mas ${nm} é mais ágil e te acerta primeiro!`; }
       }
+    } else if (pa === '1' && ea === '2' && (r1 = await this.aim('dodge')) && r1 !== 'miss' && r1 !== 'late') { // mais rápido que a esquiva dele
+      C.antiDodge = 0; this.setPose('dodge'); this.hurtEnemy(r1 === 'weak' ? 2 : 1);
+      msg = r1 === 'weak' ? `Em cheio! Você pega ${nm} no meio da esquiva.` : `${cap(nm)} tenta esquivar, mas você é mais rápido.`;
     } else if (pa === '1' && ea === '2') {
-      C.antiDodge = 0; this.setPose('dodge');
+      C.antiDodge = 0; this.setPose('dodge'); this.wasted();
       if (chance(C.reaction)) { setTimeout(() => this.setPose('attack'), 280); this.hurtPlayer(1.5); msg = `Você ataca, ${nm} se esquiva e contra-ataca antes de você se recompor!`; }
       else { Audio2.tone(180, .2, 'sine', .05); msg = `Você ataca, mas ${nm} se esquiva. Você se recompõe rápido.`; }
-    } else if (pa === '1' && ea === '3') {
-      C.antiDodge = 0; this.setPose('taunt'); this.hurtEnemy(1.25);
-      msg = `${nm[0].toUpperCase() + nm.slice(1)} te provoca... você aproveita a brecha e acerta com toda força!`;
+    } else if (pa === '1' && ea === '3') { // a provocação abre tempo; errar o tempo ou o alvo perde a brecha
+      C.antiDodge = 0; const r = await this.aim('taunt'); this.setPose('taunt');
+      if (r === 'weak') { this.hurtEnemy(2.5); msg = `${cap(nm)} te provoca... e você acerta exatamente onde dói.`; }
+      else if (r === 'hit') { this.hurtEnemy(1.25); msg = `${cap(nm)} te provoca... você aproveita a brecha e acerta com toda força!`; }
+      else { this.wasted(); C.dmg = n2(C.dmg * 1.025); msg = r === 'late' ? `Você hesita. A brecha fecha, e ${nm} ri de você.` : `Você erra o golpe. ${cap(nm)} ri e fica mais confiante.`; }
     } else if (pa === '2' && ea === '1') { // esquiva com timing: o bicho arma o golpe, você toca na janela certa
       C.antiDodge = 0; const r = await this.parry(), Nm = cap(nm);
       if (r === 'perfect') {

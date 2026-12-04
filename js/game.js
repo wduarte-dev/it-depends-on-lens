@@ -273,7 +273,8 @@ const Game = {
         if (plan.claim.lie) { await narr('O caco de espelho no seu bolso embaça e esfria. *Mentira.*'); plan.claim.known = true; }
         else await narr('O caco de espelho continua limpo. Dessa vez ela falou a verdade.');
       }
-    } else if (P.depth > 1) await narr(Memory.fresh('silencio', ['Silêncio. Só o pinga-pinga da água.', 'O isqueiro estala. Escolha.', 'Algo respira atrás de uma das entradas.',
+    } else if (P.depth > 1 && chance(.18) && Story.pages().length) await narr('Riscado na pedra, entre as entradas: ' + Story.lore());
+    else if (P.depth > 1) await narr(Memory.fresh('silencio', ['Silêncio. Só o pinga-pinga da água.', 'O isqueiro estala. Escolha.', 'Algo respira atrás de uma das entradas.',
       'A Voz não diz nada. Isso é pior.', 'Um vento frio sai de uma das entradas. Só de uma.', 'Você ouve passos. Os seus, voltando de algum lugar onde você nunca esteve.',
       'O chão aqui tem marcas de unha. Apontam pra todo lado.', 'A chama do isqueiro deita, como se fugisse de algo.', 'Ninguém te diz nada. Pela primeira vez, a escolha é só sua.',
       'Ao longe, alguém ri baixinho. Depois para.']));
@@ -389,7 +390,9 @@ const Modal = {
         const g = $('modal-grid'); g.innerHTML = '';
         itemsFn().forEach(it => {
           const b = document.createElement('button'); b.className = 'choice' + (it.cls ? ' ' + it.cls : '') + (it.close ? ' close' : ''); b.textContent = it.label; b.disabled = !!it.disabled;
-          if (typeof it.icon === 'string' && ICO[it.icon]) { const ic = document.createElement('span'); ic.className = 'ico svg'; ic.innerHTML = ICO[it.icon]; b.prepend(ic); }
+          const stImg = typeof it.icon === 'string' && SPR[{ hp: 'status_vida', dmg: 'status_dano', eye: 'status_olhar', guard: 'status_guarda' }[it.icon]];
+          if (stImg) { const ic = document.createElement('span'); ic.className = 'ico st'; ic.style.backgroundImage = `url(${stImg})`; b.prepend(ic); }
+          else if (typeof it.icon === 'string' && ICO[it.icon]) { const ic = document.createElement('span'); ic.className = 'ico svg'; ic.innerHTML = ICO[it.icon]; b.prepend(ic); }
           const sheet = typeof it.icon === 'number' && SPR[['itens', 'itens_2', 'itens_3', 'itens_4', 'itens_5', 'itens_6'][Math.floor(it.icon / 8)]];
           if (sheet) { const ic = document.createElement('span'), k = it.icon % 8; ic.className = 'ico'; ic.style.backgroundImage = `url(${sheet})`; ic.style.backgroundPosition = `${(k % 4) * 33.333}% ${Math.floor(k / 4) * 100}%`; b.prepend(ic); }
           b.onclick = () => { if (it.close) { $('modal').classList.remove('open'); if (t === Flow.tok) res(); return; } const m = it.fn(); draw(m); };

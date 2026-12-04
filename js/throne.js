@@ -39,11 +39,11 @@ const Throne = {
     if (canBreak) opts.push({ label: '[ Quebrar a lente ]', id: 'b', cls: 'ghostc' });
     if (P.knowsName) opts.push({ label: `[ Chamar: "${CFG.manName}" ]`, id: 'n', cls: 'ghostc' });
     let c = await choose(opts);
-    if (c === 'n' && (Memory.data.pages || []).length < 3) { // sabe o nome, mas não sabe quem ele era: não basta
+    if (c === 'n' && (Memory.data.pages || []).length < Story.NEED) { // sabe o nome, mas não sabe quem ele era: não basta
       await narr(`Você diz: "${CFG.manName}."`);
       await voice('...');
       await voice('Quem te disse esse nome? Eu não conheço nenhum Elias. *Nenhum.*');
-      await narr(`Ele não lembra. Um nome sozinho não basta: falta a história dele. (páginas do diário: ${(Memory.data.pages || []).length}/3)`);
+      await narr(`Ele não lembra. Um nome sozinho não basta: falta a história dele. (páginas do diário: ${(Memory.data.pages || []).length}/${DIARY.length})`);
       Game.note('Só o nome não basta. Ele precisa lembrar da própria história.');
       c = await choose(opts.filter(o => o.id !== 'n'));
     }

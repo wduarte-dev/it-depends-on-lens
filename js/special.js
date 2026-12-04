@@ -132,15 +132,15 @@ const Special = {
   async diario() {
     const i = Story.nextPage();
     await narr('Um esqueleto sentado contra a parede, com uma lamparina apagada do lado. No colo, um caderno de capa dura.');
-    if (i < 0) { await narr('As páginas que importam você já leu. O resto está ilegível de umidade.'); await choose([{ label: '[ Seguir ]', id: 1 }]); return; }
+    if (i < 0) { await narr(Story.pages().length >= DIARY.length ? 'As páginas que importam você já leu. O resto está ilegível de umidade.' : 'As páginas grudaram com a umidade. Talvez outro dia, com mais calma.'); await choose([{ label: '[ Seguir ]', id: 1 }]); return; }
     const c = await choose([{ label: '[ Ler o caderno ]', id: 'l', cls: 'ghostc' }, { label: '[ Deixar o morto em paz ]', id: 'n' }]);
     if (c !== 'l') return;
     if (i > 0) await voice(pick(['Isso não é pra você.', 'Não leia. Ele escrevia mal.', '*Pare.*']));
-    await narr(`Quase tudo se desfez. Uma página ainda dá pra ler. (página ${i + 1}/3)`);
+    await narr(`Quase tudo se desfez. Uma página ainda dá pra ler. (página ${i + 1}/${DIARY.length})`);
     await Story.readPage(i);
-    if (i === 0) await voice('Um mineiro qualquer. Morreu como todos.');
-    if (i === 1) await voice('...');
-    if (i === 2) { await voice('Chega.'); await narr(`Pela primeira vez, a Voz parece... com medo.`); }
+    const vr = ['Um mineiro qualquer. Morreu como todos.', 'Brandt. Sempre o Brandt.', '...', 'Riscos. Pedra é pedra.', 'Não existe câmara nenhuma.', '...', 'Bento era um ladrão.', '*Pare de ler.*', 'Mentira. Isso é mentira.', 'Chega.'];
+    await voice(vr[i] || '...');
+    if (i === DIARY.length - 1) await narr('Pela primeira vez, a Voz parece... com medo.');
   },
 
   // ---- 5. Prisioneiro na gaiola ----
