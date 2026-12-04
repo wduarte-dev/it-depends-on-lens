@@ -1,13 +1,14 @@
 // ---------- 10. Jogo ----------
 function roomSet(imgName, svgFn, figFn) { // usa o sprite se existir, senão o desenho procedural
   const im = $('room-img'), f = $('room-fig'), use = imgName && SPR[imgName];
+  im.style.filter = ''; // limpa silhueta/efeito da sala anterior
   f.style.transition = 'none'; f.style.transform = 'none'; f.style.opacity = 1; $('room-over').innerHTML = '';
-  if (use) { im.src = SPR[imgName]; im.style.display = 'block'; $('room-svg').innerHTML = ''; f.innerHTML = ''; }
+  if (use) { setSrc(im, SPR[imgName]); im.style.display = 'block'; $('room-svg').innerHTML = ''; f.innerHTML = ''; }
   else { im.style.display = 'none'; $('room-svg').innerHTML = svgFn ? svgFn() : Draw.room((Math.random() * 1e9) | 0); f.innerHTML = figFn ? figFn() : ''; }
   return !!use;
 }
 const truthOf = e => e.sp ? SPECIAL[e.sp].name.toLowerCase() : ROOM_TRUTH[e.room];
-function showImg(name) { const im = $('room-img'); if (SPR[name]) { im.src = SPR[name]; im.style.display = 'block'; $('room-fig').innerHTML = ''; return true; } return false; }
+function showImg(name) { const im = $('room-img'); if (SPR[name]) { setSrc(im, SPR[name]); im.style.display = 'block'; $('room-fig').innerHTML = ''; return true; } return false; }
 const Game = {
   pickRes: null,
 
@@ -246,7 +247,7 @@ const Game = {
         if (g === ',red,' && SPR.caverna_1) { file = 'caverna_1'; plan.painted = true; }
         else if (g === ',red,yellow' && SPR.caverna_2) { file = 'caverna_2'; plan.painted = true; }
       }
-      $('fork-img').src = SPR[file];
+      setSrc($('fork-img'), SPR[file]);
       plan.boxes = plan.img.ents.map(e => ({ left: e[1][0], top: e[1][1], width: e[1][2], height: e[1][3] }));
       $('fork-glows').innerHTML = plan.boxes.map((b, i) => {
         const e = plan.ents[i], cls = plan.painted ? '' : (e.echo ? 'echo' : e.glow);
@@ -374,7 +375,7 @@ const Game = {
 
   async die(cause, img) {
     P.dead = true; Mem.hide();
-    if (SPR[img || 'morte']) { $('room-img').src = SPR[img || 'morte']; await goScene('room', () => roomSet(img || 'morte')); } shake(28); flash('rgba(190,0,0,.85)', 900, .7); Audio2.hit(1.6); Audio2.tone(42, 2.2, 'sawtooth', .12);
+    if (SPR[img || 'morte']) { setSrc($('room-img'), SPR[img || 'morte']); await goScene('room', () => roomSet(img || 'morte')); } shake(28); flash('rgba(190,0,0,.85)', 900, .7); Audio2.hit(1.6); Audio2.tone(42, 2.2, 'sawtooth', .12);
     Audio2.heartbeat(0); setLight(9); SFX.play('morte', .9, { exact: true }); SFX.ambient(null);
     await narr('Sua visão escurece.');
     await voice(Memory.fresh('morte', ['Mais um.', 'Que pena. Você estava indo tão bem.', 'Eu te avisei.', 'Tudo bem. Sempre cai outro.', `Durma, ${P.name}. Eu guardo o seu lugar.`, 'Shhh. Já passou.', 'Anotado. Profundidade ' + P.depth + '. Próximo.', G('Você vai ficar bonito na parede.', 'Você vai ficar bonita na parede.', 'Você vai combinar com a parede.'), 'Eu quase gostei de você.']));

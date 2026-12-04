@@ -2,7 +2,7 @@
 const Chest = {
   open() { const b = document.querySelector('#choices .choice'); if (b && /Abrir/.test(b.textContent)) b.click(); },
   async run() {
-    await goScene('chest', () => { const s = $('scene-chest'); s.classList.remove('opened'); s.classList.toggle('plain', P.hasLens); s.classList.toggle('hasclosed', !!SPR.bau); $('img-bau').src = (P.hasLens && SPR.bau_comum) || SPR.bau || 'img/bau_aberto.jpg'; }); // bau.jpg vaza luz roxa: é o baú da Lente
+    await goScene('chest', () => { const s = $('scene-chest'); s.classList.remove('opened'); s.classList.toggle('plain', P.hasLens); s.classList.toggle('hasclosed', !!SPR.bau); setSrc($('img-bau'), (P.hasLens && SPR.bau_comum) || SPR.bau || 'img/bau_aberto.jpg'); }); // bau.jpg vaza luz roxa: é o baú da Lente
     Audio2.tone(115, .9, 'sine', .06);
     if (!P.hasLens) {
       await narr('Você achou um baú! Algo brilha pela fresta...');
@@ -10,7 +10,7 @@ const Chest = {
         const c = await choose([{ label: '[ Abrir o baú ]', id: 'o' }, { label: '[ Recusar ]', id: 'r', cls: 'struck' }]);
         if (c === 'o') break; if (await this.refuse()) return;
       }
-      $('scene-chest').classList.add('opened'); $('img-bau').src = 'img/bau_aberto.jpg'; if (!SFX.play('bau', .8)) Audio2.tone(320, .8, 'triangle', .08); flash('rgba(170,90,255,.35)', 500, .4);
+      $('scene-chest').classList.add('opened'); setSrc($('img-bau'), SPR.bau_aberto || 'img/bau_aberto.jpg'); if (!SFX.play('bau', .8)) Audio2.tone(320, .8, 'triangle', .08); flash('rgba(170,90,255,.35)', 500, .4);
       await narr('Item encontrado: LENTE!');
       if (await this.equip()) return;
     } else {
@@ -20,13 +20,13 @@ const Chest = {
       const c = await choose([{ label: '[ Abrir o baú ]', id: 'o' }, { label: '[ Ignorar e seguir ]', id: 'i' }]);
       if (c === 'o' && mimic) {
         shake(26); Audio2.hit(1.4); flash('rgba(150,0,0,.6)', 400);
-        $('img-bau').src = SPR.bau_mimico || $('img-bau').src; $('scene-chest').classList.add('opened');
+        if (SPR.bau_mimico) setSrc($('img-bau'), SPR.bau_mimico); $('scene-chest').classList.add('opened');
         await narr('A tampa abre sozinha. Por dentro, dentes. Fileiras de dentes.');
         const r = await Combat.start(Object.assign({}, CFG.enemies.mimico));
         if (r === 'dead') return;
         if (r === 'win') await Game.offerWeapon(Game.rollLoot(2), 'Na barriga do baú, entre ossos');
       } else if (c === 'o') {
-        $('scene-chest').classList.add('opened'); $('img-bau').src = SPR.bau_vazio || SPR.bau || 'img/bau_aberto.jpg'; // baú comum aberto NÃO tem lente (bau_aberto.jpg é só o da lente) if (!SFX.play('bau', .8)) Audio2.tone(320, .7, 'triangle', .08);
+        $('scene-chest').classList.add('opened'); setSrc($('img-bau'), SPR.bau_vazio || SPR.bau || 'img/bau_aberto.jpg'); // baú comum aberto NÃO tem lente (bau_aberto.jpg é só o da lente) if (!SFX.play('bau', .8)) Audio2.tone(320, .7, 'triangle', .08);
         if (chance(.3)) {
           const q = chance(.3) ? 2 : 1; P.bag.curativo += q;
           await narr(`Dentro, panos limpos e ervas. +${q} curativo${q > 1 ? 's' : ''}.`);

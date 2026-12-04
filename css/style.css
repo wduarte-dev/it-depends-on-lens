@@ -81,6 +81,7 @@
   /* Rato: poses */
   .pose { opacity: 0; transition: opacity .14s ease, transform .22s ease; }
   .pose.visible { opacity: 1; }
+  .pose.sans { transition: opacity .14s ease, transform .11s cubic-bezier(.2,.8,.3,1) !important; }
   .scene.ghostly .layer-img { filter: grayscale(1) brightness(.6) contrast(1.3) hue-rotate(180deg); }
 
   /* Figuras procedurais (fantasma, NPC, mercador, trono) */

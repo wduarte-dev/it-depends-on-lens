@@ -34,3 +34,11 @@ const Flow = { tok: 0, bump() { this.tok++; } };
 // ?turbo na URL: tudo 30x mais rápido (usado pelo robô de teste em tools/)
 const TURBO = /[?&]turbo/.test(location.search) ? 30 : 1;
 function wait(ms) { const t = Flow.tok; return new Promise(res => setTimeout(() => { if (t === Flow.tok) res(); }, ms / TURBO)); }
+
+// Troca a imagem sem mostrar a anterior: esconde até a nova carregar (evita o sprite velho piscando por uns segundos)
+function setSrc(el, url) {
+  if (!el || !url) return;
+  const abs = new URL(url, location.href).href; if (el.src === abs && el.complete) return;
+  el.style.visibility = 'hidden'; const show = () => { el.style.visibility = ''; };
+  el.onload = show; el.onerror = show; el.src = url; if (el.complete && el.naturalWidth) show();
+}
