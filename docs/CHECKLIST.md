@@ -34,7 +34,8 @@
 - [x] **Ritmo anti-seca de eventos**: eventos ativos desde prof. 2, eventos físicos funcionam mesmo sem a Lente, e após 2+ salas sem evento a próxima encruzilhada garante evento.
 - [x] **6 eventos dinâmicos novos** (`roleta_coronel`, `fenda_viva`, `mae_ouro`, `gas_grisu`, `mesa_brandt`, `fogueira_falsa`) + prompts de sala em `docs/PROMPTS.md`.
 - [x] **5 lutas diferentes** (`cego_lamparina`, `espelho_vivo`, `afogado_mare`, `gigante_fungo`, `sino_brasa`) + prompts (4 poses cada + músicas) enviados em bloco copiável.
-- [ ] **Aguardando do dono (em paralelo na pasta do Drive `https://drive.google.com/drive/folders/1_h5rMlzFmauF-FnM7W2P8Yp3b1-ei-fz?usp=sharing`)**: sprites dos 5 bichos novos, 6 salas novas, 10 painéis novos, 17 faixas de música novas e script Python antigo dos ícones nos botões — sempre comparar cada sprite novo lado a lado com os irmãos em `img/` antes de integrar e rodar `separar-sprite` quando vier só `_idle`.
+- [x] **Assets da expansão v1.1 integrados em `wip/v1.1-expansao`**: 5 bichos novos (4 poses cada, 20 `.jpg`), 6 salas novas, 10 painéis novos (36 sprites em `img/` + ajuste em `Combat.BODY`) e 17 músicas novas niveladas em `mus/` + `mus/index.json` + `assets.json` (440 arquivos).
+- [ ] **Pendente antes de mesclar na `main`**: aprovação visual dos screenshots in-game (Playwright), geração dos ambientes novos (`amb_inundado`, `amb_magico`, `amb_infernal`) / novos SFX via ElevenLabs (aguardando chave API) e script Python antigo dos ícones nos botões.
 
 ## Testes
 - Robôs por `file://` (Playwright), em `tools/robo/` (ver README de lá): `ai_test.js` (3 perfis: obediente, rebelde, leitor) e `qte.js` (QTEs sem turbo, esconder o título antes de clicar).

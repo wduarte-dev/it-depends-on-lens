@@ -347,8 +347,8 @@ const Combat = {
     olho_idle: [[26, 18, 58, 70], [37, 40, 4.5]], imitador_idle: [[38, 8, 62, 88], [50, 40, 3.5]], lagarto_idle: [[15, 25, 85, 82], [76, 55, 4.5]], bispo_idle: [[38, 15, 64, 90], [50, 20, 3.5]],
     enxame_idle: [[38, 10, 62, 88], [50, 40, 4.5]], caranguejo_idle: [[12, 15, 88, 80], [50, 52, 4.5]], faminto_idle: [[28, 10, 74, 88], [50, 65, 5.5]], rainha_aranha_idle: [[25, 15, 78, 85], [50, 25, 4.5]],
     capataz_idle: [[30, 8, 70, 88], [50, 15, 4.5]], guardiao_idle: [[28, 10, 80, 88], [50, 45, 3.5]], eco_faminto_idle: [[35, 5, 68, 88], [50, 40, 4.5]], bau_mimico: [[38, 40, 64, 88], [47, 72, 4.5]],
-    cego_lamparina_idle: [[36, 10, 64, 88], [50, 22, 4]], espelho_vivo_idle: [[36, 8, 64, 88], [50, 36, 4.5]], afogado_mare_idle: [[34, 10, 66, 88], [50, 24, 4.5]],
-    sino_brasa_idle: [[26, 8, 74, 88], [50, 46, 5]], gigante_fungo_idle: [[24, 6, 76, 90], [64, 24, 4.5]]
+    cego_lamparina_idle: [[38, 10, 62, 93], [50, 18, 4.5]], espelho_vivo_idle: [[36, 8, 64, 88], [50, 36, 4.5]], afogado_mare_idle: [[34, 10, 66, 88], [50, 24, 4.5]],
+    sino_brasa_idle: [[26, 8, 74, 88], [50, 46, 5]], gigante_fungo_idle: [[22, 6, 78, 92], [64, 20, 5]]
   },
   bodyBox() { // [corpo, ponto fraco] da criatura atual, em % da imagem
     const sp = C && C.useImgs && this.spriteFiles(C), base = sp ? sp.idle.split('/').pop().replace(/\.\w+$/, '') : '';
