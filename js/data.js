@@ -80,9 +80,9 @@ const HINTS = ['Não confie nele.', 'Escolha os piores caminhos. Ele costuma aju
   'A Lente não mente. Mas também não diz a verdade.', 'No trono, não pegue nada.', 'Ele também caiu um dia. Igual a você.'];
 const LAST_WORDS = ['Não confie nele.', 'Escolha os piores caminhos. Ele costuma ajudar.', 'A Lente erra.', 'Fique perto do fogo.', 'Não pegue nada no trono.'];
 const OTHERS = [ // fantasmas de outras pessoas, enquanto você ainda não tem os seus
-  { name: 'O MINERADOR', intro: 'Mais um... ele também te prometeu a saída?', words: 'Ele precisa que você respire. Não que seja forte.', weapon: 'Bastão de madeira', depth: 6 },
-  { name: 'A MENINA DA LANTERNA', intro: 'Você tem luz. Eu tinha luz também.', words: 'Escolha os piores caminhos. Ele costuma ajudar.', weapon: 'Soco', depth: 3 },
-  { name: 'O HOMEM SEM OLHOS', intro: 'Eu tirei a lente. Tarde demais.', words: 'A Lente não mente. Mas também não diz a verdade.', weapon: 'Espada quebrada', depth: 7 }
+  { name: 'O MINERADOR', intro: 'Mais um... ele também te prometeu a saída?', words: 'Ele precisa que você respire. Não que seja forte.', weapon: 'Bastão de madeira', depth: 6, look: 'mineiro' }, // o sprite do fantasma é ele: só ele aparece com rosto
+  { name: 'A MENINA DA LANTERNA', intro: 'Você tem luz. Eu tinha luz também.', words: 'Escolha os piores caminhos. Ele costuma ajudar.', weapon: 'Soco', depth: 3, hint: ['Gritos de uma menina ecoam pelas paredes.', 'Uma lanterna apagada balança sozinha no escuro.', 'Passos pequenos, descalços, andando em volta de você.'], fight: 'Ela não sabe lutar. Bate como criança assustada.' },
+  { name: 'O HOMEM SEM OLHOS', intro: 'Eu tirei a lente. Tarde demais.', words: 'A Lente não mente. Mas também não diz a verdade.', weapon: 'Espada quebrada', depth: 7, hint: ['Um homem alto, de órbitas vazias, vira o rosto na sua direção.', 'Alguém tateia a parede, procurando um olho que não tem mais.'], fight: 'A forma de lutar dele lembra a de um velho espadachim. Mesmo cego.' }
 ];
 const NPC_LINES = ['Por favor... eu caí também. Me ajuda a sair?', 'Você tem luz? Faz dias que eu não vejo nada.', 'Não deixa ele me pegar. A voz... você ouve a voz?', 'Eu conheço você. Você já passou por aqui.'];
 const NPC_CLUES = {

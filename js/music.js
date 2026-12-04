@@ -53,9 +53,9 @@ const Mus = {
     return n;
   },
   // --- uma faixa = <audio> + ganho WebAudio ---
-  mk(ctx) {
+  mk(ctx, same) { // same = repete essa faixa (luta: a música só troca ENTRE batalhas)
     const c = this.cands(ctx); if (!c.length) return null;
-    const n = this.next(ctx, c).replace('#2', ''), f = this.file(n); this.last[ctx] = n;
+    const n = same || this.next(ctx, c).replace('#2', ''), f = this.file(n); this.last[ctx] = n;
     const a = new Audio('mus/' + f); a.preload = 'auto';
     const t = { a, f, n, ctx, one: this.ONESHOT.includes(ctx), g: null };
     if (Audio2.ctx && location.protocol.startsWith('http')) {
@@ -98,10 +98,11 @@ const Mus = {
     const t = this.cur; if (!t || t.nx || t.a.paused) return;
     const a = t.a, d = a.duration; if (!d || !isFinite(d)) return;
     const left = d - a.currentTime, xf = Math.min(9, Math.max(3, this.info(t.f).xf || 4));
-    if (!t.pre && !t.one && left < xf + 25) t.pre = this.mk(t.ctx);            // pré-carrega a próxima ~25 s antes
+    const fight = /^(luta|chefe)/.test(t.ctx);
+    if (!t.pre && !t.one && left < xf + 25) t.pre = this.mk(t.ctx, fight ? t.n : null);            // pré-carrega a próxima ~25 s antes
     if (t.one) { if (left < .3) { t.nx = true; this.duck(false); } return; }    // final/morte toca uma vez e acaba
     if (left <= xf) {
-      t.nx = true; const n = t.pre || this.mk(t.ctx); t.pre = null;
+      t.nx = true; const n = t.pre || this.mk(t.ctx, fight ? t.n : null); t.pre = null;
       this.ramp(t, 0, Math.max(.3, left));                                       // esta sai junto com a própria cauda
       if (n) { if (!n.g) n.a.volume = 0; n.a.currentTime = 0; this.ramp(n, this.level(t.ctx), xf); } // a próxima sobe no mesmo tempo
       this.cur = n || t;

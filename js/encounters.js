@@ -1,4 +1,5 @@
 // ---------- 15. Fantasma (você do passado) ----------
+const SILH = 'grayscale(1) brightness(1.7) contrast(3.5) blur(18px) brightness(.55) sepia(.4) hue-rotate(170deg)'; // vulto frio: dá pra ver que tem alguém, não quem é
 const Ghost = {
   async run() {
     Mus.mood = 'fantasma'; setTimeout(() => GFX.pop('gfx_nevoa', 'scr', { size: 110, x: -5, y: 20, rot: 0, hold: 3500, op: .55 }), 900);
@@ -6,9 +7,13 @@ const Ghost = {
     const isOwn = own.length > 0 && chance(.8);
     const g = isOwn ? pick(own) : pick(OTHERS);
     const who = isOwn ? `${(g.name || 'VOCÊ').toUpperCase()} · TENTATIVA #${g.run}` : g.name;
-    await goScene('room', () => roomSet('fantasma', null, () => Draw.ghostFig()));
+    // o sprite do fantasma é um velho mineiro: quem não bate com ele aparece só como silhueta (com uma pista de quem é)
+    const silh = !(g.look === 'mineiro'), pg = isOwn && typeof Profile !== 'undefined' ? (Profile.person(g.name) || {}).g : null;
+    await goScene('room', () => { roomSet('fantasma', null, () => Draw.ghostFig()); if (silh) $('room-img').style.filter = SILH; });
     Audio2.tone(520, 2, 'sine', .03, true); Audio2.tone(523 * 1.5, 2, 'sine', .02, true);
     await narr('O ar fica gelado. A chama do isqueiro fica azul.');
+    if (silh) await narr(isOwn ? pick([pg === 'f' ? 'Uma voz de mulher sussurra o seu nome. O seu nome antigo.' : pg === 'm' ? 'Uma voz de homem, rouca, conhece o seu jeito de respirar.' : 'Uma voz conhecida. Conhecida demais.', 'Você reconhece o jeito de andar. É o seu.', 'A silhueta tem a sua altura. Os seus ombros. As suas feridas.'])
+      : pick(g.hint || ['Uma silhueta sem rosto se forma no escuro.']));
     if (isOwn) await ghostSay(who, `Você... eu *era* você. Caí na profundidade ${g.depth}.\n${g.cause}.`);
     else await ghostSay(who, g.intro);
     let heard = false;
@@ -28,6 +33,7 @@ const Ghost = {
       if (c === 'l') {
         const def = { name: isOwn ? 'Seu eco' : g.name[0] + g.name.slice(1).toLowerCase(), kind: 'ghost', hp: n2(CFG.ghost.hpBase + P.depth * CFG.ghost.hpPerDepth),
           weapon: g.weapon, dmg: n2(Math.max(.4, WEAPONS[g.weapon].dmg * CFG.ghost.dmgScale)), xp: CFG.ghost.xp, firstMove: CFG.ghost.firstMove };
+        if (silh) { def.silhouette = true; if (g.fight) await narr(g.fight); else if (isOwn) await narr(pick(['Ele luta igualzinho a você. Os mesmos vícios.', 'Cada golpe dele é um golpe que você já deu.'])); }
         const r = await Combat.start(def);
         if (r === 'dead') return;
         if (r === 'win') {
