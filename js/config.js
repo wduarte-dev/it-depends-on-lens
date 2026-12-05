@@ -105,7 +105,7 @@ const ARSENAL = {
   'Navalha':           { tier: 2, dmg: .8,  icon: 31, hand: 'faca', crit: .3, desc: 'Ou nada, ou tudo.' },
   'Marreta do capataz': { tier: 3, dmg: 1.35, icon: 32, hand: 'marreta', stun: .3, fm: -.15, desc: 'De Bento Ferraz. Ainda tem sangue.' },
   'Presa da Rainha':   { tier: 3, dmg: 1.1, icon: 33, hand: 'adaga', bleed: .55, desc: 'O veneno não para.' },
-  'Mão do Eco':        { tier: 3, dmg: 1.2, icon: 34, hand: 'punho', leech: .4, vs: { thing: 1.4 }, desc: 'Fria. Ela segura de volta.' },
+  'Mão do Eco':        { tier: 3, dmg: 1.2, icon: 34, hand: 'eco', leech: .4, vs: { thing: 1.4 }, desc: 'Fria. Ela segura de volta.' },
   'Lâmina de Brandt':  { tier: 3, dmg: 1.2, icon: 35, hand: 'lamina', crit: .25, react: .1, desc: 'Latão gravado com lentes. O engenheiro fez duas coisas.' },
   'Revólver do Coronel': { tier: 3, dmg: 2.6, icon: 36, hand: 'revolver', ammo: 3, fm: .2, desc: '1897. Três balas. Depois, só coronhada.' },
   'Lanterna de Elias': { tier: 3, dmg: .7,  icon: 37, hand: 'lanterna', vs: { thing: 1.8, ghost: 2 }, light: 14, desc: 'A luz que ele carregava.' },
