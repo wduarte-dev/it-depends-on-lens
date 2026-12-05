@@ -3,6 +3,8 @@
 // Voz: mentira estratégica (bandit), humor, lembranças específicas, diretor invisível.
 // Inimigos: nêmesis, memória da espécie, temperamento individual, blefe adaptativo.
 const AI = {
+  // false = matar/morrer NÃO deixa os bichos mais fortes (nêmesis x1.25 por morte; diretor puxando bichos de profundidade acima). true = comportamento antigo.
+  SCALE: false,
   d() {
     const m = Memory.data;
     m.species = m.species || {}; m.log = m.log || []; m.reads = m.reads || { hit: 0, miss: 0 }; m.dir = m.dir || { t: .5 };
@@ -23,7 +25,7 @@ const AI = {
     else if (t > .62) { w.combat *= 1.25; w.special *= 1.2; w.campfire *= .7; w.chest *= .85; }
     return w;
   },
-  depthShift() { const t = this.tension(); return t > .78 ? 1 : t < .2 ? -1 : 0; }, // bichos de uma profundidade acima/abaixo
+  depthShift() { const t = this.tension(); return t > .78 && this.SCALE ? 1 : t < .2 ? -1 : 0; }, // bichos de uma profundidade acima (só com SCALE) / abaixo
 
   // ================= HUMOR DA VOZ =================
   MOODS: {
@@ -123,7 +125,7 @@ const AI = {
     // nêmesis
     const n = m.nemesis;
     if (def.nemesis && n && n.key === C.key) {
-      const mul = 1 + .25 * n.kills; C.nemesis = n;
+      const mul = this.SCALE ? 1 + .25 * n.kills : 1; C.nemesis = n; // sem SCALE, a nêmesis volta com o mesmo HP/dano (só o nome e a jogada que te matou)
       C.hp = C.maxHp = n2(C.hp * mul); C.dmg = C.baseDmg = n2(C.dmg * mul);
       C.name = `${def.name} "${n.name}"`; C.temper = n.temper || C.temper; C.nemMove = n.move;
     }
@@ -176,11 +178,14 @@ const AI = {
     this.sp(key).d++;
     const n = m.nemesis;
     if (n && n.key === key && C.nemesis) { n.kills++; n.run = P.run; n.move = C.ea; }
-    else if ((CFG.enemies[key] || {}).w > 0 && (!C.boss || chance(.5))) m.nemesis = { key, name: pick(this.EPITHETS), scar: pick(['o seu sangue seco na boca', 'um pedaço da sua roupa preso nos dentes', 'a marca da sua arma no rosto', 'um olho fechado pela sua última pancada']), move: C.ea, kills: 1, run: P.run, depth: P.depth, temper: C.temper };
+    else if ((CFG.enemies[key] || {}).w > 0 && !C.boss) m.nemesis = { key, name: pick(this.EPITHETS), scar: pick(['o seu sangue seco na boca', 'um pedaço da sua roupa preso nos dentes', 'a marca da sua arma no rosto', 'um olho fechado pela sua última pancada']), move: C.ea, kills: 1, run: P.run, depth: P.depth, temper: C.temper };
     Memory.save();
   },
+  // bicho morto some do sorteio na mesma run e nas 2 seguintes; volta a partir da 3ª (bosses fora: o portão depende deles)
+  cooled(key) { const r = (this.d().cool || {})[key]; return r != null && P.run - r <= 2; },
   async won() {
     const m = this.d(); if (C.key) this.sp(C.key).k++;
+    if (C.key && !C.boss) { m.cool = m.cool || {}; m.cool[C.key] = P.run; Memory.save(); }
     const sk = C.key ? this.sp(C.key).k : 9;
     this.bump(P.hp / P.hpmax > .7 ? .06 : P.hp / P.hpmax < .3 ? -.03 : .01);
     if (C.nemesis) {

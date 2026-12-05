@@ -444,6 +444,7 @@ const Game = {
       if (P.metRat) {
         const dd = Math.max(1, P.depth + AI.depthShift()); // diretor: às vezes bichos de uma profundidade acima/abaixo
         let pool = Object.entries(CFG.enemies).filter(([k, en]) => en.w > 0 && (k !== 'carrasco' || (Carrasco.can() && !P.hunted)) && dd >= en.minDepth && dd <= (en.maxDepth || 99));
+        const fresh = pool.filter(([k]) => !AI.cooled(k)); if (fresh.length) pool = fresh; // bichos que você matou recentemente não voltam (se sobrar pool)
         if (!pool.length) pool = Object.entries(CFG.enemies).filter(([k, en]) => en.w > 0 && !en.boss);
         const bio = typeof Biome !== 'undefined' ? Biome.current() : 'pedra';
         const ww = pool.map(([k, en]) => en.w * ((en.biomes || []).includes(bio) ? 3 : 1) * (k === 'rainha_aranha' && P.tookEgg ? 8 : 1));
