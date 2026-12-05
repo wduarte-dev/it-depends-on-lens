@@ -6,8 +6,14 @@ function fitFrame() {
   const f = $('frame'); f.style.width = w + 'px'; f.style.height = h + 'px';
 }
 addEventListener('resize', fitFrame); fitFrame();
-addEventListener('mousemove', e => { V.mx = e.clientX / innerWidth; V.my = e.clientY / innerHeight; });
-['touchstart', 'touchmove'].forEach(ev => addEventListener(ev, e => { const t = e.touches[0]; if (t) { V.mx = t.clientX / innerWidth; V.my = t.clientY / innerHeight; } }, { passive: true }));
+function pointLight(e) {
+  if (!e.isPrimary || e.target.closest('#ui, #qte, #parry, #aim, button, input, select, textarea, a, [role="button"]')) return;
+  V.mx = e.clientX / innerWidth;
+  V.my = e.clientY / innerHeight;
+}
+const lightStage = $('stage');
+lightStage.addEventListener('pointerdown', pointLight, { passive: true });
+lightStage.addEventListener('pointermove', pointLight, { passive: true });
 
 const dustC = $('dust'), dctx = dustC.getContext('2d'), RUNES = ['◈', '◬', '☉', '⟐', '✧', '☍', '⌬'];
 let dust = [], ripples = [];

@@ -237,13 +237,12 @@ html, body { touch-action: manipulation; overscroll-behavior: none; -webkit-tap-
 #parry { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
 #parry .core, #parry .ring { position: absolute; left: 50%; top: 42%; border-radius: 50%; transform: translate(-50%, -50%); }
 #parry .core { width: 70px; height: 70px; border: 2px solid rgba(230,220,200,.55); box-shadow: 0 0 18px rgba(0,0,0,.8); }
-#parry .ring { width: 70px; height: 70px; border: 3px solid rgba(230,220,200,.85); animation: pring linear forwards; }
+#parry .ring { width: 70px; height: 70px; border: 3px solid rgba(230,220,200,.85); transform: translate(-50%, -50%) scale(4.3); opacity: .2; }
 #parry.hot .core { border-color: #ff3b3b; box-shadow: 0 0 30px 6px rgba(255,40,40,.6); }
 #parry.hot .ring { border-color: #ff3b3b; }
 #parry small { position: absolute; top: calc(42% + 60px); letter-spacing: 3px; font-size: 10px; color: rgba(230,220,200,.6); }
 #parry.perfect .core { border-color: #ffe08a; box-shadow: 0 0 50px 14px rgba(255,220,120,.7); }
 #parry.early .core, #parry.late .core { border-color: #555; box-shadow: none; }
-@keyframes pring { from { width: 300px; height: 300px; opacity: .2 } to { width: 70px; height: 70px; opacity: 1 } }
 
 /* memória da luta nos cantos */
 .mem { position: absolute; top: 64px; display: none; min-width: 170px; padding: 8px 10px; background: rgba(6,5,5,.72); border: 1px solid rgba(215,205,185,.22); font-size: 10px; letter-spacing: 1.5px; color: #cfc6b2; pointer-events: none; }
@@ -260,13 +259,12 @@ html, body { touch-action: manipulation; overscroll-behavior: none; -webkit-tap-
 
 /* mira do ataque: retícula segue o dedo/mouse; o anel em volta é o tempo que sobra */
 #aim { position: fixed; inset: 0; z-index: 70; cursor: none; touch-action: none; }
-#aim .ret { position: absolute; width: 0; height: 0; pointer-events: none; }
+#aim .ret { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
 #aim .ret i { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid rgba(240,230,210,.9); box-shadow: 0 0 8px rgba(0,0,0,.9); }
 #aim .ret i::before, #aim .ret i::after { content: ''; position: absolute; background: rgba(240,230,210,.9); }
 #aim .ret i::before { left: 15px; top: -8px; width: 1.5px; height: 46px; } #aim .ret i::after { top: 15px; left: -8px; height: 1.5px; width: 46px; }
 #aim.blade .ret i { border-radius: 2px; transform: rotate(45deg); }
-#aim .ret b { position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; border-radius: 50%; border: 2px solid rgba(255,70,60,.75); animation: aimt linear forwards; }
-@keyframes aimt { from { transform: scale(1); opacity: .9 } to { transform: scale(.47); opacity: .2 } }
+#aim .ret b { position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; border-radius: 50%; border: 2px solid rgba(255,70,60,.75); opacity: .9; }
 #aim.weak .ret i, #aim.hit .ret i { border-color: #ffe08a; } #aim.miss .ret i, #aim.late .ret i { border-color: #666; }
 .ico.st { width: 52px !important; height: 52px !important; background-color: #d9cdb1 !important; border-radius: 4px; box-shadow: inset 0 0 10px rgba(80,60,30,.5); background-size: contain !important; background-position: center !important; background-repeat: no-repeat; flex: none; }
 
