@@ -64,6 +64,7 @@ const Ghost = {
 const NPC = {
   // mímico revelado: o mesmo retrato do mendigo, distorcido por código (sem sprite extra)
   reveal() {
+    if (SPR.npc_revela2) { showImg('npc_revela2'); GFX.pop('gfx_rosto', 'scr', { size: 62, rot: 0 }); return; } // sprite próprio da revelação; sem ele, distorce o retrato por código
     const im = $('room-img'); if (im) { im.style.transition = 'filter .5s, transform .5s'; im.style.filter = 'contrast(1.6) saturate(.4) hue-rotate(-25deg) brightness(.8)'; im.style.transform = 'scale(1.08, 1.14) skewX(-3deg)';
       setTimeout(() => { im.style.filter = ''; im.style.transform = ''; }, 2600); }
     GFX.pop(pick(['gfx_olhos', 'gfx_maos', 'gfx_rosto'].filter(n => SPR[n])) || 'gfx_olhos', 'scr', { size: 62, rot: 0 });

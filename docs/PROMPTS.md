@@ -279,3 +279,19 @@ O recorte do mineiro foi descartado. Os fantasmas que não são o mineiro ou a m
 ### 3F. `espelho_vivo_provoca` (substitui)
 O `provoca` atual tem outro túnel (carrinho de mão, lanterna) e outro corpo (espetado, com sorriso de caveira); as outras 3 poses dividem o mesmo cenário e o corpo liso sem rosto. **Referência obrigatória: `img/espelho_vivo_idle.jpg`.**
 > The exact same scene, creature and camera as the reference image: same mine tunnel with the ore cart on the rails at left, pickaxe and shovel leaning at right, blood stain on the right wall, same lighting and exposure. Same smooth faceless humanoid body made of cracked mirror shards, with no spikes and no skull face. Only the pose changes: taunting, arms spread wide open palms up as if inviting the viewer to attack, head tilted to one side, one knee slightly bent, weight shifted, a slow mocking posture. Full body, centered, ground at 72% height. No glow, no light rays.
+
+### 3G. Imitador (refazer, forma NPC + revelação + monstro)
+Problemas hoje: `npc_imitador` é quase cópia do `npc` (só a sombra muda) e o monstro `imitador_idle` está em outro estilo (cinza pálido, caverna do rato). O jogo usa `npc_imitador` quando o NPC é o imitador, `npc_revela2` na hora da revelação (se existir; senão distorce o retrato por código) e o monstro na luta.
+
+**`npc_imitador`** (substitui). **Referência obrigatória: `img/npc.jpg`.** Mesma cena e pose, com pistas sutis (as mesmas das dicas do jogo):
+> The exact same scene, pose and character as the reference: the ragged barefoot man huddled against the cave wall, same warm firelight. Subtle wrongness only, nothing obviously monstrous: his shadow on the wall is standing upright and reaching out while his body stays crouched, his eyes catch the light like an animal's with a faint glint, no breath vapor, his head tilted a few degrees too far, fingers slightly too long and smooth, a faint too-calm half smile.
+
+**`npc_revela2`** (novo). **Referência: `img/npc_imitador.jpg`.**
+> Same scene and same ragged clothes as the reference, the moment of revelation: the man's face has split open vertically into a huge toothed vertical mouth, skin melting and dripping like candle wax, limbs stretching long and wrong, rags still hanging on the body. Same warm firelight and framing. Horror, no gore splatter.
+
+**Monstro** (substitui `imitador_idle`; fazer o idle primeiro e usar de referência). **Referência de estilo: `img/npc_revela2` gerado acima.** Com as 4 poses o recorte `imitador_cut`/`imitador_fundo` deixa de ser necessário (é pra apagar e tirar `imitador` de `Combat.CUTS`).
+> Full body creature that was mimicking a man: tall thin pale waxy skin that drips like melted candle wax, long arms, a vertical mouth full of teeth running down the face, scraps of ragged clothes still hanging on. Dark cave with warm sepia firelight, same hand-drawn ink style as the reference. Full body, centered, ground at 72% height.
+- `imitador_idle`: de pé curvado, braços caídos, boca vertical entreaberta.
+- `imitador_ataque`: avançando, boca escancarada, braços compridos em garra.
+- `imitador_desvio`: corpo escorrendo de lado como cera, rosto virando.
+- `imitador_provoca`: imitando um humano (acenando com a mão, inclinando a cabeça), a boca vertical sorrindo.
