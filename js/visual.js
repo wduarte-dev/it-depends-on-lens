@@ -167,7 +167,14 @@ const Mem = {
 const missing = new Set();
 document.querySelectorAll('img').forEach(img => img.addEventListener('error', () => {
   const fb = img.dataset.fallback; if (fb && !img.dataset.tried) { img.dataset.tried = 1; img.src = fb; return; }
-  missing.add(img.getAttribute('src')); $('missing').textContent = 'faltando: ' + [...missing].join(', ');
+  // sprite que o cache dizia que existia mas sumiu (versão nova apagou o arquivo): esquece ele e a pose cai no idle + animação por código
+  const src = img.getAttribute('src'); Object.keys(SPR).forEach(k => { if (SPR[k] === img.src || SPR[k] === src) delete SPR[k]; });
+  const pose = (img.id || '').replace('pose-', '');
+  if (img.id.startsWith('pose-') && pose !== 'idle' && C && C.has) {
+    C.has[pose] = false; const idle = $('pose-idle'); if (idle && idle.src) img.src = idle.src;
+    if (C.active && img.classList.contains('visible')) Combat.setPose(pose);
+  }
+  missing.add(src); if (/[?&]dev\b/.test(location.search)) $('missing').textContent = 'faltando: ' + [...missing].join(', '); // aviso só no modo dev
 }));
 
 // ---------- 5b. Sprites que entram sozinhos: se o .jpg existir na pasta, substitui o desenho procedural ----------
