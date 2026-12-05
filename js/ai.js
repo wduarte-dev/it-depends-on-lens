@@ -176,7 +176,7 @@ const AI = {
     this.sp(key).d++;
     const n = m.nemesis;
     if (n && n.key === key && C.nemesis) { n.kills++; n.run = P.run; n.move = C.ea; }
-    else if ((CFG.enemies[key] || {}).w > 0 && (!C.boss || chance(.5))) m.nemesis = { key, name: pick(this.EPITHETS), scar: pick(['o seu sangue seco na boca', 'um pedaço da sua roupa preso nos dentes', 'a marca da sua arma no rosto', 'um olho fechado pela sua última pancada']), move: C.ea, kills: 1, run: P.run, depth: P.depth, temper: C.temper };
+    else if ((CFG.enemies[key] || {}).w > 0 && !C.boss) m.nemesis = { key, name: pick(this.EPITHETS), scar: pick(['o seu sangue seco na boca', 'um pedaço da sua roupa preso nos dentes', 'a marca da sua arma no rosto', 'um olho fechado pela sua última pancada']), move: C.ea, kills: 1, run: P.run, depth: P.depth, temper: C.temper };
     Memory.save();
   },
   // bicho morto some do sorteio na mesma run e nas 2 seguintes; volta a partir da 3ª (bosses fora: o portão depende deles)
