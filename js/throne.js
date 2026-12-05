@@ -76,7 +76,7 @@ const Throne = {
   },
   async take() {
     Mus.mood = 'final_eco';
-    const fe = P.g === 'm' ? 'final_eco' : SPR['final_eco_' + P.g] ? 'final_eco_' + P.g : SPR.final_eco_n ? 'final_eco_n' : 'trono'; // a imagem é VOCÊ no trono
+    const fe = P.g !== 'm' && SPR['final_eco_' + P.g] ? 'final_eco_' + P.g : SPR.final_eco ? 'final_eco' : 'trono'; // a imagem é VOCÊ no trono
     if (!showImg(fe)) $('room-fig').innerHTML = Draw.throneFig(true); flash('rgba(170,90,255,.6)', 700, .6); Audio2.tone(440, 2, 'sine', .08, true);
     await narr('Seus dedos fecham em volta do objeto. Está quente. Pulsando.');
     await voice('Obrigado.');
