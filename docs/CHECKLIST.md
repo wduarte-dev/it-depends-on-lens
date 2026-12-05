@@ -38,5 +38,8 @@
 - [x] **Áudio v1.1 completo integrado**: 3 ambientes (`amb_inundado` ElevenLabs + `amb_magico` e `amb_infernal` Flow Music) e 2 SFX (`clique`, `explosao` ElevenLabs) em `sfx/*.ogg` + `.mp3` (104 arquivos em `sfx/`), ligados em `SFX.ambAvail` (7 biomas) / `SFX.files` / `js/special.js`, `assets.json` (`450` arquivos) e `sw.js`/`js/pwa.js` em `v1.1` com `js/biomes.js` no cache offline — expansão v1.1 pronta e mesclada na `main`.
 - [ ] **Pendente futuro (opcional)**: script Python antigo dos ícones nos botões quando o dono mandar.
 
+## Ideias pro futuro (NÃO fazer agora)
+- **Nêmesis invertida (quando o jogo virar ROGUELITE, com progresso que fica entre runs):** hoje a nêmesis está desligada (`AI.NEMESIS = false`, morrer pro bicho não deixa ele mais forte). Ideia do dono: o contrário. Quando você **mata** um bicho, ele some por 2 runs (já existe: `AI.cooled`) e, a partir da 3ª, volta um pouco mais forte (ex.: +1% de ataque e força por morte, talvez mais), escalonando e **lembrando de você** (fala, cicatriz, a jogada que você usou pra matar). Só faz sentido junto com o jogador ficando mais forte entre runs, senão desbalanceia. Decidir os números no balanceamento.
+
 ## Testes
 - Robôs por `file://` (Playwright), em `tools/robo/` (ver README de lá): `ai_test.js` (3 perfis: obediente, rebelde, leitor) e `qte.js` (QTEs sem turbo, esconder o título antes de clicar).
