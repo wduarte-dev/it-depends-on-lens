@@ -258,3 +258,40 @@ O código já procura esses 4. Se existirem, ela aparece com rosto (hoje ela é 
 - `fantasma_menina_provoca`: hiding half behind the lantern, giggling, beckoning with one finger, like playing hide and seek.
 
 Depois de pôr os arquivos: `python3 tools/pwa.py` e recortar com a skill `separar-sprite` se for usar a esquiva "o escuro engole".
+
+### 3E. Fantasmas que ainda são silhueta (pedido de 05/dez)
+O recorte do mineiro foi descartado. Os fantasmas que não são o mineiro ou a menina aparecem como vulto borrado até ganharem sprite próprio. O código já procura os arquivos abaixo (4 poses cada) e usa sozinho quando existirem. **Referência:** `img/fantasma.jpg` (mineiro novo) pra manter o mesmo túnel, estilo de traço e enquadramento. Fazer o idle primeiro e usar de referência nas outras 3.
+
+**`fantasma_eco`**: o eco do jogador (você de uma run passada). Neutro, sem rosto definido, igual ao `final_eco_n`.
+> Ghost of a lost traveler, a person in a hooded dusty coat with the face deep in shadow, gender not visible, tattered 1890s miner clothes, leather satchel, empty hands in fists. Pale translucent cold-blue body, lower legs dissolving into thin smoke. Same collapsed mine tunnel as the reference. Full body, centered, about 70% of the image height, ground at 72% height. No glow, no light rays, no flat background.
+- `fantasma_eco`: de pé, ombros caídos, capuz baixo, parado.
+- `fantasma_eco_ataque`: correndo pro espectador com os punhos erguidos, capuz voando.
+- `fantasma_eco_desvio`: de lado, corpo virando fumaça, um braço jogado pra trás.
+- `fantasma_eco_provoca`: cabeça inclinada, uma mão chamando "vem", como quem conhece o jogador.
+
+**`fantasma_cego`**: O Homem Sem Olhos. Luta como espadachim.
+> Ghost of a tall gaunt man, hollow empty eye sockets with no eyes, torn good-quality 1890s coat, holding a broken sword with a snapped blade. Pale translucent cold-grey skin, lower legs dissolving into thin smoke. Same collapsed mine tunnel as the reference. Full body, centered, about 70% of the image height, ground at 72% height. No glow, no light rays, no flat background.
+- `fantasma_cego`: de pé, espada quebrada apontada pro chão, cabeça virada de lado como quem escuta.
+- `fantasma_cego_ataque`: estocada pro espectador, espada quebrada à frente, boca aberta.
+- `fantasma_cego_desvio`: sacando o corpo de lado num giro elegante, casaco rodando, virando fumaça.
+- `fantasma_cego_provoca`: tateando o ar com a mão livre, sorriso de lado, espada girando de leve.
+
+### 3F. `espelho_vivo_provoca` (substitui)
+O `provoca` atual tem outro túnel (carrinho de mão, lanterna) e outro corpo (espetado, com sorriso de caveira); as outras 3 poses dividem o mesmo cenário e o corpo liso sem rosto. **Referência obrigatória: `img/espelho_vivo_idle.jpg`.**
+> The exact same scene, creature and camera as the reference image: same mine tunnel with the ore cart on the rails at left, pickaxe and shovel leaning at right, blood stain on the right wall, same lighting and exposure. Same smooth faceless humanoid body made of cracked mirror shards, with no spikes and no skull face. Only the pose changes: taunting, arms spread wide open palms up as if inviting the viewer to attack, head tilted to one side, one knee slightly bent, weight shifted, a slow mocking posture. Full body, centered, ground at 72% height. No glow, no light rays.
+
+### 3G. Imitador (refazer, forma NPC + revelação + monstro)
+Problemas hoje: `npc_imitador` é quase cópia do `npc` (só a sombra muda) e o monstro `imitador_idle` está em outro estilo (cinza pálido, caverna do rato). O jogo usa `npc_imitador` quando o NPC é o imitador, `npc_revela2` na hora da revelação (se existir; senão distorce o retrato por código) e o monstro na luta.
+
+**`npc_imitador`** (substitui). **Referência obrigatória: `img/npc.jpg`.** Mesma cena e pose, com pistas sutis (as mesmas das dicas do jogo):
+> The exact same scene, pose and character as the reference: the ragged barefoot man huddled against the cave wall, same warm firelight. Subtle wrongness only, nothing obviously monstrous: his shadow on the wall is standing upright and reaching out while his body stays crouched, his eyes catch the light like an animal's with a faint glint, no breath vapor, his head tilted a few degrees too far, fingers slightly too long and smooth, a faint too-calm half smile.
+
+**`npc_revela2`** (novo). **Referência: `img/npc_imitador.jpg`.**
+> Same scene and same ragged clothes as the reference, the moment of revelation: the man's face has split open vertically into a huge toothed vertical mouth, skin melting and dripping like candle wax, limbs stretching long and wrong, rags still hanging on the body. Same warm firelight and framing. Horror, no gore splatter.
+
+**Monstro** (substitui `imitador_idle`; fazer o idle primeiro e usar de referência). **Referência de estilo: `img/npc_revela2` gerado acima.** Com as 4 poses o recorte `imitador_cut`/`imitador_fundo` deixa de ser necessário (é pra apagar e tirar `imitador` de `Combat.CUTS`).
+> Full body creature that was mimicking a man: tall thin pale waxy skin that drips like melted candle wax, long arms, a vertical mouth full of teeth running down the face, scraps of ragged clothes still hanging on. Dark cave with warm sepia firelight, same hand-drawn ink style as the reference. Full body, centered, ground at 72% height.
+- `imitador_idle`: de pé curvado, braços caídos, boca vertical entreaberta.
+- `imitador_ataque`: avançando, boca escancarada, braços compridos em garra.
+- `imitador_desvio`: corpo escorrendo de lado como cera, rosto virando.
+- `imitador_provoca`: imitando um humano (acenando com a mão, inclinando a cabeça), a boca vertical sorrindo.
