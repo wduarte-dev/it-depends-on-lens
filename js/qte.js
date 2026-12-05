@@ -61,7 +61,8 @@ const QTE = {
         if (tg) tg.remove(); tg = document.createElement('div'); tg.className = 'tg'; tg.innerHTML = `<i style="animation-duration:${per}ms"></i>`;
         const [b] = Combat.bodyBox(), vis = document.querySelector('#scene-rat .pose.visible'), R = (vis || $('frame')).getBoundingClientRect(), S = $('stage').getBoundingClientRect();
         const px = R.left - S.left + R.width * (b[0] + Math.random() * (b[2] - b[0])) / 100, py = R.top - S.top + R.height * (b[1] + Math.random() * (b[3] - b[1])) / 100;
-        const m = 48, cx = Math.min(S.width - m, Math.max(m, px)), cy = Math.min(S.height - m, Math.max(m, py)); // nunca meio fora da tela (celular deitado é baixinho)
+        const m = 48, lo = (v, a, b) => Math.min(b, Math.max(a, v)); // sempre no miolo da tela: nunca na borda nem fora (celular deitado é baixinho)
+        const cx = lo(px, Math.max(m, S.width * .2), Math.min(S.width - m, S.width * .8)), cy = lo(py, Math.max(m, S.height * .18), Math.min(S.height - m, S.height * .78));
         tg.style.left = cx + 'px'; tg.style.top = cy + 'px'; ov.appendChild(tg);
         clearTimeout(timer); timer = setTimeout(() => this.close(ov, 'late', res, tok, 'a brecha fecha'), per);
       };

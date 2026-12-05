@@ -119,7 +119,10 @@ const Combat = {
     let files = this.spriteFiles(def);
     if (!files && def.name === 'Ratazana') { files = this.spriteFiles(CFG.enemies.rat); C.imgFilter = 'sepia(.55) contrast(1.3) brightness(.78)'; C.imgBase = 1.14; }
     if (kind === 'ghost' && !files) files = this.spriteFiles({ sprite: { idle: 'fantasma', attack: 'fantasma_ataque', dodge: 'fantasma_desvio', taunt: 'fantasma_provoca' } });
-    if (def.silhouette) C.imgFilter = SILH; // fantasma que não bate com o sprite: só silhueta
+    if (def.silhouette) { // fantasma que não bate com o sprite: só um vulto. Com recorte, a caverna fica normal e só ele escurece
+      C.imgFilter = SILH;
+      if (kind === 'ghost' && SPR.fantasma) { C.ghostCut = true; C.imgFilter = SILH_CUT; files = { idle: 'img/fantasma_cut.webp', attack: 'img/fantasma_ataque_cut.webp', dodge: 'img/fantasma_desvio_cut.webp', taunt: 'img/fantasma_provoca_cut.webp', has: { idle: 1, attack: true, dodge: true, taunt: true }, onlyIdle: false }; }
+    }
     AI.start(def);
     C.useImgs = !!files; C.codeAnim = !!(files && files.onlyIdle); C.has = files ? files.has : null;
     GFX.clear();
@@ -127,7 +130,8 @@ const Combat = {
       await goScene('rat', () => { ['idle', 'attack', 'dodge', 'taunt'].forEach(p => { const el = $('pose-' + p); setSrc(el, files[p]); el.classList.remove('dead', 'hit', 'shadowy', 'anim-attack', 'anim-taunt'); el.style.opacity = ''; }); $('scene-rat').classList.toggle('ghostly', false); $('blood').style.opacity = 0;
         const bg = $('pose-bg'), k = typeof def.sprite === 'string' ? def.sprite : '';
         C.cut = C.codeAnim || (C.has && !C.has.dodge) ? (this.CUTS.has(k) ? k : null) : null;
-        if (C.cut) { setSrc(bg, `img/${k}_fundo.jpg`); bg.style.display = ''; bg.style.filter = C.imgFilter || ''; setSrc($('pose-idle'), `img/${k}_cut.webp`); } else bg.style.display = 'none';
+        if (C.ghostCut) { setSrc(bg, 'img/fantasma_fundo.jpg'); bg.style.display = ''; bg.style.filter = ''; }
+        else if (C.cut) { setSrc(bg, `img/${k}_fundo.jpg`); bg.style.display = ''; bg.style.filter = C.imgFilter || ''; setSrc($('pose-idle'), `img/${k}_cut.webp`); } else bg.style.display = 'none';
       });
     } else if (kind !== 'ghost') {
       const fig = def.boss ? Draw.orcFig : ({ bat: Draw.batFig, goblin: Draw.goblinFig, orc: Draw.orcFig }[kind] || Draw.goblinFig);

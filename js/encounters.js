@@ -1,5 +1,7 @@
 // ---------- 15. Fantasma (você do passado) ----------
-const SILH = 'grayscale(1) brightness(1.7) contrast(3.5) blur(18px) brightness(.55) sepia(.4) hue-rotate(170deg)'; // vulto frio: dá pra ver que tem alguém, não quem é
+const SILH = 'grayscale(1) brightness(1.7) contrast(3.5) blur(18px) brightness(.55) sepia(.4) hue-rotate(170deg)'; // reserva (sem recorte): vulto borrado na tela toda
+// vulto frio nítido: só o recorte do fantasma escurece (a caverna fica normal). Dá pra ver as poses, não quem é.
+const SILH_CUT = 'grayscale(1) brightness(.13) sepia(.6) hue-rotate(170deg) saturate(2) blur(1.2px) drop-shadow(0 0 9px rgba(150,200,235,.55))';
 const Ghost = {
   async run() {
     Mus.mood = 'fantasma'; setTimeout(() => GFX.pop('gfx_nevoa', 'scr', { size: 110, x: -5, y: 20, rot: 0, hold: 3500, op: .55 }), 900);
@@ -9,7 +11,11 @@ const Ghost = {
     const who = isOwn ? `${(g.name || 'VOCÊ').toUpperCase()} · TENTATIVA #${g.run}` : g.name;
     // o sprite do fantasma é um velho mineiro: quem não bate com ele aparece só como silhueta (com uma pista de quem é)
     const silh = !(g.look === 'mineiro'), pg = isOwn && typeof Profile !== 'undefined' ? (Profile.person(g.name) || {}).g : null;
-    await goScene('room', () => { roomSet('fantasma', null, () => Draw.ghostFig()); if (silh) $('room-img').style.filter = SILH; });
+    await goScene('room', () => {
+      roomSet('fantasma', null, () => Draw.ghostFig());
+      if (silh && SPR.fantasma) { setSrc($('room-img'), 'img/fantasma_fundo.jpg'); $('room-over').innerHTML = `<img class="layer-img" src="img/fantasma_cut.webp" alt="" style="filter:${SILH_CUT}" onerror="this.remove();document.getElementById('room-img').src=SPR.fantasma;document.getElementById('room-img').style.filter=SILH">`; }
+      else if (silh) $('room-img').style.filter = SILH;
+    });
     Audio2.tone(520, 2, 'sine', .03, true); Audio2.tone(523 * 1.5, 2, 'sine', .02, true);
     await narr('O ar fica gelado. A chama do isqueiro fica azul.');
     if (silh) await narr(isOwn ? pick([pg === 'f' ? 'Uma voz de mulher sussurra o seu nome. O seu nome antigo.' : pg === 'm' ? 'Uma voz de homem, rouca, conhece o seu jeito de respirar.' : 'Uma voz conhecida. Conhecida demais.', 'Você reconhece o jeito de andar. É o seu.', 'A silhueta tem a sua altura. Os seus ombros. As suas feridas.'])
