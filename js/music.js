@@ -9,11 +9,26 @@ const Mus = {
   LEVEL: { luta: .5, chefe: .55, titulo: .48, morte: .6 },
   ctx: null, cur: null, mood: null, meta: null, dead: new Set(), last: {}, parked: {}, vol: 1,
   cache: {}, inq: new Set(), q: [], busy: 0, bytes: 0, CAP: 90e6, warmed: false, // pré-carga em memória (blob)
+  dbg: { waiting: 0, stalled: 0, long: 0 }, // contadores do painel ?audiodbg
   canOgg: !!new Audio().canPlayType('audio/ogg; codecs="vorbis"'),
   init() {
     if (location.protocol.startsWith('http')) fetch('mus/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
       .then(j => { if (j) this.meta = Array.isArray(j) ? Object.fromEntries(j.map(f => [f, {}])) : j; }).catch(() => {});
     setInterval(() => { this.tick(); this.watch(); }, 120);
+    if (/[?&]audiodbg/.test(location.search)) this.debug();
+  },
+  // Painel de diagnóstico (abrir o jogo com ?audiodbg na URL): mostra se a música engasga (waiting/stalled) ou se a página trava (longtasks).
+  debug() {
+    try { new PerformanceObserver(l => { this.dbg.long += l.getEntries().length; }).observe({ entryTypes: ['longtask'] }); } catch (e) {}
+    const el = document.createElement('pre'); el.style.cssText = 'position:fixed;left:4px;bottom:4px;z-index:99999;margin:0;padding:4px 6px;font:11px monospace;color:#9f9;background:#000a;pointer-events:none;white-space:pre';
+    const add = () => document.body.appendChild(el); document.body ? add() : addEventListener('DOMContentLoaded', add);
+    setInterval(() => { const c = Audio2.ctx, d = this.dbg;
+      el.textContent = `audio ${c ? c.state : '-'} · latência ${c ? c.baseLatency.toFixed(3) : '-'}s · tocando: ${this.now() || '-'}\nwaiting ${d.waiting} · stalled ${d.stalled} · longtasks>50ms ${d.long}\ncache ${Object.keys(this.cache).length} faixas, ${(this.bytes / 1e6).toFixed(0)} MB`; }, 1000);
+  },
+  // Libera uma faixa que não vai mais tocar (senão cada música já tocada fica viva no grafo de áudio pra sempre)
+  rel(t, sec = 0) {
+    if (!t) return;
+    setTimeout(() => { if (t.rel || this.cur === t) return; t.rel = true; try { t.a.pause(); t.a.removeAttribute('src'); t.a.load(); } catch (e) {} try { t.g && t.g.disconnect(); } catch (e) {} }, sec * 1000);
   },
   file(n) {
     if (this.meta) return Object.keys(this.meta).find(f => f.replace(/\.\w+$/, '') === n && (this.canOgg || !/\.ogg$/.test(f))) || null;
@@ -83,7 +98,8 @@ const Mus = {
       try { const s = Audio2.ctx.createMediaElementSource(a); t.g = Audio2.ctx.createGain(); t.g.gain.value = 0; s.connect(t.g).connect(Audio2.master); } catch (e) { t.g = null; }
     }
     if (!t.g) a.volume = 0;
-    a.addEventListener('error', () => { this.dead.add(n); if (this.cur === t) { this.cur = null; this.ctx = null; } });
+    a.addEventListener('error', () => { if (t.rel) return; this.dead.add(n); if (this.cur === t) { this.cur = null; this.ctx = null; } });
+    ['waiting', 'stalled'].forEach(ev => a.addEventListener(ev, () => { this.dbg[ev]++; }));
     return t;
   },
   ramp(t, to, sec) { // crossfade de potência constante (seno/cosseno), sem buraco de volume no meio
@@ -103,14 +119,18 @@ const Mus = {
     else if (t.a.paused) t.a.play().catch(() => {});
   },
   // --- troca de contexto (luta, loja, camada...) ---
-  tick() { const w = this.want(); if (w && !this.warmed) { this.warmed = true; this.warm(); } if (w && w !== this.ctx) { const from = this.ctx; this.ctx = w; this.go(w, this.xfBetween(from, w)); } },
+  tick() { const w = this.want(); if (w && !this.warmed) { this.warmed = true; this.warm(); }
+    for (const k of Object.keys(this.parked)) { const x = this.parked[k]; if (Date.now() - x.at > 160000) { delete this.parked[k]; this.rel(x.t); this.rel(x.t.pre); } } /* estacionada demais: solta */ if (w && w !== this.ctx) { const from = this.ctx; this.ctx = w; this.go(w, this.xfBetween(from, w)); } },
   xfBetween(a, b) { if (/^(luta|chefe)/.test(b)) return 1.2; if (this.ONESHOT.includes(b)) return 1.5; if (/^(luta|chefe)/.test(a || '')) return 3; return 3.5; },
   go(ctx, xf) {
     const old = this.cur;
-    if (old) { this.ramp(old, 0, xf); if (!old.one && this.LAYER.includes(old.ctx) && old.ctx !== ctx) this.parked[old.ctx] = { t: old, at: Date.now() }; }
+    if (old) { this.ramp(old, 0, xf);
+      if (!old.one && this.LAYER.includes(old.ctx) && old.ctx !== ctx) { const px = this.parked[old.ctx]; if (px && px.t !== old) { this.rel(px.t); this.rel(px.t.pre); } this.parked[old.ctx] = { t: old, at: Date.now() }; }
+      else { this.rel(old.pre); old.pre = null; this.rel(old, xf + .5); } } // não vai voltar: solta a faixa e a pré-carregada
     let t = null; const pk = this.parked[ctx]; delete this.parked[ctx];
-    if (pk && Date.now() - pk.at < 150000 && !pk.t.a.ended && pk.t.a.duration - pk.t.a.currentTime > 12) t = pk.t; // volta de onde parou
-    else t = this.mk(ctx);
+    const ok = pk && Date.now() - pk.at < 150000 && !pk.t.a.ended && pk.t.a.duration - pk.t.a.currentTime > 12; // volta de onde parou
+    if (pk && !ok) { this.rel(pk.t); this.rel(pk.t.pre); }
+    t = ok ? pk.t : this.mk(ctx);
     if (t) { t.nx = false; this.ramp(t, this.level(ctx), xf); }
     this.cur = t; this.duck(!!t); this.warm(); // contexto novo: reordena a pré-carga
   },
@@ -124,7 +144,7 @@ const Mus = {
     if (t.one) { if (left < .3) { t.nx = true; this.duck(false); } return; }    // final/morte toca uma vez e acaba
     if (left <= xf) {
       t.nx = true; const n = t.pre || this.mk(t.ctx, fight ? t.n : null); t.pre = null;
-      this.ramp(t, 0, Math.max(.3, left));                                       // esta sai junto com a própria cauda
+      this.ramp(t, 0, Math.max(.3, left)); this.rel(t, Math.max(.3, left) + .5); // esta sai junto com a própria cauda, depois é solta
       if (n) { if (!n.g) n.a.volume = 0; n.a.currentTime = 0; this.ramp(n, this.level(t.ctx), xf); } // a próxima sobe no mesmo tempo
       this.cur = n || t;
     }

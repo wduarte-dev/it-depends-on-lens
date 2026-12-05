@@ -181,7 +181,7 @@ Tudo abaixo já está ligado no código (`js/biomes.js`, `js/config.js`, `js/dat
 | `espelho_vivo_ataque` | Same shattered-mirror humanoid thrusting jagged blade-like glass shards forward toward the viewer, silver splinters flying, dark cave, centered. |
 | `espelho_vivo_desvio` | Same shattered-mirror figure splitting and sliding sideways into thin liquid-silver ribbons to evade a blow, dark cave, centered. |
 | `espelho_vivo_provoca` | Same shattered-mirror humanoid mimicking a human stance with arms wide open, head cocked mockingly, dark cave, centered. |
-| `afogado_mare_idle` | Bloated drowned 1897 miner wrapped in heavy rusted iron drainage chains and dark wet rags, standing waist-deep in black subterranean cave water, dripping heavily, hollow staring eyes, centered. |
+| `afogado_mare_idle` | Gaunt thin drowned 1897 miner with long wet stringy hair wrapped in heavy rusted iron drainage chains and dark wet rags, standing waist-deep in black subterranean cave water, dripping heavily, hollow staring eyes, centered. |
 | `afogado_mare_ataque` | Same drowned chained 1897 miner surging forward out of black water, swinging heavy rusted chains toward the viewer, water splashing violently, dark cave, centered. |
 | `afogado_mare_desvio` | Same drowned chained 1897 miner sinking half-submerged sideways beneath the black water surface, ripples spreading, dark cave, centered. |
 | `afogado_mare_provoca` | Same drowned chained 1897 miner standing still in black water with arms spread wide, dragging chains upright as water rises around him, head tilted back, dark cave, centered. |

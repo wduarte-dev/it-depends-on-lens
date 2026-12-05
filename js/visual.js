@@ -22,16 +22,38 @@ function sizeDust() {
 }
 addEventListener('resize', sizeDust); sizeDust();
 
+// Luz do isqueiro sem repintar a tela: o gradiente é pintado UMA vez num quadrado bem maior que a tela (#lm) e só se move e escala
+// por transform (trabalho do compositor, de graça). Só repinta quando o raio sai de 0,8x..1,25x do raio-base (transição de setLight),
+// nunca pelo tremor da chama nem pelo mouse. Mesmo gradiente, mesmas paradas de cor que o CSS antigo.
+const Light = {
+  el: null, rb: 0, S: 0, W: 0, H: 0,
+  init() {
+    this.el = document.createElement('div'); this.el.id = 'lm'; $('lighter-mask').appendChild(this.el);
+    this.size(); addEventListener('resize', () => this.size());
+  },
+  size() { // lado = 2,6x a diagonal: cobre a tela inteira com o centro em qualquer ponto, mesmo na escala mínima (0,8)
+    this.W = innerWidth; this.H = innerHeight; this.S = Math.ceil(Math.hypot(this.W, this.H) * 2.6);
+    this.el.style.width = this.el.style.height = this.S + 'px'; this.rb = 0;
+  },
+  update(mxPct, myPct, rVmax) {
+    const r = rVmax * Math.max(this.W, this.H) / 100; let k = this.rb ? r / this.rb : 0;
+    if (!this.rb || k < .8 || k > 1.25) { // repinta o gradiente com o raio novo (raro)
+      this.rb = Math.max(1, r); k = r / this.rb;
+      this.el.style.background = `radial-gradient(circle ${this.rb.toFixed(1)}px at 50% 50%, rgba(255,190,110,.05) 0%, rgba(10,8,6,.32) 46%, rgba(0,0,0,.9) 84%, rgba(0,0,0,.985) 100%)`;
+    }
+    const x = mxPct / 100 * this.W - this.S / 2, y = myPct / 100 * this.H - this.S / 2;
+    this.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${k.toFixed(4)})`;
+  }
+};
+Light.init();
+
 function loop() {
   V.t += .025;
   const stg = $('stage'); if (stg.scrollTop || stg.scrollLeft) { stg.scrollTop = 0; stg.scrollLeft = 0; }
   V.cx += (V.mx - V.cx) * .08; V.cy += (V.my - V.cy) * .08;
   V.lightR += (V.lightTarget - V.lightR) * .05;
   const flick = 1 + Math.sin(V.t * 7.1) * .012 + Math.sin(V.t * 13.7) * .008 + (Math.random() - .5) * .01;
-  const m = $('lighter-mask');
-  m.style.setProperty('--mx', (V.cx * 100 + Math.sin(V.t * 5.2) * .5).toFixed(2) + '%');
-  m.style.setProperty('--my', (V.cy * 100 + Math.cos(V.t * 4.3) * .5).toFixed(2) + '%');
-  m.style.setProperty('--r', Math.max(.5, V.lightR * flick).toFixed(2) + 'vmax');
+  Light.update(V.cx * 100 + Math.sin(V.t * 5.2) * .5, V.cy * 100 + Math.cos(V.t * 4.3) * .5, Math.max(.5, V.lightR * flick));
   if (!V.busy) {
     let sx = 0, sy = 0;
     if (V.shake > .4) { sx = (Math.random() - .5) * V.shake; sy = (Math.random() - .5) * V.shake; V.shake *= .85; } else V.shake = 0;

@@ -4,13 +4,14 @@ const Audio2 = {
   init() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    const c = this.ctx = new AC();
+    const c = this.ctx = new AC({ latencyHint: 'playback' }); // buffer maior na saída: menos falha de áudio em PC fraco (a troco de alguns ms de atraso nos efeitos)
     this.master = c.createGain(); this.master.gain.value = .9; this.master.connect(c.destination);
     // Eco da caverna: a Voz passa por aqui. Reverb longa e fria (resposta sintética de 4 s, estéreo) + duas repetições
     // distantes e agudas. Corta o grave antes, senão o sussurro vira um arroto embolado.
     const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 420;
-    const rv = c.createConvolver(), L = Math.floor(c.sampleRate * 4), ir = c.createBuffer(2, L, c.sampleRate);
-    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < L; i++) { const t = i / c.sampleRate; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 3.2) * (t < .02 ? t / .02 : 1) * (1 - .5 * Math.min(1, t / 2)); } }
+    // Mesma curva de decaimento de 4 s, mas cortada em 2,4 s (o resto está ~27 dB abaixo, inaudível): a convolução custa ~40% menos CPU na thread de áudio.
+    const rv = c.createConvolver(), FULL = c.sampleRate * 4, L = Math.floor(c.sampleRate * 2.4), ir = c.createBuffer(2, L, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < L; i++) { const t = i / c.sampleRate; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / FULL, 3.2) * Math.min(1, (L - i) / (c.sampleRate * .4)) * (t < .02 ? t / .02 : 1) * (1 - .5 * Math.min(1, t / 2)); } }
     rv.buffer = ir;
     const wet = c.createGain(); wet.gain.value = .55;
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
