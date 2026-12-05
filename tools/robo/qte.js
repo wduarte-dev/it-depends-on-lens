@@ -1,7 +1,7 @@
-// Robô da brecha (QTE.target), sem turbo e sem servidor: tempo por tela/bicho, acerto, errar fora, deixar fechar e bolinha sempre no miolo.
+// Robô dos QTEs, sem turbo: brecha no mouse, combate no toque e lanterna independente dos controles.
 // Uso: node tools/robo/qte.js
 const { chromium } = require('playwright');
-const URL = 'file://' + require('path').resolve(__dirname, '../../index.html');
+const URL = process.env.IDOL_TEST_URL || 'file://' + require('path').resolve(__dirname, '../../index.html');
 (async () => {
   const b = await chromium.launch(), errs = [], fails = [];
   const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FALHA') + ' ' + msg); if (!ok) fails.push(msg); };
@@ -31,6 +31,58 @@ const URL = 'file://' + require('path').resolve(__dirname, '../../index.html');
     check(await p.evaluate(() => window._r) === 'late', `${w}x${h} deixar fechar = atrasado`);
     await p.close();
   }
+  const mobile = await b.newPage({ viewport: { width: 766, height: 320 }, isMobile: true, hasTouch: true });
+  mobile.on('pageerror', e => errs.push(e.message));
+  await mobile.goto(URL);
+  await mobile.evaluate(() => {
+    $('title').style.display = 'none';
+    $('blackout').classList.remove('on');
+    P = { depth: 3, weapon: 'Soco' };
+    C = { key: 'rato', kind: 'rat', tPer: 1 };
+    choose([{ label: 'Atacar', id: '1' }]).then(r => window.choice = r);
+  });
+  const light = () => mobile.evaluate(() => [V.mx, V.my]);
+  await mobile.touchscreen.tap(160, 100);
+  const before = await light();
+  check(Math.abs(before[0] - 160 / 766) < .01 && Math.abs(before[1] - 100 / 320) < .01, 'toque no cenário direciona a lanterna');
+  const lightStill = async msg => check((await light()).every((n, i) => n === before[i]), msg);
+  await mobile.getByRole('button', { name: 'Atacar', exact: true }).tap();
+  await mobile.waitForFunction(() => window.choice === '1');
+  await lightStill('botão de combate responde sem deslocar a lanterna');
+
+  const freeze = ms => mobile.evaluate(ms => {
+    const end = performance.now() + ms;
+    while (performance.now() < end) {}
+  }, ms);
+  const result = () => mobile.evaluate(() => window._r);
+  await mobile.evaluate(() => { window._r = null; QTE.target(1).then(r => window._r = r); });
+  await mobile.locator('#qte .tg').waitFor();
+  await freeze(1450);
+  check(await result() === null, 'brecha continua ativa após travamento maior que o prazo');
+  const target = await mobile.locator('#qte .tg').boundingBox();
+  await mobile.touchscreen.tap(target.x + target.width / 2, target.y + target.height / 2);
+  check(['weak', 'hit'].includes(await result()), 'toque acerta a brecha após o travamento');
+  await lightStill('brecha não desloca a lanterna');
+  await mobile.locator('#qte').waitFor({ state: 'detached' });
+
+  await mobile.evaluate(() => { window._r = null; Combat.parry().then(r => window._r = r); });
+  await mobile.locator('#parry.hot').waitFor();
+  await freeze(420);
+  await mobile.touchscreen.tap(383, 134);
+  check(await result() === 'perfect', 'esquiva aceita toque depois de um travamento durante o sinal');
+  await lightStill('esquiva não desloca a lanterna');
+  await mobile.locator('#parry').waitFor({ state: 'detached' });
+
+  await mobile.evaluate(() => { window._r = null; Combat.aim().then(r => window._r = r); });
+  const ret = await mobile.locator('#aim .ret').boundingBox();
+  check(Math.abs(ret.x - 383) < 2 && Math.abs(ret.y - 160) < 2, 'mira de toque começa no centro');
+  await mobile.setViewportSize({ width: 320, height: 766 });
+  await mobile.waitForTimeout(1200);
+  check(await result() === null, 'mira pausa enquanto o aviso de rotação cobre o jogo');
+  await mobile.setViewportSize({ width: 766, height: 320 });
+  await mobile.touchscreen.tap(383, 160);
+  check(['weak', 'hit'].includes(await result()), 'mira aceita toque após voltar à horizontal');
+  await lightStill('mira não desloca a lanterna');
   check(!errs.length, 'sem erro de JS ' + (errs.length ? JSON.stringify(errs) : ''));
   await b.close(); process.exit(fails.length ? 1 : 0);
 })();

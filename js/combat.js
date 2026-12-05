@@ -331,17 +331,33 @@ const Combat = {
       const ov = document.createElement('div'); ov.id = 'parry';
       ov.innerHTML = '<div class="ring"></div><div class="core"></div>';
       $('stage').appendChild(ov);
-      const k = Math.max(90 / win, .55 * QTE.prec()), ring = ov.firstChild, t0 = performance.now(), open = wind - win * .55 * k, close = wind + win * .45 * k; // janela apertada, varia por bicho/chefe
-      ring.style.animationDuration = wind + 'ms';
+      const k = Math.max(90 / win, .55 * QTE.prec()), ring = ov.firstChild;
+      const open = wind - win * .55 * k, close = open + Math.max(QTE.touch.matches ? 320 : 90, win * k);
       this.setPose('taunt'); if (!SFX.creature(C)) Audio2.tone(90, .4, 'sawtooth', .05); // ele arma o golpe
-      let done = false;
-      const end = r => { if (done) return; done = true; clearTimeout(lateT); clearTimeout(openT); window.removeEventListener('keydown', key, true);
+      let done = false, hot = false;
+      const end = r => { if (done) return; done = true; stop(); window.removeEventListener('keydown', key, true);
         ov.classList.add(r); setTimeout(() => ov.remove(), 380); if (t === Flow.tok) res(r); };
-      const hit = e => { e.preventDefault(); e.stopPropagation(); const blk = ev => { ev.stopPropagation(); ev.preventDefault(); }; window.addEventListener('click', blk, true); setTimeout(() => window.removeEventListener('click', blk, true), 450); const dt = performance.now() - t0; end(dt < open ? 'early' : dt <= close ? 'perfect' : 'late'); };
-      const key = e => { if (e.code === 'Space' || e.code === 'Enter') hit(e); };
-      ov.addEventListener('pointerdown', hit); window.addEventListener('keydown', key, true);
-      const openT = setTimeout(() => { ov.classList.add('hot'); this.setPose('attack'); Audio2.tone(620, .06, 'square', .03); }, open);
-      const lateT = setTimeout(() => end('late'), close);
+      const hit = e => {
+        e.preventDefault(); e.stopPropagation();
+        if (done || t !== Flow.tok || QTE.rotate.matches) return;
+        QTE.blockClick();
+        end(hot ? 'perfect' : 'early');
+      };
+      const key = e => { if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) hit(e); };
+      ov.addEventListener('pointerdown', e => { if (e.isPrimary) hit(e); });
+      window.addEventListener('keydown', key, true);
+      const stop = QTE.clock(ov, t, ms => {
+        const progress = Math.min(1, ms / wind);
+        ring.style.transform = `translate(-50%, -50%) scale(${1 + 3.3 * (1 - progress)})`;
+        ring.style.opacity = .2 + .8 * progress;
+        if (ms >= close) return end('late');
+        if (!hot && ms >= open) {
+          hot = true; ov.classList.add('hot'); this.setPose('attack'); Audio2.tone(620, .06, 'square', .03);
+        }
+      }, () => {
+        window.removeEventListener('keydown', key, true);
+        ov.remove();
+      });
     });
   },
   ranged() { const h = (WEAPONS[P.weapon] || {}).hand; return (h === 'revolver' && P.ammo > 0) || h === 'estilingue'; },
@@ -364,26 +380,34 @@ const Combat = {
     return this.BODY[base] || [[35, 15, 65, 85], [50, 35, 4.5]];
   },
   aim(mode) { // devolve 'weak' | 'hit' | 'miss' | 'late'
-    const rg = this.ranged(), win = mode === 'race' ? this.timing().wind + 150 : mode === 'taunt' ? (rg ? 1300 : 1500) : (rg ? 650 : 780), t = Flow.tok;
+    const rg = this.ranged(), baseWin = mode === 'race' ? this.timing().wind + 150 : mode === 'taunt' ? (rg ? 1300 : 1500) : (rg ? 650 : 780), t = Flow.tok;
+    const touch = QTE.touch.matches, win = touch ? Math.max(1000, baseWin) : baseWin;
     if (TURBO > 1) return Promise.resolve(weighted(['weak', 'hit', 'miss', 'late'], [10, 50, 20, 20]));
     this.setPose('idle'); // mira sempre na pose parada (as coordenadas do corpo são dela)
-    const vis = document.querySelector('#scene-rat .pose.visible'), sp = C.useImgs && this.spriteFiles(C), base = sp ? sp.idle.split('/').pop().replace(/\.\w+$/, '') : '';
-    const [body, weak] = this.BODY[base] || [[35, 15, 65, 85], [50, 35, 4.5]];
+    const vis = document.querySelector('#scene-rat.active .pose.visible');
+    const [body, weak] = this.bodyBox();
     return new Promise(res => {
       const ov = document.createElement('div'); ov.id = 'aim'; ov.className = rg ? 'gun' : 'blade';
       ov.innerHTML = '<div class="ret"><i></i><b></b></div>'; $('stage').appendChild(ov);
-      const ret = ov.firstChild; ret.lastChild.style.animationDuration = win + 'ms';
-      const mv = (x, y) => { ret.style.left = x + 'px'; ret.style.top = y + 'px'; }; mv(V.mx * innerWidth, V.my * innerHeight);
+      const ret = ov.firstChild, ring = ret.lastChild;
+      const mv = (x, y) => { ret.style.left = x + 'px'; ret.style.top = y + 'px'; };
+      if (!touch) mv(V.mx * innerWidth, V.my * innerHeight);
       const move = e => mv(e.clientX, e.clientY); ov.addEventListener('pointermove', move);
-      let done = false; const end = r => { if (done) return; done = true; clearTimeout(lt); ov.classList.add(r); setTimeout(() => ov.remove(), 260); if (t === Flow.tok) res(r); };
+      let done = false; const end = r => { if (done) return; done = true; stop(); ov.classList.add(r); setTimeout(() => ov.remove(), 260); if (t === Flow.tok) res(r); };
       ov.addEventListener('pointerdown', e => {
-        e.preventDefault(); e.stopPropagation(); mv(e.clientX, e.clientY);
-        const blk = ev => { ev.stopPropagation(); ev.preventDefault(); }; window.addEventListener('click', blk, true); setTimeout(() => window.removeEventListener('click', blk, true), 450);
+        e.preventDefault(); e.stopPropagation();
+        if (done || t !== Flow.tok || !e.isPrimary) return;
+        mv(e.clientX, e.clientY);
+        QTE.blockClick();
         const R = (vis && C.useImgs ? vis : $('frame')).getBoundingClientRect(), x = (e.clientX - R.left) / R.width * 100, y = (e.clientY - R.top) / R.height * 100;
         const dw = Math.hypot((x - weak[0]) * R.width, (y - weak[1]) * R.height) / 100, inW = dw <= weak[2] * R.width / 100;
         end(inW ? 'weak' : x >= body[0] && x <= body[2] && y >= body[1] && y <= body[3] ? 'hit' : 'miss');
       });
-      const lt = setTimeout(() => end('late'), win);
+      const stop = QTE.clock(ov, t, ms => {
+        if (ms >= win) return end('late');
+        ring.style.transform = `scale(${1 - .53 * ms / win})`;
+        ring.style.opacity = .9 - .7 * ms / win;
+      });
     });
   },
   async resolve(pa) {
