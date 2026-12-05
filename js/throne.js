@@ -10,10 +10,13 @@ Game.throneApproach = async function () {
       const c = await choose([{ label: '[ Aquecer as mãos (+30% HP) ]', id: 'a' }, { label: '[ Seguir ]', id: 's' }]);
       if (c === 'a') { const h = n2(P.hpmax * .3); P.hp = Math.min(P.hpmax, n2(P.hp + h)); this.hud(); flash('rgba(255,175,75,.3)', 450); await narr(`O calor volta pros dedos. (+${h} HP)`); }
     }
-    const r = await Combat.start(Object.assign({}, CFG.enemies.guardiao));
+    const key = P.finalBoss = P.finalBoss || Game.pickFinalBoss(); // fixa na run (save no meio não sorteia outro)
+    const fd = CFG.enemies[key], r = await Combat.start(Object.assign({}, fd, { key, boss: true, hp: n2(Math.max(fd.hp, 10) * 1.1) }));
     if (r === 'dead') return;
-    P.guardianDown = true;
-    await voice('...Eles nunca souberam perder.');
+    P.guardianDown = true; if (key === 'eco_faminto') P.metEcho = true;
+    const kl = Memory.data.bossKills = Memory.data.bossKills || {}; kl[key] = P.run; Memory.save();
+    Saves.checkpoint(); // chefe final não se luta duas vezes
+    await voice({ guardiao: '...Eles nunca souberam perder.', eco_faminto: 'Você matou os seus próprios ecos. Que *eficiente*.', capataz: 'O último dos Doze. Ele esperou cem anos pra perder pra você.' }[key] || '...');
   }
   const useP = !!SPR.entrada_costelas;
   const plan = { img: null, panels: useP, ents: [{ type: useP ? 'costelas' : 'runas', room: 'throne', glow: 'red' }], voicePick: -1, seed: 1234 };
@@ -23,16 +26,30 @@ Game.throneApproach = async function () {
   await runInto(b.left + b.width / 2, b.top + b.height / 2);
   return Throne.run();
 };
+// quem guarda a última passagem varia: o guardião (os Doze fundidos), o Eco Faminto (se você já morreu o bastante) ou Bento Ferraz, o último dos Doze.
+// Evita repetir quem você matou na run anterior.
+Game.pickFinalBoss = function () {
+  const deaths = (Memory.data.deaths || []).length, kl = Memory.data.bossKills || {};
+  const pool = ['guardiao', deaths >= 2 && !P.metEcho && 'eco_faminto', !(P.bossesMet || []).includes('capataz') && 'capataz'].filter(k => k && CFG.enemies[k]);
+  const fresh = pool.filter(k => kl[k] == null || P.run - kl[k] > 1);
+  return pick(fresh.length ? fresh : pool);
+};
 const Throne = {
   async run() {
+    P.atThrone = true; P.depth = CFG.throneDepth; Saves.checkpoint();
     await goScene('room', () => roomSet('trono', () => Draw.room(99), () => Draw.throneFig(false)));
     Audio2.tone(65, 3, 'sawtooth', .06, true);
     await narr('Um trono feito de ossos. Centenas.\nSobre o assento, algo pequeno pulsa.');
     await voice('Chegamos.');
     await voice('Deixe a lente no trono... e pegue o que está nele. É assim que a saída se abre.');
-    if (P.hints >= 2 || P.caught >= 1) {
-      if (showImg('trono_homem')) await narr('Com a Lente, você vê o que estava sentado ali o tempo todo.\nUm homem. O que sobrou dele. A boca ainda aberta, como se falasse.');
-      await ghostSay('ECOS', 'Não pegue. Foi assim que *ele* ficou preso.');
+    if (P.hasLens) { // antes de ver: dá pra simplesmente obedecer (final direto) ou olhar pela Lente (gancho pra mecânicas futuras, tipo a Lente rachar)
+      const lk = await choose([{ label: '[ Ver através da lente ]', id: 'v', cls: 'special' }, { label: '[ Obedecer ]', id: 'o' }]);
+      if (lk === 'o') { Saves.clear(); P.obedience++; await narr('Você não olha. Só obedece.'); return this.take(); }
+      P.lookedThrone = true;
+      if (P.hints >= 2 || P.caught >= 1) {
+        if (showImg('trono_homem')) await narr('Com a Lente, você vê o que estava sentado ali o tempo todo.\nUm homem. O que sobrou dele. A boca ainda aberta, como se falasse.');
+        await ghostSay('ECOS', 'Não pegue. Foi assim que *ele* ficou preso.');
+      } else await narr('Pela Lente, o trono continua sendo só um trono. A coisa pequena pulsa mais forte quando você olha.');
     }
     const canBreak = P.hasLens && (P.hints >= 2 || P.obedience <= -2 || P.caught >= 2);
     const opts = [{ label: '[ Colocar a lente e pegar o objeto ]', id: 't', cls: 'special' }, { label: '[ Recusar ]', id: 'r', cls: 'danger' }];
@@ -47,6 +64,7 @@ const Throne = {
       Game.note('Só o nome não basta. Ele precisa lembrar da própria história.');
       c = await choose(opts.filter(o => o.id !== 'n'));
     }
+    Saves.clear(); // decisão tomada: sair agora não desfaz a escolha
     if (c === 't') return this.take();
     if (c === 'b') return this.breakLens();
     if (c === 'n') return this.sayName();
@@ -58,7 +76,7 @@ const Throne = {
   },
   async take() {
     Mus.mood = 'final_eco';
-    const fe = P.g === 'm' ? 'final_eco' : SPR['final_eco_' + P.g] ? 'final_eco_' + P.g : SPR.final_eco_n ? 'final_eco_n' : 'trono'; // a imagem é VOCÊ no trono
+    const fe = P.g !== 'm' && SPR['final_eco_' + P.g] ? 'final_eco_' + P.g : SPR.final_eco ? 'final_eco' : 'trono'; // a imagem é VOCÊ no trono
     if (!showImg(fe)) $('room-fig').innerHTML = Draw.throneFig(true); flash('rgba(170,90,255,.6)', 700, .6); Audio2.tone(440, 2, 'sine', .08, true);
     await narr('Seus dedos fecham em volta do objeto. Está quente. Pulsando.');
     await voice('Obrigado.');

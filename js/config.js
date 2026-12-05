@@ -155,6 +155,17 @@ function makeWeapon(base, rarity) {
   }
   return name;
 }
+// arma rara/lendária é criada na hora (makeWeapon) e só vive na memória: depois de recarregar (CONTINUAR, eco de outra run)
+// ela não existe em WEAPONS e a luta quebrava. Reconstrói pelo nome ("Base afixo e afixo ★"), que já diz tudo.
+function ensureWeapon(name) {
+  if (!name || WEAPONS[name]) return name;
+  const base = Object.keys(ARSENAL).filter(b => name.startsWith(b + ' ')).sort((a, b) => b.length - a.length)[0];
+  if (!base) { WEAPONS[name] = Object.assign({}, WEAPONS.Soco); return name; }
+  const leg = / ★$/.test(name), affs = name.slice(base.length + 1).replace(/ ★$/, '').split(' e ').map(x => x === 'eterna' ? 'Eterna' : x).filter(x => AFFIX[x]);
+  const a = JSON.parse(JSON.stringify(WEAPONS[base])); affs.forEach(x => AFFIX[x](a)); if (leg) a.dmg = n2(a.dmg * 1.15);
+  WEAPONS[name] = Object.assign(a, { base, rarity: leg ? 'lendario' : affs.length ? 'raro' : undefined });
+  return name;
+}
 function weaponTraits(w) { // texto curto dos traços pra UI
   const a = WEAPONS[w] || {}, o = [];
   if (a.rarity) o.push(RARITY[a.rarity].label.toUpperCase());

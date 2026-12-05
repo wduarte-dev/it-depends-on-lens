@@ -10,9 +10,11 @@ const Ghost = {
     const g = isOwn ? pick(own) : pick(OTHERS);
     const who = isOwn ? `${(g.name || 'VOCÊ').toUpperCase()} · TENTATIVA #${g.run}` : g.name;
     // o sprite do fantasma é um velho mineiro: quem não bate com ele aparece só como silhueta (com uma pista de quem é)
-    const silh = !(g.look === 'mineiro'), pg = isOwn && typeof Profile !== 'undefined' ? (Profile.person(g.name) || {}).g : null;
+    // sprite próprio (img/fantasma_<look>.jpg, ex.: fantasma_menina): se existir, aparece com rosto; senão continua silhueta
+    const gsp = g.look && g.look !== 'mineiro' && SPR['fantasma_' + g.look] ? 'fantasma_' + g.look : null;
+    const silh = !(g.look === 'mineiro' || gsp), pg = isOwn && typeof Profile !== 'undefined' ? (Profile.person(g.name) || {}).g : null;
     await goScene('room', () => {
-      roomSet('fantasma', null, () => Draw.ghostFig());
+      roomSet(gsp || 'fantasma', null, () => Draw.ghostFig());
       if (silh && SPR.fantasma) { setSrc($('room-img'), 'img/fantasma_fundo.jpg'); $('room-over').innerHTML = `<img class="layer-img" src="img/fantasma_cut.webp" alt="" style="filter:${SILH_CUT}" onerror="this.remove();document.getElementById('room-img').src=SPR.fantasma;document.getElementById('room-img').style.filter=SILH">`; }
       else if (silh) $('room-img').style.filter = SILH;
     });
@@ -42,7 +44,8 @@ const Ghost = {
       }
       if (c === 'l') {
         const def = { name: isOwn ? 'Seu eco' : g.name[0] + g.name.slice(1).toLowerCase(), kind: 'ghost', hp: n2(CFG.ghost.hpBase + P.depth * CFG.ghost.hpPerDepth),
-          weapon: g.weapon, dmg: n2(Math.max(.4, WEAPONS[g.weapon].dmg * CFG.ghost.dmgScale)), xp: CFG.ghost.xp, firstMove: CFG.ghost.firstMove };
+          weapon: g.weapon, dmg: n2(Math.max(.4, WEAPONS[ensureWeapon(g.weapon)].dmg * CFG.ghost.dmgScale)), xp: CFG.ghost.xp, firstMove: CFG.ghost.firstMove };
+        if (gsp) def.sprite = { idle: gsp, attack: gsp + '_ataque', dodge: gsp + '_desvio', taunt: gsp + '_provoca' };
         if (silh) { def.silhouette = true; if (g.fight) await narr(g.fight); else if (isOwn) await narr(pick(['Ele luta igualzinho a você. Os mesmos vícios.', 'Cada golpe dele é um golpe que você já deu.'])); }
         const r = await Combat.start(def);
         if (r === 'dead') return;

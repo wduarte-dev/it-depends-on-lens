@@ -541,7 +541,8 @@ const Combat = {
     if (sp === 'tide') await narr('A água sobe a cada turno. Fique de olho no ar — e tome fôlego antes de afogar.');
     if (sp === 'ember') await narr('Quando o ferro ficar incandescente, bater direto queima. Use esquiva perfeita ou provocação pra rachar o sino.');
     if (sp === 'duo') await narr('O Colosso é cego e bate forte. O Sininho no ombro guia os golpes — atordoar ajuda; matar o Sininho deixa o gigante em fúria cega.');
-    if (key === 'capataz') { await Text.say('BENTO FERRAZ', 'O lanterneiro... cadê o lanterneiro? Ele desceu com a luz. Voltou com a *coroa*.'); Game.note('O capataz procura o lanterneiro que voltou com a coroa.'); }
+    if (key === 'capataz' && P.depth >= CFG.throneDepth) { await Text.say('BENTO FERRAZ', 'Onze foram pro trono. Eu fiquei. Alguém tinha que guardar a *coroa*.'); Game.note('Bento Ferraz guardava a última passagem: o último dos Doze.'); }
+    else if (key === 'capataz') { await Text.say('BENTO FERRAZ', 'O lanterneiro... cadê o lanterneiro? Ele desceu com a luz. Voltou com a *coroa*.'); Game.note('O capataz procura o lanterneiro que voltou com a coroa.'); }
     if (key === 'rainha_aranha' && P.tookEgg) await narr('Ela fareja o ovo na sua mochila. Ela veio buscar.');
     if (key === 'guardiao') { await narr('Doze crânios fundidos num corpo só. Fêmures como lanças. Os Doze, juntos de novo.'); await voice('Não ligue pra eles. Eles só querem a coroa. *Sempre quiseram.*'); }
     if (key === 'eco_faminto') {

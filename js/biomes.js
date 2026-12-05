@@ -20,7 +20,7 @@ const BIOME_IN = {
   trono: ['à', ['O silêncio pesa. Alguém está sentado lá na frente.']]
 };
 // chefe que guarda a saída de cada bioma (luta na última encruzilhada antes da troca)
-const BIOME_BOSS = { pedra: ['capataz'], catacumba: ['capataz', 'cego_lamparina'], inundado: ['afogado_mare'], fungo: ['gigante_fungo', 'rainha_aranha'], magico: ['espelho_vivo', 'cego_lamparina'], infernal: ['sino_brasa'] };
+const BIOME_BOSS = { pedra: ['cego_lamparina', 'capataz'], catacumba: ['capataz', 'cego_lamparina'], inundado: ['afogado_mare'], fungo: ['gigante_fungo', 'rainha_aranha'], magico: ['espelho_vivo', 'cego_lamparina'], infernal: ['sino_brasa'] };
 
 const Biome = {
   POOL: ['catacumba', 'inundado', 'fungo', 'magico', 'infernal'],

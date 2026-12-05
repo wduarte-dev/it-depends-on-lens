@@ -247,7 +247,7 @@ const SPRITE_EXTRA = [
   ...['punho', 'punho2', 'faca', 'adaga', 'espada', 'lamina', 'porrete', 'porrete2', 'haste', 'picareta', 'marreta', 'femur', 'tocha', 'revolver', 'estilingue', 'lanca', 'machado', 'foice', 'dinamite', 'pedra', 'socoingles', 'incensario', 'corrente', 'foice_grande', 'lanterna', 'eco'].map(e => 'mao_' + e),
   ...['guardiao', 'capataz', 'rainha_aranha', 'eco_faminto'].flatMap(e => ['ataque', 'desvio', 'provoca'].map(x => e + '_' + x)),
   ...['cego_lamparina', 'espelho_vivo', 'afogado_mare', 'sino_brasa', 'gigante_fungo', 'carrasco'].flatMap(e => ['idle', 'ataque', 'desvio', 'provoca'].map(x => e + '_' + x)),
-  'final_eco_f', 'final_eco_n', 'status_vida', 'status_dano', 'status_olhar', 'status_guarda', ...[4, 5, 6, 7, 8, 9, 10].map(i => 'pagina_' + i)];
+  'fantasma_menina', 'fantasma_menina_ataque', 'fantasma_menina_desvio', 'fantasma_menina_provoca', 'final_eco_f', 'final_eco_n', 'status_vida', 'status_dano', 'status_olhar', 'status_guarda', ...[4, 5, 6, 7, 8, 9, 10].map(i => 'pagina_' + i)];
 // efeitos (gfx_) e mãos (mao_) vêm em .webp com transparência de verdade (sem fundo branco/preto); o resto é .jpg
 // BAD: arquivos com defeito (mao_lanca tem fundo bege, não transparente). Tirar daqui quando chegar o novo.
 const BAD = new Set([]);
