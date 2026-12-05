@@ -1,10 +1,23 @@
 // ---------- 2. Estado + memória (localStorage) ----------
-const MEM_KEY = 'idol_memory_v3';
+// 3 slots de save (js/saves.js faz a tela). Cada slot é uma "pessoa" inteira: runs, ecos, finais, páginas, a ficha da Voz e a run em andamento.
+// O save antigo (idol_memory_v3, de antes dos slots) vira o slot 1 sozinho.
+const MEM_KEY = 'idol_memory_v3', SLOT_N = 3;
+const slotKey = i => 'idol_slot_' + i;
+let SLOT = 1;
+try {
+  SLOT = Math.min(SLOT_N, Math.max(1, +localStorage.getItem('idol_slot') || 1));
+  const old = localStorage.getItem(MEM_KEY);
+  if (old && !localStorage.getItem(slotKey(1))) localStorage.setItem(slotKey(1), old);
+  if (old) localStorage.removeItem(MEM_KEY);
+} catch (e) {}
 const Memory = {
   data: { runs: 0, deaths: [], endings: [], echoOf: null, seen: {} },
-  load() { try { const d = JSON.parse(localStorage.getItem(MEM_KEY)); if (d) this.data = Object.assign(this.data, d); } catch (e) {} },
-  save() { try { localStorage.setItem(MEM_KEY, JSON.stringify(this.data)); } catch (e) {} },
-  wipe() { this.data = { runs: 0, deaths: [], endings: [], echoOf: null, seen: {} }; this.save(); },
+  blank() { return { runs: 0, deaths: [], endings: [], echoOf: null, seen: {} }; },
+  peek(i) { try { return JSON.parse(localStorage.getItem(slotKey(i))); } catch (e) { return null; } },
+  load() { this.data = Object.assign(this.blank(), this.peek(SLOT) || {}); },
+  use(i) { SLOT = i; try { localStorage.setItem('idol_slot', i); } catch (e) {} this.load(); }, // troca de slot
+  save() { try { localStorage.setItem(slotKey(SLOT), JSON.stringify(this.data)); } catch (e) {} },
+  wipe() { this.data = this.blank(); this.save(); },
   once(k) { const s = this.data.seen || (this.data.seen = {}); if (s[k]) return false; s[k] = 1; this.save(); return true; }, // dica/fala que só aparece uma vez na vida
   fresh(k, pool) { // escolhe uma fala que ainda não saiu (roda o baralho inteiro antes de repetir)
     const s = this.data.seen || (this.data.seen = {}), used = s['f_' + k] || [], left = pool.map((_, i) => i).filter(i => !used.includes(i));
@@ -33,6 +46,10 @@ function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 
 const Flow = { tok: 0, bump() { this.tok++; } };
 // ?turbo na URL: tudo 30x mais rápido (usado pelo robô de teste em tools/)
 const TURBO = /[?&]turbo/.test(location.search) ? 30 : 1;
+// vibração no celular (Android; o iPhone ignora). Nunca nos robôs.
+const vib = p => { try { if (TURBO === 1 && navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
+// estatísticas da run (pro resumo na morte): P.st = { kills, perfect, brecha, obey, dis, tPlay, tMark }
+const stat = (k, n = 1) => { if (P) { P.st = P.st || {}; P.st[k] = (P.st[k] || 0) + n; } };
 function wait(ms) { const t = Flow.tok; return new Promise(res => setTimeout(() => { if (t === Flow.tok) res(); }, ms / TURBO)); }
 
 // Troca a imagem sem mostrar a anterior: esconde até a nova carregar (evita o sprite velho piscando por uns segundos)

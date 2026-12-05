@@ -1,5 +1,7 @@
 // ---------- 15. Fantasma (você do passado) ----------
-const SILH = 'grayscale(1) brightness(1.7) contrast(3.5) blur(18px) brightness(.55) sepia(.4) hue-rotate(170deg)'; // vulto frio: dá pra ver que tem alguém, não quem é
+const SILH = 'grayscale(1) brightness(1.7) contrast(3.5) blur(18px) brightness(.55) sepia(.4) hue-rotate(170deg)'; // reserva (sem recorte): vulto borrado na tela toda
+// vulto frio nítido: só o recorte do fantasma escurece (a caverna fica normal). Dá pra ver as poses, não quem é.
+const SILH_CUT = 'grayscale(1) brightness(.13) sepia(.6) hue-rotate(170deg) saturate(2) blur(1.2px) drop-shadow(0 0 9px rgba(150,200,235,.55))';
 const Ghost = {
   async run() {
     Mus.mood = 'fantasma'; setTimeout(() => GFX.pop('gfx_nevoa', 'scr', { size: 110, x: -5, y: 20, rot: 0, hold: 3500, op: .55 }), 900);
@@ -9,7 +11,11 @@ const Ghost = {
     const who = isOwn ? `${(g.name || 'VOCÊ').toUpperCase()} · TENTATIVA #${g.run}` : g.name;
     // o sprite do fantasma é um velho mineiro: quem não bate com ele aparece só como silhueta (com uma pista de quem é)
     const silh = !(g.look === 'mineiro'), pg = isOwn && typeof Profile !== 'undefined' ? (Profile.person(g.name) || {}).g : null;
-    await goScene('room', () => { roomSet('fantasma', null, () => Draw.ghostFig()); if (silh) $('room-img').style.filter = SILH; });
+    await goScene('room', () => {
+      roomSet('fantasma', null, () => Draw.ghostFig());
+      if (silh && SPR.fantasma) { setSrc($('room-img'), 'img/fantasma_fundo.jpg'); $('room-over').innerHTML = `<img class="layer-img" src="img/fantasma_cut.webp" alt="" style="filter:${SILH_CUT}" onerror="this.remove();document.getElementById('room-img').src=SPR.fantasma;document.getElementById('room-img').style.filter=SILH">`; }
+      else if (silh) $('room-img').style.filter = SILH;
+    });
     Audio2.tone(520, 2, 'sine', .03, true); Audio2.tone(523 * 1.5, 2, 'sine', .02, true);
     await narr('O ar fica gelado. A chama do isqueiro fica azul.');
     if (silh) await narr(isOwn ? pick([pg === 'f' ? 'Uma voz de mulher sussurra o seu nome. O seu nome antigo.' : pg === 'm' ? 'Uma voz de homem, rouca, conhece o seu jeito de respirar.' : 'Uma voz conhecida. Conhecida demais.', 'Você reconhece o jeito de andar. É o seu.', 'A silhueta tem a sua altura. Os seus ombros. As suas feridas.'])
@@ -28,6 +34,10 @@ const Ghost = {
         await ghostSay(who, extra); Game.note(extra);
         if (!P.knowsName && (P.depth >= 4 || chance(.35))) { P.knowsName = true; await ghostSay(who, `O nome dele... era *${CFG.manName}*. Antes de virar voz. Diga o nome dele quando chegar lá.`); Game.note(`O nome dele era ${CFG.manName}.`); }
         await voice(pick(['Não dê ouvidos aos mortos. Eles erraram. Por isso estão mortos.', 'Ele está confuso. A morte faz isso.']));
+        const pi = Story.nextPage(); // às vezes o morto lembra onde deixou uma página do diário
+        if (pi >= 0 && !P.ghostPage && chance(.35)) { P.ghostPage = true;
+          await ghostSay(who, pick(['Debaixo daquela pedra solta. Eu nunca tive coragem de ler até o fim.', 'Eu guardei uma folha no forro do casaco. Pega. Eu não preciso mais.']));
+          await narr(`Você acha uma folha amarelada, dobrada em quatro. (página ${pi + 1}/${DIARY.length})`); await Story.readPage(pi); }
         continue;
       }
       if (c === 'l') {
@@ -113,6 +123,7 @@ const SHOP = [
   { name: 'Curativo (+3 HP)', icon: 2, cost: .5, buy() { P.bag.curativo++; } },
   { name: 'Coração de rato (+2 HP máx)', icon: 7, cost: .8, buy() { P.hpmax += 2; P.hp += 2; } },
   { name: 'Óleo de isqueiro (luz maior)', icon: 6, cost: .4, buy() { P.lightBonus += 7; } },
+  { name: 'Página do diário (folha velha)', cost: 1.6, buy() { P.pageBuy = Story.nextPage(); }, ok: () => Story.nextPage() >= 0 && P.pageBuy == null }, // lida quando fecha a loja
   { name: 'Olho de vidro (+1 percepção)', icon: 5, cost: 1.2, buy() { P.perception = Math.min(4, P.perception + 1); }, ok: () => P.perception < 4 }
 ];
 const Shop = {
@@ -120,7 +131,8 @@ const Shop = {
     Mus.mood = 'loja';
     await goScene('room', () => roomSet('mercador', null, () => Draw.merchantFig()));
     Audio2.tone(392, .5, 'triangle', .04, true);
-    await Text.say('MERCADOR', 'Ah. Alguém respirando. Eu aceito o que você aprendeu aqui embaixo. Experiência é a única moeda que não apodrece.');
+    if (P.hunted) await Carrasco.shop(); // fugiu do carrasco: o mercador conhece ele
+    else await Text.say('MERCADOR', 'Ah. Alguém respirando. Eu aceito o que você aprendeu aqui embaixo. Experiência é a única moeda que não apodrece.');
     const act2 = Memory.data.deaths.length >= 2 || (Memory.data.pages || []).length >= 1;
     if (act2 && !P.brandt && chance(.55)) {
       P.brandt = true;
@@ -140,6 +152,7 @@ const Shop = {
         ...stock.map(it => ({ icon: it.icon, cls: it.cls, label: `${it.name} — ${it.cost} XP`, disabled: it.sold || P.xp < it.cost, fn: () => { P.xp = n2(P.xp - it.cost); it.sold = true; Game.equip(it.w); Audio2.tone(520, .2, 'triangle', .05); return `Agora você usa: ${it.w}.\n"${WEAPONS[it.w].desc}"\nSua XP: ${n2(P.xp)}`; } })),
         { label: '[ Fechar ]', close: true }
       ]);
+      if (P.pageBuy != null) { const pi = P.pageBuy; P.pageBuy = null; await Text.say('MERCADOR', 'Achei no bolso de um que não precisava mais. Letra bonita, história feia.'); await Story.readPage(pi); }
       await voice(pick(['Gastou? Coisas pesadas te deixam lento.', 'Ele te vendeu lixo. Mas tudo bem.']));
     }
     return Game.next();

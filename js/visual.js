@@ -157,9 +157,29 @@ const Mem = {
     return `<div class="mrow${m ? '' : ' unk'}">${ICO[ic]}<b>${k}</b><span>${m ? m.v + extra : '????'}</span>${m ? `<i>${age ? 'há ' + age + ' turno' + (age > 1 ? 's' : '') : 'agora'}</i>` : ''}</div>`; },
   draw(flashIt) {
     if (!C || !$('mem-l')) return; const m = C.mem;
-    $('mem-l').innerHTML = `<h4>SUA MEMÓRIA</h4>${this.row('hp', 'HP', m.plyrHp)}${this.row('dmg', 'DANO', m.plyrDmg)}`;
+    const ch = Math.min(3, C.charge || 0), pips = [0, 1, 2].map(i => `<em class="${i < ch ? 'on' : ''}"></em>`).join(''); // provocações: 3 liberam o Ataque Imprevisível
+    $('mem-l').innerHTML = `<h4>SUA MEMÓRIA</h4>${this.row('hp', 'HP', m.plyrHp)}${this.row('dmg', 'DANO', m.plyrDmg)}<div class="mrow charge${ch >= 3 ? ' full' : ''}"><b>IMPREVISÍVEL</b><span>${pips}</span></div>`;
     $('mem-r').innerHTML = `<h4>${(C.name || 'INIMIGO').toUpperCase()}</h4>${this.row('eye', 'HP', m.enemyHp)}${this.row('guard', 'DANO', m.enemyDmg, m.enemyDmg ? ' · ' + m.enemyDmg.w : '')}`;
     if (flashIt) ['mem-l', 'mem-r'].forEach(id => { const e = $(id); e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash'); });
+  },
+  // STATUS: o valor descoberto sai do texto do STATUS e voa em arco até a linha da memória onde fica guardado; a linha só muda quando ele chega
+  fly(ic) {
+    const map = { hp: ['mem-l', 0, 'plyrHp'], dmg: ['mem-l', 1, 'plyrDmg'], eye: ['mem-r', 0, 'enemyHp'], guard: ['mem-r', 1, 'enemyDmg'] }[ic];
+    const from = $('modal-out'), panel = map && $(map[0]), row = panel && panel.querySelectorAll('.mrow')[map[1]];
+    if (!row || !from || TURBO > 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return this.draw(true);
+    const m = C.mem[map[2]], txt = m.v + (ic === 'guard' ? ' · ' + m.w : ''), a = from.getBoundingClientRect(), b = row.querySelector('span').getBoundingClientRect();
+    const el = document.createElement('div'); el.className = 'mem-fly'; el.innerHTML = ICO[ic] + '<span></span>'; el.querySelector('span').textContent = txt; document.body.appendChild(el);
+    const w = el.offsetWidth, h = el.offsetHeight, x0 = a.left + a.width / 2 - w / 2, y0 = a.bottom - h - 6, x1 = (map[0] === 'mem-l' ? b.left : b.right - w), y1 = b.top + b.height / 2 - h / 2;
+    const t0 = performance.now(), dur = 620, tok = Flow.tok;
+    const step = now => {
+      if (tok !== Flow.tok || !C) { el.remove(); return; }
+      const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3), arc = Math.sin(p * Math.PI) * -70; // sobe e desce
+      el.style.transform = `translate(${x0 + (x1 - x0) * e}px, ${y0 + (y1 - y0) * e + arc}px) scale(${1.25 - .45 * e})`; el.style.opacity = p < .9 ? 1 : (1 - p) * 10;
+      if (p < 1) return requestAnimationFrame(step);
+      el.remove(); this.draw(); const r2 = $(map[0]).querySelectorAll('.mrow')[map[1]]; if (r2) r2.classList.add('got');
+      Audio2.tone(880, .06, 'triangle', .04); Audio2.tone(1320, .08, 'sine', .03);
+    };
+    el.style.transform = `translate(${x0}px, ${y0}px) scale(1.25)`; requestAnimationFrame(step);
   }
 };
 
@@ -167,7 +187,14 @@ const Mem = {
 const missing = new Set();
 document.querySelectorAll('img').forEach(img => img.addEventListener('error', () => {
   const fb = img.dataset.fallback; if (fb && !img.dataset.tried) { img.dataset.tried = 1; img.src = fb; return; }
-  missing.add(img.getAttribute('src')); $('missing').textContent = 'faltando: ' + [...missing].join(', ');
+  // sprite que o cache dizia que existia mas sumiu (versão nova apagou o arquivo): esquece ele e a pose cai no idle + animação por código
+  const src = img.getAttribute('src'); Object.keys(SPR).forEach(k => { if (SPR[k] === img.src || SPR[k] === src) delete SPR[k]; });
+  const pose = (img.id || '').replace('pose-', '');
+  if (img.id.startsWith('pose-') && pose !== 'idle' && C && C.has) {
+    C.has[pose] = false; const idle = $('pose-idle'); if (idle && idle.src) img.src = idle.src;
+    if (C.active && img.classList.contains('visible')) Combat.setPose(pose);
+  }
+  missing.add(src); if (/[?&]dev\b/.test(location.search)) $('missing').textContent = 'faltando: ' + [...missing].join(', '); // aviso só no modo dev
 }));
 
 // ---------- 5b. Sprites que entram sozinhos: se o .jpg existir na pasta, substitui o desenho procedural ----------
@@ -184,14 +211,14 @@ const SPRITE_EXTRA = [
   ...['agua', 'boca', 'costelas', 'desabada', 'escada', 'fenda', 'grade', 'maos', 'olhos', 'poco', 'porta', 'raizes', 'rosto', 'runas', 'teias', 'velas'].map(e => 'entrada_' + e),
   'cat_ossario', 'cat_tumba', 'cat_grade', 'cat_sarcofago', 'cat_buraco', 'cat_capela', 'fun_cogumelos', 'fun_casulo', 'fun_lago', 'fun_raiz', 'fun_esporos', 'fun_garganta', 'entrada_trilho', 'entrada_elevador', 'entrada_cordas', 'cat_nicho', 'cat_estatuas', 'cat_velario', 'fun_ninho', 'fun_olhos', 'fun_cachoeira',
   'gfx_sangue_1', 'gfx_rachadura', 'gfx_tinta', 'gfx_maos', 'gfx_rosto', 'gfx_ossos', 'gfx_fumaca', 'gfx_nevoa', 'gfx_chama', 'gfx_olhos', 'gfx_lente',
-  'gfx_impacto', 'gfx_garras', 'gfx_sangue_2', 'gfx_faiscas', 'gfx_poeira', 'bau_mimico', 'bau_mimico_aberto',
+  'gfx_alavanca', 'carrasco_caca', 'gfx_impacto', 'gfx_garras', 'gfx_sangue_2', 'gfx_faiscas', 'gfx_poeira', 'bau_mimico', 'bau_mimico_aberto',
   ...['poco_desejos', 'altar', 'espelho', 'diario', 'cela', 'cogumelos', 'estatua', 'rio', 'ninho', 'armadilha', 'jogo', 'cadaver', 'cemiterio', 'forja', 'capela',
     'acampamento', 'saida_falsa', 'porta_selada', 'fonte', 'ponte', 'sino', 'roleta_coronel', 'fenda_viva', 'mae_ouro', 'gas_grisu', 'mesa_brandt', 'fogueira_falsa'].map(e => 'sala_' + e),
   'inu_comporta', 'inu_poco_cheio', 'inu_galeria_submersa', 'mag_cristais', 'mag_arco_runas', 'mag_lentes', 'inf_fornalha', 'inf_fenda_brasa', 'inf_correntes_fogo', 'inf_veio_vermelho',
   'elias_queda', 'elias_idolo', 'elias_trono', 'elias_voz', 'pagina_1', 'pagina_2', 'pagina_3', 'itens_2', 'itens_3', 'itens_4', 'itens_5', 'itens_6',
-  ...['punho', 'punho2', 'faca', 'adaga', 'espada', 'lamina', 'porrete', 'porrete2', 'haste', 'picareta', 'marreta', 'femur', 'tocha', 'revolver', 'estilingue', 'lanca', 'machado', 'foice'].map(e => 'mao_' + e),
+  ...['punho', 'punho2', 'faca', 'adaga', 'espada', 'lamina', 'porrete', 'porrete2', 'haste', 'picareta', 'marreta', 'femur', 'tocha', 'revolver', 'estilingue', 'lanca', 'machado', 'foice', 'dinamite', 'pedra', 'socoingles', 'incensario', 'corrente', 'foice_grande', 'lanterna', 'eco'].map(e => 'mao_' + e),
   ...['guardiao', 'capataz', 'rainha_aranha', 'eco_faminto'].flatMap(e => ['ataque', 'desvio', 'provoca'].map(x => e + '_' + x)),
-  ...['cego_lamparina', 'espelho_vivo', 'afogado_mare', 'sino_brasa', 'gigante_fungo'].flatMap(e => ['idle', 'ataque', 'desvio', 'provoca'].map(x => e + '_' + x)),
+  ...['cego_lamparina', 'espelho_vivo', 'afogado_mare', 'sino_brasa', 'gigante_fungo', 'carrasco'].flatMap(e => ['idle', 'ataque', 'desvio', 'provoca'].map(x => e + '_' + x)),
   'final_eco_f', 'final_eco_n', 'status_vida', 'status_dano', 'status_olhar', 'status_guarda', ...[4, 5, 6, 7, 8, 9, 10].map(i => 'pagina_' + i)];
 // efeitos (gfx_) e mãos (mao_) vêm em .webp com transparência de verdade (sem fundo branco/preto); o resto é .jpg
 // BAD: arquivos com defeito (mao_lanca tem fundo bege, não transparente). Tirar daqui quando chegar o novo.

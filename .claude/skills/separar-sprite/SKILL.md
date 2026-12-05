@@ -17,10 +17,13 @@ No jogo (`js/combat.js`): `#pose-bg` mostra o fundo parado e `#pose-idle` mostra
 3. Se levar pedaço do cenário ou apagar o bicho: `MODEL=birefnet-general-lite`. O BiRefNet completo (~1 GB) estoura a memória da sessão; use o `-lite`.
 4. Riscos de parede grudados: `CLEAN=<bicho>` (abre a máscara, fica com o corpo principal e o que está perto dele).
 5. Bicho de partículas (enxame, nuvem): rede neural falha; use `tools/sprites/separar_particulas.py`, que separa pelo escuro dentro da caixa do corpo.
-6. **Mostrar a folha de recortes ao dono (fundo rosa) e esperar a aprovação antes de copiar pra `img/`.** Visual sempre passa pelo olho dele.
-7. Copiar `<k>_cut.webp` e `<k>_fundo.jpg` pra `img/`, adicionar em `Combat.CUTS`, rodar `python3 tools/pwa.py`.
+6. Fundo com borrão (o inpaint estica pixels quando o bicho é alto e estreito): não refaça o recorte, use `tools/sprites/refazer_fundo.py img <saida.jpg> <k>`, que pega a máscara do `_cut.webp` existente. `MODE=cena` (padrão) pra cenário com textura; `MODE=liso TH=8 DIL=41` pra fundo liso/papel (fumaça fina conta como bicho). Clonar a imagem inteira dos lados traz a silhueta de volta: só o traço (alta frequência) pode ser clonado.
+7. **Mostrar a folha de recortes ao dono (fundo rosa) e esperar a aprovação antes de copiar pra `img/`.** Visual sempre passa pelo olho dele.
+8. Copiar `<k>_cut.webp` e `<k>_fundo.jpg` pra `img/`, adicionar em `Combat.CUTS`, rodar `python3 tools/pwa.py`.
 
 ## Quem usou qual modelo (dez/2026)
 - u2net: afogado, cao, capataz, carnical, cultista, eco_faminto, faminto, imitador, lagarto, mineiro, olho, rainha_aranha, ratazana, sanguessuga, sapo, toupeira, verme
 - birefnet-general-lite: bispo, caranguejo, esqueleto, guardiao, sombra; + CLEAN: aranha, centopeia, limo
 - separar_particulas.py: enxame
+- fundo refeito com refazer_fundo.py: mineiro (cena), fantasma (liso)
+- fantasma: 4 poses com birefnet-general-lite + CLEAN (ataque/desvio); a silhueta da luta usa os recortes com o filtro `SILH_CUT` por cima de `fantasma_fundo.jpg`

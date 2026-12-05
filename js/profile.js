@@ -16,7 +16,7 @@ const Profile = {
   },
   progress() { const m = this.d(); if (m.inRun && P) { m.inRun.depth = P.depth; m.inRun.name = P.name; Memory.save(); } },
   over(kind, cause) { // morte ou final: fecha a run e atualiza a ficha do nome
-    const m = this.d(); m.inRun = null; if (kind === 'dead') m.streak = (m.streak || 0) + 1;
+    const m = this.d(); m.inRun = null; delete m.suspend; if (kind === 'dead') m.streak = (m.streak || 0) + 1;
     const p = this.person(P.name); if (p) { p.best = Math.max(p.best || 0, P.depth); if (kind === 'dead') p.deaths = (p.deaths || 0) + 1; else (p.endings = p.endings || []).push(kind); p.lastCause = cause || p.lastCause; }
     m.lastG = P.g; Memory.save();
     if (typeof AI !== 'undefined') AI.over(kind, cause);
@@ -79,7 +79,7 @@ const Profile = {
 
   // --- hábitos ---
   side(idx, k) { const h = this.d().hab; const s = k < 2 ? null : idx === 0 ? 'l' : idx === k - 1 ? 'r' : 'm'; if (s) h.side[s]++; Memory.save(); return s; },
-  obey(yes) { const h = this.d().hab; yes ? h.obey++ : h.dis++; },
+  obey(yes) { const h = this.d().hab; yes ? h.obey++ : h.dis++; stat(yes ? 'obey' : 'dis'); },
   act(a) { const h = this.d().hab; if (h.act[a] != null) h.act[a]++; },
   trust() { const h = this.d().hab, t = h.obey + h.dis; return t >= 10 ? h.obey / t : null; }, // fração de vezes que você obedeceu
   favSide() { const s = this.d().hab.side, t = s.l + s.m + s.r; if (t < 12) return null; const f = ['l', 'r', 'm'].sort((a, b) => s[b] - s[a])[0]; return s[f] / t >= .55 ? f : null; },

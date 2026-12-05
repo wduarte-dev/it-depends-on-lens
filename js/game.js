@@ -15,7 +15,7 @@ const Game = {
   newRun() {
     Flow.bump(); V.busy = false; Text.auto = false; Mus.mood = null; Mem.hide();
     if (typeof Combat !== 'undefined' && Combat.cleanupFx) Combat.cleanupFx();
-    Memory.data.runs++; Memory.save();
+    Memory.data.runs++; delete Memory.data.suspend; Memory.save();
     const cp = CFG.player;
     P = { run: Memory.data.runs, hp: cp.hp, hpmax: cp.hp, weapon: 'Soco', xp: 0, hasLens: false, perception: 0, depth: 0,
       lensRefusals: 0, obedience: 0, hints: 0, notes: [], bag: { curativo: 0 }, saved: false, echo: false, metRat: false,
@@ -23,10 +23,27 @@ const Game = {
       voiceName: Memory.data.echoOf ? 'VOCÊ?' : 'A VOZ', forceFork: false, name: '...', knowsName: !!Memory.data.knowsName, caught: 0, lieNote: null,
       wpnUses: 0, ammo: 0, wpnBonus: 0, dmgMult: 1, curse: 0, items: {}, tookEgg: false, peek: false, peekTurns: 0, guardianDown: false, usedSp: [], offeredExit: false,
       route: typeof Biome !== 'undefined' ? Biome.rollRoute() : null, lastBiome: null, devBiome: null, sinceEvent: 0, greedyCurse: false, perfectLens: false,
-      g: Memory.data.lastG || 'm' };
+      g: Memory.data.lastG || 'm', st: { kills: 0, perfect: 0, brecha: 0, obey: 0, dis: 0, tPlay: 0, tMark: Date.now() } };
     if (typeof Biome !== 'undefined') Biome.apply('pedra');
     document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
     this.rollStart(); Profile.start(); this.hud(); this.intro();
+  },
+  // CONTINUAR (tela de saves): volta na profundidade salva, numa encruzilhada nova, com tudo que você tinha
+  async resume(snap) {
+    Flow.bump(); V.busy = false; Text.auto = false; Mus.mood = null; Mem.hide(); clearChoices(); Text.clear();
+    if (typeof Combat !== 'undefined' && Combat.cleanupFx) Combat.cleanupFx();
+    P = snap.P; P.dead = false; P.st = P.st || {}; P.st.tMark = Date.now(); // tempo fora do jogo não conta P.depth = Math.max(0, P.depth); P.lastBiome = null; // banner do bioma aparece de novo
+    if (typeof Biome !== 'undefined') Biome.apply(Biome.current());
+    const m = Profile.d(), now = Date.now(); Profile.prev = { seen: m.lastSeen || 0, quit: null, streak: m.streak || 0, day: m.streakDay };
+    m.lastSeen = now; m.inRun = { run: P.run, depth: P.depth, name: P.name, at: now }; Memory.save();
+    document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+    $('blackout').classList.add('on'); setLight(0); this.hud();
+    await spritesReady; await wait(700);
+    await narr(`Profundidade ${P.depth}. O isqueiro ainda está quente na sua mão.`);
+    if (snap.fled) await voice(Memory.fresh('volta_fuga', ['Fechar os olhos não sai do jogo. Mas tudo bem, eu espero.', 'Você fugiu no meio. A sala ainda está lá. Outra sala, na verdade. Elas se mexem.', 'Sumiu de novo? Eu guardei o seu lugar. Não o que estava atrás da porta.']));
+    else await voice(Memory.fresh('volta_save', [`De volta, ${P.name}. Eu não saí daqui.`, 'Ah. Você voltou. Continuamos de onde paramos.', 'O escuro guardou o seu lugar. Eu também.', `${P.name}. A caverna lembrou de você.`]));
+    setLight(this.lightR());
+    return this.next();
   },
 
   // Começo de cada run: lente + rato sempre, mas onde, quando e em que ordem muda. 1ª run = o clássico (baú, depois rato).
@@ -45,11 +62,18 @@ const Game = {
     const eyes = [0, 1, 2, 3].map(i => `<span class="eye ${i < P.perception ? 'on' : ''}"></span>`).join('');
     const bName = typeof BIOMES !== 'undefined' && BIOMES[Biome.current()] ? BIOMES[Biome.current()].name : '';
     $('hud').innerHTML = `TENTATIVA <span class="v">#${P.run}</span> · PROF. <span class="v">${P.depth}/${CFG.throneDepth}</span>${bName ? ` · <span class="v biome-tag">${bName.toUpperCase()}</span>` : ''} · PERCEPÇÃO ${eyes}<br>` +
-      `LENTE: <span class="v">${P.hasLens ? 'SIM' : '—'}</span> · ARMA: <span class="v">${P.weapon}</span> · XP: <span class="v">${n2(P.xp)}</span>`;
+      `LENTE: <span class="v">${P.hasLens ? 'SIM' : '—'}</span> · ARMA: <span class="v">${P.weapon}</span> · XP: <span class="v">${n2(P.xp)}</span>` + (P.hunted ? ` <span id="hunted">CAÇADO ${'☠'.repeat(Math.max(1, 4 - P.hunted.n))}</span>` : '') + this.trail();
     const fr = Math.max(0, P.hp) / P.hpmax; // vida escondida: só o corpo avisa
     $('hurt-vignette').style.opacity = fr < .5 ? ((.5 - fr) * 1.8).toFixed(2) : 0;
     Audio2.heartbeat(fr < .4 && fr > 0 ? 1 + (.4 - fr) * 3 : 0);
     if (V.lightTarget > 5) setLight(this.lightR());
+  },
+  // trilha da rota: 21 marcas; o que já passou tem a cor do bioma, o resto fica apagado (não entrega o que vem)
+  trail() {
+    if (typeof Biome === 'undefined' || !P.depth) return '';
+    const td = CFG.throneDepth; let h = '<div id="trail">';
+    for (let d = 1; d <= td; d++) h += `<i class="${d < P.depth ? 'past' : d === P.depth ? 'now' : ''}" ${d <= P.depth ? `data-b="${Biome.current(d)}"` : ''}></i>`;
+    return h + '</div>';
   },
   lightR() { return Math.max(18, 40 + P.perception * 2 + P.lightBonus + ((WEAPONS[P.weapon] || {}).light || 0)); },
   equip(w) { // troca de arma: zera melhorias da forja, recarrega usos/balas
@@ -64,7 +88,7 @@ const Game = {
     if (sh) { const ic = document.createElement('div'), k = a.icon % 8; ic.id = 'item-pop'; ic.style.backgroundImage = `url(${sh})`; ic.style.backgroundPosition = `${(k % 4) * 33.333}% ${Math.floor(k / 4) * 100}%`; $('stage').appendChild(ic); }
     const e = await choose([{ label: `[ Equipar ${w} ]`, id: 'e', cls: a.rarity ? RARITY[a.rarity].cls : a.tier >= 3 ? 'special' : '' }, { label: '[ Deixar pra lá ]', id: 'n' }]);
     const ip = $('item-pop'); if (ip) ip.remove();
-    if (e === 'e') { this.equip(w); Audio2.tone(500, .25, 'triangle', .06); await narr(`${w} agora é sua arma.`); return true; }
+    if (e === 'e') { Voz.note('arma', { w, rar: a.rarity, first: Voz.firstOf('weap', w) }); this.equip(w); Audio2.tone(500, .25, 'triangle', .06); await narr(`${w} agora é sua arma.`); return true; }
     return false;
   },
   rollLoot(bonus = 0) { // raridade sobe com a profundidade
@@ -168,6 +192,7 @@ const Game = {
       $('blackout').classList.add('on'); await wait(500);
     }
     if (P.start === 'voz' && (await LensFind.thrown())) return;
+    Saves.checkpoint();
     const plan = this.planCross();
     this.renderCross(plan);
     document.querySelectorAll('.scene').forEach(s => s.classList.toggle('active', s.id === 'scene-' + (plan.img ? 'fork' : 'cross')));
@@ -200,13 +225,22 @@ const Game = {
     else if (usePanels) { panels = true; types = pickPanels(weighted([2, 3, 4], [3, 5, 2]), P.depth); }
     else { const k = weighted([2, 3, 4], [3, 5, 2]); types = ['dentes', 'olhos', 'runas', 'raizes', 'fenda', 'maos'].sort(() => Math.random() - .5).slice(0, k); }
     const w = AI.roomW(Object.assign({}, CFG.roomWeights));
+    if (!P.metRat) delete w.combat; // a primeira luta é sempre o rato (vem pela vaga dele)
     const taken = [];
-    const ents = types.map(type => {
+    // Lente e rato: na 1ª run (tutorial) todas as entradas levam a eles. Depois, só UMA entrada (às vezes duas) leva;
+    // as outras são salas comuns. Se você fugir deles, eles insistem: 2 encruzilhadas depois, todas as entradas levam.
+    const vet = !!(Memory.data.seen || {}).missao, n = types.length;
+    const ratDue = !P.metRat && (P.ratFirst || P.hasLens); if (ratDue && P.ratFrom == null) P.ratFrom = P.depth;
+    const lensDue = !P.hasLens && !ratDue && P.depth >= P.lensAt && P.start !== 'rato';
+    const forceAll = !vet || (ratDue ? P.depth - P.ratFrom >= 2 : lensDue && P.depth - P.lensAt >= 2);
+    const slots = new Set(); if (ratDue || lensDue) { const order = types.map((_, i) => i).sort(() => Math.random() - .5); slots.add(order[0]); if (lensDue && n >= 3 && chance(.3)) slots.add(order[1]); }
+    const ents = types.map((type, i) => {
       let room, sp = null;
-      const ratNow = !P.metRat && (P.ratFirst || P.hasLens) && !taken.includes('rat');
-      if (!P.hasLens && !ratNow && P.depth >= P.lensAt && P.start !== 'rato') room = 'lens';
-      else if (ratNow) room = 'combat';
+      const mine = forceAll || slots.has(i);
+      if (lensDue && mine) room = 'lens';
+      else if (ratDue && mine) room = 'combat';
       else room = weighted(Object.keys(w), Object.keys(w).map(k => w[k]));
+      if (room === 'combat' && !P.metRat && !(ratDue && mine)) room = 'empty';
       if (room === 'special') { sp = pickSpecial(taken, !P.hasLens); if (sp) taken.push(sp); else room = 'empty'; }
       return { type, room, sp, glow: '' };
     });
@@ -225,8 +259,22 @@ const Game = {
         }
       }
     }
+    // Portão de bioma: na última encruzilhada antes de trocar de bioma, todas as entradas dão no chefe que guarda a passagem.
+    // Se a lente/o rato ainda não saíram, o chefe fica devendo e aparece na próxima encruzilhada.
+    let gate = null;
+    if (typeof Biome !== 'undefined' && !P.devBiome) {
+      const nxt = Biome.current(P.depth + 1), owed = P.bossOwed, here = P.depth >= 3 && P.depth + 1 < CFG.throneDepth && nxt !== bio ? bio : null, gb = owed || here;
+      P.gates = P.gates || [];
+      if (gb && !P.gates.includes(gb)) {
+        if (P.metRat && P.hasLens) {
+          const opts = (BIOME_BOSS[gb] || ['capataz']).filter(k => CFG.enemies[k] && !(P.bossesMet || []).includes(k));
+          const key = pick(opts.length ? opts : BIOME_BOSS[gb] || ['capataz']);
+          ents.forEach(e => { e.room = 'boss'; e.boss = key; e.sp = null; }); P.gates.push(gb); P.bossOwed = null; gate = { bio: gb, key };
+        } else P.bossOwed = gb;
+      }
+    }
     // Profundidade 8-12: a Voz oferece uma "saída" (final secreto), uma vez por run
-    if (P.depth >= 8 && P.depth <= 12 && P.metRat && !P.offeredExit && chance(.45)) { P.offeredExit = true; const e = ents[Math.floor(Math.random() * ents.length)]; e.room = 'special'; e.sp = 'saida_falsa'; }
+    if (!gate && P.depth >= 8 && P.depth <= 12 && P.metRat && !P.offeredExit && chance(.45)) { P.offeredExit = true; const e = ents[Math.floor(Math.random() * ents.length)]; e.room = 'special'; e.sp = 'saida_falsa'; }
     // Lente probabilística: indica chance, nunca certeza
     if (P.hasLens && P.perception > 0) {
       const acc = CFG.lensAcc[Math.min(P.perception, 4)], miss = (1 - acc) * CFG.falseGlow;
@@ -234,7 +282,8 @@ const Game = {
         const sg = e.sp && SPECIAL[e.sp].glow;
         if (sg === 'red' && chance(acc * .7)) { e.glow = 'red'; return; }
         if (sg === 'yellow' && P.perception >= 2 && chance(acc * .7)) { e.glow = 'yellow'; return; }
-        const danger = e.room === 'combat' || e.room === 'ghost';
+        const danger = e.room === 'combat' || e.room === 'ghost' || e.room === 'boss';
+        if (e.room === 'boss') { e.glow = 'red'; return; } // o guardião não se esconde
         if (danger) e.glow = chance(acc) ? 'red' : '';
         else if (chance(miss)) e.glow = 'red';
         if (!e.glow && P.perception >= 2) {
@@ -248,11 +297,11 @@ const Game = {
     if (P.peek) { ents.forEach(e => e.echo = true); P.peek = false; }
     let best = -1, bs = -99; // a Voz recomenda o que te mantém fraco e vivo
     ents.forEach((e, i) => { const sc = (e.sp ? SPECIAL[e.sp].like : VOICE_LIKES[e.room]) + Math.random(); if (sc > bs) { bs = sc; best = i; } });
-    const plan = { img, panels, ents, voicePick: P.depth >= 2 && chance(.8) ? best : -1, seed: (Math.random() * 1e9) | 0, claim: null };
+    const plan = { img, panels, ents, gate, voicePick: !gate && P.depth >= 2 && chance(.8) ? best : -1, seed: (Math.random() * 1e9) | 0, claim: null };
     // Mentira: a partir de certa profundidade ela anuncia o que tem lá dentro, e às vezes inventa
     if (plan.voicePick >= 0 && ents[plan.voicePick].sp === 'saida_falsa') plan.claim = { text: 'a saída', lie: true, exit: true };
-    else if (plan.voicePick >= 0 && P.depth >= CFG.voiceLieStart && chance(.6)) {
-      const tr = Profile.trust(), e = ents[plan.voicePick], lieP = Math.min(.8, .08 * (P.depth - CFG.voiceLieStart + 1) + (tr != null && tr >= .7 ? .15 : 0)); // quem confia demais ouve mais mentira
+    else if (plan.voicePick >= 0 && ents[plan.voicePick].room !== 'lens' && P.depth >= CFG.voiceLieStart && chance(.6)) {
+      const tr = Profile.trust(), e = ents[plan.voicePick], lieP = Math.min(.8, .08 * (P.depth - CFG.voiceLieStart + 1) + (tr != null && tr >= .7 ? .15 : 0) + (P.thx ? .1 : 0)); // quem confia demais ouve mais mentira
       const truth = { empty: 'nada', campfire: 'uma fogueira', chest: 'um baú' }[e.room];
       if (truth && !chance(lieP)) plan.claim = { text: truth, lie: false };
       else plan.claim = { text: pick(ROOM_TRUTH_CLAIMS.filter(c => c !== truth)), lie: true };
@@ -294,12 +343,18 @@ const Game = {
   },
   async crossroads(plan) {
     if (!plan) {
+      Saves.checkpoint(); // save automático: CONTINUAR volta aqui
+      if (P.hunted && (await Carrasco.tick())) return; // o carrasco te alcançou
       if (P.depth + 1 >= CFG.throneDepth) return this.throneApproach();
       plan = this.planCross();
       await goScene(plan.img ? 'fork' : 'cross', () => this.renderCross(plan));
     }
     if (P.lieNote) { const ln = P.lieNote; P.lieNote = null; SFX.play('mentira', .7); await narr(`(Ele disse que lá tinha ${ln}. Não tinha.)`); if (P.caught === 2) { GFX.pop('gfx_rosto', 'scr', { size: 70, x: 15, y: 0, rot: 0, hold: 1100, op: .55 }); await voice('Você está prestando atenção demais.'); } }
-    await AI.crossLines(plan); // humor + lembranças
+    if (plan.gate) { // portão de bioma: todas as entradas dão no mesmo lugar
+      const en = CFG.enemies[plan.gate.key];
+      await narr(pick(['Todas as entradas cheiram igual. Dão no mesmo lugar.', 'Os túneis se juntam lá na frente. Algo grande respira no ponto onde eles se encontram.', 'Não importa a porta. Alguém guarda a passagem pro que vem depois.']));
+      await voice(pick([`${cap(en.nm)} guarda a descida. Não tem volta, ${P.name}.`, `Ouviu? É ${en.nm}. Ninguém passa sem pagar.`, 'Daqui pra baixo, só por cima do corpo dele. Ou do seu.']));
+    } else if (await Evento.cruz(plan), await Carrasco.warn(), !(await Voz.cross(plan))) { await AI.crossLines(plan); await Voz.flush(); } // silêncio do 'cala a boca' / humor + lembranças / comentário da trajetória
     if (P.depth === 9 && P.hasLens && P.perception < 3) { P.perception = 3; this.hud(); await narr('Seus olhos se acostumam ao escuro. A Lente parece mais nítida.'); }
     const anyGlow = plan.ents.some(e => e.glow);
     if (anyGlow && !P.toldGlow && Memory.once('dicaBrilho')) { P.toldGlow = true; await voice('Vermelho é conflito. Amarelo é comércio. *Provavelmente.*'); }
@@ -312,7 +367,8 @@ const Game = {
       let line = Memory.fresh('conselho', [`Vá ${por(d)}. Confie em mim.`, `Eu iria ${por(d)}... se ainda tivesse pernas.`, `${D}. Esse caminho é seguro.`, `${D}. Não pense, só vá.`,
         `Se fosse eu, ${por(d)}. E eu sempre sobrevivo.`, `${D}. Os outros erraram justamente aqui.`, `Ouça: ${d}. Eu sinto o ar mais limpo de lá.`, `${D}. Ou não. Mas eu escolheria ${d}.`,
         `Quer viver? ${D}.`, `${D}... rápido, antes que algo escolha por você.`]);
-      if (e.glow === 'red') line = pick([`${D}. Ignore o vermelho, a Lente *exagera*.`, `${D}. Vermelho é só uma cor, ${P.name}.`, `${D}. O que tem lá dentro tem mais medo de você. Provavelmente.`]);
+      if (e.room === 'lens') line = pick([`${D}. Tem algo brilhando lá. É *seu*. Vá buscar.`, `${D}. Ela está te esperando, ${P.name}. A Lente.`, `${D}. Sem ela você é só mais um no escuro.`]);
+      else if (e.glow === 'red') line = pick([`${D}. Ignore o vermelho, a Lente *exagera*.`, `${D}. Vermelho é só uma cor, ${P.name}.`, `${D}. O que tem lá dentro tem mais medo de você. Provavelmente.`]);
       if (plan.claim) line = plan.claim.exit ? `${d[0].toUpperCase() + d.slice(1)}. Ali tem *a saída*. Eu juro.` : `${d[0].toUpperCase() + d.slice(1)}. ${plan.claim.text === 'nada' ? 'Não tem nada lá' : 'Tem ' + plan.claim.text + ' lá'}. Confie em mim.`;
       await voice(line);
       if (plan.claim && hasItem('caco')) {
@@ -320,12 +376,13 @@ const Game = {
         if (plan.claim.lie) { await narr('O caco de espelho no seu bolso embaça e esfria. *Mentira.*'); plan.claim.known = true; }
         else await narr('O caco de espelho continua limpo. Dessa vez ela falou a verdade.');
       }
-    } else if (P.depth > 1 && chance(.18) && Story.pages().length) await narr('Riscado na pedra, entre as entradas: ' + Story.lore());
+      await Voz.retruca(plan); // às vezes dá pra responder
+    } else if (plan.gate) { /* portão: já narrado lá em cima */ } else if (P.depth > 1 && chance(.18) && Story.pages().length) await narr('Riscado na pedra, entre as entradas: ' + Story.lore());
     else if (P.depth > 1) await narr(Memory.fresh('silencio', ['Silêncio. Só o pinga-pinga da água.', 'O isqueiro estala. Escolha.', 'Algo respira atrás de uma das entradas.',
       'A Voz não diz nada. Isso é pior.', 'Um vento frio sai de uma das entradas. Só de uma.', 'Você ouve passos. Os seus, voltando de algum lugar onde você nunca esteve.',
       'O chão aqui tem marcas de unha. Apontam pra todo lado.', 'A chama do isqueiro deita, como se fugisse de algo.', 'Ninguém te diz nada. Pela primeira vez, a escolha é só sua.',
       'Ao longe, alguém ri baixinho. Depois para.']));
-    const pl = Profile.predict(plan); if (pl) await voice(pl);
+    const pl = plan.gate || P.silent > 0 ? null : Profile.predict(plan); if (pl) await voice(pl);
     const idx = await this.pickEntrance(plan);
     const e = plan.ents[idx];
     await Profile.afterPick(plan, Profile.side(idx, plan.ents.length));
@@ -369,14 +426,24 @@ const Game = {
   next() { return this.crossroads(null); },
 
   async room(type, e) {
+    if (Memory.data.suspend && !Memory.data.suspend.fled) { Memory.data.suspend.fled = true; Memory.save(); }
     if (type === 'special') P.sinceEvent = 0;
     else if (type !== 'lens' && type !== 'throne') P.sinceEvent = (P.sinceEvent || 0) + 1;
-    if (type === 'special') return Special.run((e && e.sp) || pickSpecial([], !P.hasLens) || 'acampamento');
+    if (type === 'special') { const k = (e && e.sp) || pickSpecial([], !P.hasLens) || 'acampamento', r = await Special.run(k); Voz.note('sala', { k, nm: Voz.name('sala', k), first: Voz.firstOf('rooms', k) }); return r; }
+    if (type === 'boss') { // guardião da passagem de bioma: chefe mais fraco no começo da mina
+      const k = e.boss, d = CFG.enemies[k], sc = Math.min(1, .55 + P.depth * .03);
+      (P.bossesMet = P.bossesMet || []).push(k);
+      const r = await Combat.start(Object.assign({}, d, { key: k, boss: true, gate: true, hp: n2(d.hp * sc) }));
+      if (r === 'dead') return;
+      if (r === 'win') { AI.bump(.06); await narr(pick(['O caminho pro fundo se abre. O chão inclina pra baixo.', 'Com ele caído, o ar muda. Algo diferente vem lá de baixo.']));
+        if (chance(.6)) await voice(pick(['Você derrubou o guardião. Lá embaixo eles não vão ser tão educados.', 'Hm. Eu apostava nele.', 'Cada chefe que cai, o fundo te nota mais.'])); }
+      return this.next();
+    }
     if (type === 'combat') {
       let key = P.ratKey || 'rat';
       if (P.metRat) {
         const dd = Math.max(1, P.depth + AI.depthShift()); // diretor: às vezes bichos de uma profundidade acima/abaixo
-        let pool = Object.entries(CFG.enemies).filter(([k, en]) => en.w > 0 && dd >= en.minDepth && dd <= (en.maxDepth || 99));
+        let pool = Object.entries(CFG.enemies).filter(([k, en]) => en.w > 0 && (k !== 'carrasco' || (Carrasco.can() && !P.hunted)) && dd >= en.minDepth && dd <= (en.maxDepth || 99));
         if (!pool.length) pool = Object.entries(CFG.enemies).filter(([k, en]) => en.w > 0 && !en.boss);
         const bio = typeof Biome !== 'undefined' ? Biome.current() : 'pedra';
         const ww = pool.map(([k, en]) => en.w * ((en.biomes || []).includes(bio) ? 3 : 1) * (k === 'rainha_aranha' && P.tookEgg ? 8 : 1));
@@ -404,17 +471,27 @@ const Game = {
     if (SPR[img || 'morte']) { setSrc($('room-img'), SPR[img || 'morte']); await goScene('room', () => roomSet(img || 'morte')); } shake(28); flash('rgba(190,0,0,.85)', 900, .7); Audio2.hit(1.6); Audio2.tone(42, 2.2, 'sawtooth', .12);
     Audio2.heartbeat(0); setLight(9); SFX.play('morte', .9, { exact: true }); SFX.ambient(null);
     await narr('Sua visão escurece.');
-    await voice(Memory.fresh('morte', ['Mais um.', 'Que pena. Você estava indo tão bem.', 'Eu te avisei.', 'Tudo bem. Sempre cai outro.', `Durma, ${P.name}. Eu guardo o seu lugar.`, 'Shhh. Já passou.', 'Anotado. Profundidade ' + P.depth + '. Próximo.', G('Você vai ficar bonito na parede.', 'Você vai ficar bonita na parede.', 'Você vai combinar com a parede.'), 'Eu quase gostei de você.']));
+    const vm = Voz.pick('morte', { kn: (cause || '').split(',')[0], same: (Memory.data.deaths || []).filter(x => (x.cause || '').split(',')[0] === (cause || '').split(',')[0]).length + 1, rec: P.depth > (Memory.data.bestDepth || 0) && (Memory.data.bestDepth || 0) > 0 });
+    if (vm) await voice(vm); else await voice(Memory.fresh('morte', ['Mais um.', 'Que pena. Você estava indo tão bem.', 'Eu te avisei.', 'Tudo bem. Sempre cai outro.', `Durma, ${P.name}. Eu guardo o seu lugar.`, 'Shhh. Já passou.', 'Anotado. Profundidade ' + P.depth + '. Próximo.', G('Você vai ficar bonito na parede.', 'Você vai ficar bonita na parede.', 'Você vai combinar com a parede.'), 'Eu quase gostei de você.']));
     GFX.pop('gfx_tinta', 'mul', { size: 60, x: 20, y: 15, hold: 2400, op: .8 });
     await narr('Antes do fim, você risca uma última mensagem na pedra. Alguém vai ler.');
     const w = await choose(LAST_WORDS.map(l => ({ label: `"${l}"`, id: l })));
     Memory.data.deaths.push({ run: P.run, name: P.name, depth: P.depth, weapon: P.weapon, cause, words: w });
     Memory.data.deaths = Memory.data.deaths.slice(-12); Profile.wordsOf(P.name, w); Profile.over('dead', cause); Memory.save();
     await narr(`Tentativa #${P.run}: ${cause}.\nSeu eco agora vaga pela caverna.`);
+    await this.summary();
     await choose([{ label: '[ Cair na caverna novamente ]', id: 1, cls: 'danger' }]);
     this.newRun();
   },
 
+  summary() { // ficha da run: dá vontade de bater o próprio recorde
+    const st = P.st || {}, ms = (st.tPlay || 0) + (Date.now() - (st.tMark || Date.now())), min = Math.floor(ms / 60000), sec = Math.floor(ms / 1000) % 60;
+    const best = Memory.data.bestDepth || 0, rec = P.depth > best; if (rec) { Memory.data.bestDepth = P.depth; Memory.save(); }
+    const tot = (st.obey || 0) + (st.dis || 0);
+    return narr(`— RESUMO DA TENTATIVA #${P.run} —\nprofundidade ${P.depth}/${CFG.throneDepth}${rec ? ' · *novo recorde*' : best ? ` · recorde ${best}` : ''} · ${min}min ${String(sec).padStart(2, '0')}s\n` +
+      `bichos derrotados ${st.kills || 0} · esquivas perfeitas ${st.perfect || 0} · brechas ${st.brecha || 0}\n` +
+      `arma: ${P.weapon}${tot ? ` · obedeceu a Voz ${st.obey || 0} de ${tot} vezes` : ''}`);
+  },
   openBag() {
     if (!P) return;
     Modal.open('-=-= MOCHILA =-=-', () => {

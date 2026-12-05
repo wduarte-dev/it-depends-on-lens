@@ -32,6 +32,7 @@ Roguelike de escolhas numa mina amaldiçoada, no navegador. Uma Voz te guia até
 - `CFG` em `js/config.js` concentra o balanceamento (`player.power`, armas, inimigos, pesos das salas).
 - Botão **DEV** pula pra qualquer cena (seletor "ir para…" tem todos os inimigos e salas ★). **APAGAR MEMÓRIA** zera o save.
 - `?turbo` na URL acelera tudo 30x (usado pelos robôs).
+- **Robô geral (sem servidor):** `node tools/robo/geral.js` roda tudo: sintaxe, arquivos (index, lista offline do sw.js, assets.json), dados x arquivos (sprites, recortes, mãos, armas), telas em PC/celular, todas as cenas do DEV, saves, finais, brecha e um bot de 90 s que acusa travamento. `--rapido` pula o bot, `--so=cenas,saves` escolhe fases, `--filtro=ghost` filtra cenas. Sai com código 1 se algo falhar e mostra arquivo:linha do erro.
 - Testes (com `python3 -m http.server 8765` rodando; Playwright):
   - `node tools/test_rooms.js` passa por todas as salas, inimigos e cenas.
   - `node tools/test_endings.js` confere A Saída, O Nome (com e sem páginas) e o pós-créditos.
@@ -39,6 +40,7 @@ Roguelike de escolhas numa mina amaldiçoada, no navegador. Uma Voz te guia até
   - `node tools/balance.js 0.8` simula cada luta (0.8 = jogador que lê bem as pistas).
 
 ## Sistemas recentes
+- **Saves (3 slots)** (`js/saves.js`): clicar no título abre os slots. Cada slot é uma pessoa inteira (runs, ecos, finais, páginas, ficha da Voz). A run salva sozinha em cada encruzilhada; CONTINUAR volta na mesma profundidade (encruzilhada nova, mesma vida/arma/mochila/rota). Morte ou final apagam a run salva. CONFIG → SALVAR E SAIR. NOVA RUN por cima de uma salva e APAGAR pedem dois toques. O save antigo (`idol_memory_v3`) vira o slot 1. Nos robôs (`?turbo`) o título pula a tela de slots.
 - **Música** (`mus/`, `js/music.js`): faixas por camada da mina em rodízio. `tools/audio/musica.py` corta silêncio, nivela (-18 LUFS), suaviza finais cortados e mede a cauda de cada faixa (`mus/index.json`). A próxima entra antes do fim em crossfade de potência constante; luta corta por cima e a caverna volta de onde parou.
 - **Esquiva com timing**: ao esquivar um ataque, um anel fecha no centro; tocar na janela vermelha = esquiva perfeita (com contra-ataque). Cada criatura tem ritmo fixo (`Combat.timing`).
 - **IA entre runs** (`js/ai.js`, plano em `docs/IA.md`): a Voz mente com a tática que mais funcionou com você (conteúdo falso, "ignora o vermelho" ou verdade reversa pra quem desobedece), muda de humor (carinhosa, irritada, desesperada, debochada), cita runs antigas de verdade e tem um diretor invisível que ajusta salas e bichos pela tensão. Inimigos: nêmesis (quem te matou volta mais forte, com nome e a jogada que te matou), memória da espécie (medo ou confiança), temperamento por bicho (covarde, berserker, ardiloso, paciente) e blefe que se adapta a quanto você lê as pistas.

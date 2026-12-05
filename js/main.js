@@ -29,7 +29,8 @@ $('title-run').textContent = Memory.data.runs ? `tentativas anteriores: ${Memory
 Dev.fill();
 // Modo dev só com ?dev no link (amigos jogando não veem os atalhos)
 if (!/[?&]dev\b/.test(location.search)) ['dev-btn', 'dev'].forEach(id => { const e = $(id); if (e) e.style.display = 'none'; });
-$('title').addEventListener('click', () => { Audio2.init(); $('title').classList.add('gone'); Game.newRun(); }, { once: true });
+// clicar no título abre os 3 saves (no ?turbo dos robôs vai direto pro slot atual, sem tela)
+$('title').addEventListener('click', () => { Audio2.init(); if (TURBO > 1) { $('title').classList.add('gone'); Game.newRun(); } else Saves.open(); });
 
 // ---------- Configurações: volume, som, tela cheia, app, offline e reset total ----------
 const Cfg = {

@@ -34,6 +34,7 @@ const AI = {
   },
   mood() {
     if (!P || !P.name) return null;
+    if (P.acid) return 'irritada'; // mandou ela calar a boca nessa run
     const pv = (typeof Profile !== 'undefined' && Profile.prev) || {}, deep = P.depth >= CFG.throneDepth - 2;
     if (deep && P.obedience < 0) return 'desesperada';
     if (P.obedience <= -2 || P.caught >= 2) return 'irritada';
@@ -84,6 +85,7 @@ const AI = {
   },
   async afterPick(plan, idx, e) {
     this.d(); P.trail.push({ d: P.depth, ent: e.type, what: this.what(e) });
+    if (e.room !== 'lens' && plan.ents.some(x => x.room === 'lens') && !P.toldSkipLens && chance(.7)) { P.toldSkipLens = true; await voice(pick(['Você passou reto pela Lente. Ela não esquece desfeita.', 'Deixou a Lente pra trás? Corajoso. Ou burro.', 'Ela vai te achar de novo. Coisas assim sempre acham.'])); }
     if (plan.voicePick < 0 || !plan.tac) return;
     const obeyed = idx === plan.voicePick, L = Memory.data.lies[plan.tac];
     L.n++; if (plan.reverse ? !obeyed : obeyed) L.w++; Memory.save();
@@ -110,6 +112,7 @@ const AI = {
     P.metNem = true; return n.key;
   },
   start(def) { // logo depois de criar C
+    C.gateFight = !!def.gate; C.defName = def.name;
     const m = this.d(), s = this.sp(C.key || C.name);
     // temperamento (bosses nunca covardes)
     C.temper = weighted(['covarde', 'berserker', 'ardiloso', 'paciente'], C.boss ? [0, 3, 3, 3] : [2, 3, 3, 2]);
@@ -137,6 +140,7 @@ const AI = {
     if (C.attitude === 'medo') L.push(pick(['Ele já viu muitos da espécie dele caírem nas suas mãos. Está com medo.', 'O cheiro dos irmãos mortos está em você. Ele sente.']));
     else if (C.attitude === 'confiante') L.push(pick(['Ele já viu muitos dos seus caírem. Está tranquilo.', 'Os da espécie dele já te mataram antes. Ele sabe disso.']));
     for (const l of L.slice(0, 2)) await narr(l);
+    await Voz.luta({ key: C.key, name: C.defName, gate: C.gateFight });
   },
   tweak(w) { // pesos [ataque, recuo, provocação] do think()
     const add = (i, x) => w[i] += x, hp = C.hp / C.maxHp;
@@ -177,12 +181,13 @@ const AI = {
   },
   async won() {
     const m = this.d(); if (C.key) this.sp(C.key).k++;
+    const sk = C.key ? this.sp(C.key).k : 9;
     this.bump(P.hp / P.hpmax > .7 ? .06 : P.hp / P.hpmax < .3 ? -.03 : .01);
     if (C.nemesis) {
       m.nemesis = null; m.nemSlain = (m.nemSlain || 0) + 1; Memory.save();
       await voice(pick([`${cap(C.nemesis.name)} caiu. Eu... não esperava isso.`, 'Vingança. Que coisa mais humana.', 'Hm. Você aprendeu com ele. Eu vou ter que aprender com você.']));
       await Game.offerWeapon(Game.rollLoot(3), 'O corpo dele deixa algo raro');
-    }
+    } else if (!C.gateFight) await Voz.ev('vitoria', { first: sk === 1, hp: P.hp / P.hpmax, art: (C.nm || '').replace(/^o /, 'um ').replace(/^a /, 'uma '), perfRun: C.perfects || 0 });
     Memory.save();
   },
 

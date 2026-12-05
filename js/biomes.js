@@ -9,6 +9,19 @@ const BIOMES = {
   trono:     { name: 'Câmara do Trono',      sub: 'o fim',             layer: 2, amb: 'amb_trono',     musFallback: 'trono',     panelFallback: [2] }
 };
 
+// chegada em cada bioma: o corpo sente antes, depois o nome (centro da tela)
+const BIOME_IN = {
+  pedra: ['ao', ['O ar fica seco. Pó de rocha gruda na garganta.']],
+  catacumba: ['às', ['O cheiro muda: cal, vela velha e osso.', 'Seus pés esmagam algo que não é pedra.', 'Nichos nas paredes. Alguns ainda ocupados.']],
+  inundado: ['às', ['Você sente a água inundando suas botas.', 'A água preta sobe até os tornozelos. Está gelada.', 'O eco dos seus passos vira um chape-chape.']],
+  fungo: ['às', ['O ar fica doce e grosso. Algo floresce no escuro.', 'Esporos brilham quando você respira.', 'O chão cede, macio como carne.']],
+  magico: ['ao', ['A chama do isqueiro fica roxa por um segundo.', 'A Lente esquenta. Ela reconhece este lugar.', 'Cristais zumbem num tom que só você ouve.']],
+  infernal: ['ao', ['O calor bate no rosto como um forno aberto.', 'O suor seca antes de escorrer.', 'As paredes pulsam vermelho, como veias.']],
+  trono: ['à', ['O silêncio pesa. Alguém está sentado lá na frente.']]
+};
+// chefe que guarda a saída de cada bioma (luta na última encruzilhada antes da troca)
+const BIOME_BOSS = { pedra: ['capataz'], catacumba: ['capataz', 'cego_lamparina'], inundado: ['afogado_mare'], fungo: ['gigante_fungo', 'rainha_aranha'], magico: ['espelho_vivo', 'cego_lamparina'], infernal: ['sino_brasa'] };
+
 const Biome = {
   POOL: ['catacumba', 'inundado', 'fungo', 'magico', 'infernal'],
   _bannerT: null,
@@ -49,7 +62,14 @@ const Biome = {
   apply(key) {
     const k = BIOMES[key] ? key : 'pedra';
     if (document.body) document.body.dataset.biome = k;
-    const st = $('stage'); if (st) st.dataset.biome = k;
+    const st = $('stage'); if (!st) return;
+    const prev = st.dataset.biome, tint = $('biome-tint');
+    if (prev && prev !== k && tint && TURBO === 1) { // a cor velha some devagar por cima da nova (degradê não interpola sozinho)
+      const cs = getComputedStyle(tint), old = document.createElement('div'); old.className = 'biome-old';
+      old.style.cssText = `background:${cs.backgroundImage};mix-blend-mode:${cs.mixBlendMode};opacity:${cs.opacity};transition:none`;
+      tint.parentNode.insertBefore(old, tint); void old.offsetWidth; old.style.transition = ''; old.style.opacity = 0; setTimeout(() => old.remove(), 3800);
+    }
+    st.dataset.biome = k;
   },
   announce(key) {
     const k = BIOMES[key] ? key : 'pedra';
@@ -57,12 +77,15 @@ const Biome = {
     if (!P || P.lastBiome === k) return;
     P.lastBiome = k;
     if (typeof TURBO !== 'undefined' && TURBO > 1) return;
-    const el = $('biome-banner'), info = BIOMES[k];
+    const el = $('biome-banner'), info = BIOMES[k], bi = BIOME_IN[k] || ['a', ['']];
     if (!el || !info) return;
-    el.innerHTML = `<small>PROFUNDIDADE ${P.depth}</small><b>${info.name}</b><i>${info.sub}</i>`;
-    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    el.innerHTML = `<em></em><small>PROFUNDIDADE ${P.depth}</small><b></b>`;
+    el.querySelector('em').textContent = typeof Memory !== 'undefined' ? Memory.fresh('bioma_' + k, bi[1]) : bi[1][0];
+    el.querySelector('b').textContent = `Você chega ${bi[0]} ${info.name}`;
+    if (typeof Voz !== 'undefined' && P) Voz.note('bioma', { b: k, nm: info.name, art2: bi[0], first: Voz.firstOf('bios', k) });
+    el.classList.remove('on'); void el.offsetWidth; setTimeout(() => el.classList.add('on'), 500); // entra depois do escuro da transição
     clearTimeout(this._bannerT);
-    this._bannerT = setTimeout(() => el.classList.remove('on'), 3200);
+    this._bannerT = setTimeout(() => el.classList.remove('on'), 4600);
   },
   devSet(key) {
     if (!P) return;

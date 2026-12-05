@@ -38,6 +38,7 @@ const CFG = {
     rainha_aranha: { name: 'Rainha-Aranha',   nm: 'a rainha',      hp: 9,   weapon: 'Veneno',          xp: 3.0, firstMove: .25, kind: 'beast', w: 4,  minDepth: 10, maxDepth: 20, biomes: ['fungo'], sprite: 'rainha_aranha', boss: true },
     capataz:     { name: 'Capataz Bento Ferraz', nm: 'o capataz',  hp: 9,   weapon: 'Marreta',         xp: 3.0, firstMove: .05, kind: 'human', w: 4,  minDepth: 10, maxDepth: 20, biomes: ['catacumba', 'pedra'], sprite: 'capataz', boss: true, drop: 'Marreta do capataz' },
     // Lutas diferentes da expansão (biomas novos + mecânicas únicas)
+    carrasco:       { name: 'O Carrasco', nm: 'o carrasco',  hp: 8, weapon: 'Foice do carrasco', xp: 2.6, firstMove: .1, kind: 'human', w: 7, minDepth: 4, maxDepth: 20, biomes: ['pedra', 'catacumba', 'inundado'], sprite: 'carrasco', special: 'hunter', drop: 'Foice de picareta' },
     cego_lamparina: { name: 'Cego da Lamparina', nm: 'o cego',      hp: 6.5, weapon: 'Gancho de ferro',  xp: 2.0, firstMove: .25, kind: 'human', w: 12, minDepth: 3, maxDepth: 15, biomes: ['pedra', 'catacumba', 'inundado'], sprite: 'cego_lamparina', special: 'lightfight', drop: 'Lanterna cega' },
     afogado_mare:   { name: 'Afogado da Maré',   nm: 'o afogado da maré', hp: 7.5, weapon: 'Corrente submersa', xp: 2.4, firstMove: .15, kind: 'thing', w: 14, minDepth: 6, maxDepth: 20, biomes: ['inundado'], sprite: 'afogado_mare', special: 'tide' },
     espelho_vivo:   { name: 'Espelho Vivo',      nm: 'o espelho',   hp: 7.0, weapon: 'Reflexo cortante', xp: 2.6, firstMove: .2,  kind: 'thing', w: 14, minDepth: 8, maxDepth: 20, biomes: ['magico'], sprite: 'espelho_vivo', special: 'mirror' },
@@ -76,7 +77,7 @@ const WEAPONS = {
   'Toque frio': { dmg: 1.5 }, 'Abraço': { dmg: 1.4 }, 'Olhar': { dmg: 1.2 }, 'Boca vertical': { dmg: 2.0 }, 'Mordida cega': { dmg: 1.6 }, 'Incensário': { dmg: 1.4 },
   'Mil mordidas': { dmg: 1.0 }, 'Pinça de osso': { dmg: 1.6 }, 'Soco brutal (x3)': { dmg: 1.95 }, 'Veneno': { dmg: 2.2 }, 'Marreta': { dmg: 2.6 },
   'Lança de fêmures': { dmg: 2.6 }, 'Muitas mãos': { dmg: 2.4 }, 'Dentes de baú': { dmg: 1.7 },
-  'Gancho de ferro': { dmg: 1.5 }, 'Corrente submersa': { dmg: 1.7 }, 'Reflexo cortante': { dmg: 1.8 }, 'Punho de raiz': { dmg: 2.3 }, 'Badalo incandescente': { dmg: 2.5 }
+  'Gancho de ferro': { dmg: 1.5 }, 'Foice do carrasco': { dmg: 1.9 }, 'Corrente submersa': { dmg: 1.7 }, 'Reflexo cortante': { dmg: 1.8 }, 'Punho de raiz': { dmg: 2.3 }, 'Badalo incandescente': { dmg: 2.5 }
 };
 // ---------- Arsenal do JOGADOR (roguelike: cada arma tem um traço) ----------
 // tier: 1 raso, 2 meio, 3 raro. icon: 0-7 itens, 8-15 itens_2, 16-23 itens_3, 24-31 itens_4, 32-39 itens_5. hand: sprite mao_<hand>
@@ -87,10 +88,10 @@ const ARSENAL = {
   'Espada quebrada':   { tier: 1, icon: 3,  hand: 'espada', crit: .1, desc: 'Metade de uma espada. A metade que corta.' },
   'Bastão de madeira': { tier: 1, icon: 4,  hand: 'porrete', stun: .1, desc: 'Pesado, honesto.' },
   'Faca de cozinha':   { tier: 1, dmg: .6,  icon: 16, hand: 'faca', bleed: .3, desc: 'Enferrujada. A ferrugem também machuca.' },
-  'Pedra afiada':      { tier: 1, dmg: .75, icon: 17, hand: 'punho', uses: 6, desc: 'Lasca na terceira pancada. Ou na sexta.' },
-  'Soco-inglês de osso': { tier: 1, dmg: .6, icon: 18, hand: 'punho', fm: .15, desc: 'Leve. Você bate antes.' },
+  'Pedra afiada':      { tier: 1, dmg: .75, icon: 17, hand: 'pedra', uses: 6, desc: 'Lasca na terceira pancada. Ou na sexta.' },
+  'Soco-inglês de osso': { tier: 1, dmg: .6, icon: 18, hand: 'socoingles', fm: .15, desc: 'Leve. Você bate antes.' },
   'Tocha':             { tier: 1, dmg: .55, icon: 19, hand: 'tocha', vs: { beast: 1.7 }, light: 8, desc: 'Bichos odeiam fogo.' },
-  'Corrente de mina':  { tier: 1, dmg: .75, icon: 20, hand: 'porrete', react: .12, desc: 'Gira e mantém tudo longe.' },
+  'Corrente de mina':  { tier: 1, dmg: .75, icon: 20, hand: 'corrente', react: .12, desc: 'Gira e mantém tudo longe.' },
   'Picareta velha':    { tier: 2, dmg: .95, icon: 21, hand: 'picareta', crit: .15, desc: 'Ferramenta dos Doze.' },
   'Adaga de cultista': { tier: 2, dmg: .9,  icon: 22, hand: 'adaga', bleed: .35, desc: 'O cabo tem uma boca entalhada.' },
   'Lança de costela':  { tier: 2, dmg: .9,  icon: 23, hand: 'lanca', fm: .12, desc: 'Alcance. Você acerta de longe.' },
@@ -100,15 +101,15 @@ const ARSENAL = {
   'Foice de esporos':  { tier: 2, dmg: .9,  icon: 27, hand: 'foice', bleed: .45, desc: 'Os esporos entram na ferida.' },
   'Estilingue de tendão': { tier: 2, dmg: .7, icon: 28, hand: 'estilingue', fm: .3, crit: .1, desc: 'Sempre primeiro.' },
   'Pá de mineiro':     { tier: 2, dmg: .9,  icon: 29, hand: 'haste', react: .18, desc: 'Escudo improvisado.' },
-  'Incensário':        { tier: 2, dmg: .85, icon: 30, hand: 'porrete', leech: .3, vs: { thing: 1.3 }, desc: 'A fumaça te devolve o fôlego.' },
+  'Incensário':        { tier: 2, dmg: .85, icon: 30, hand: 'incensario', leech: .3, vs: { thing: 1.3 }, desc: 'A fumaça te devolve o fôlego.' },
   'Navalha':           { tier: 2, dmg: .8,  icon: 31, hand: 'faca', crit: .3, desc: 'Ou nada, ou tudo.' },
   'Marreta do capataz': { tier: 3, dmg: 1.35, icon: 32, hand: 'marreta', stun: .3, fm: -.15, desc: 'De Bento Ferraz. Ainda tem sangue.' },
   'Presa da Rainha':   { tier: 3, dmg: 1.1, icon: 33, hand: 'adaga', bleed: .55, desc: 'O veneno não para.' },
-  'Mão do Eco':        { tier: 3, dmg: 1.2, icon: 34, hand: 'punho', leech: .4, vs: { thing: 1.4 }, desc: 'Fria. Ela segura de volta.' },
+  'Mão do Eco':        { tier: 3, dmg: 1.2, icon: 34, hand: 'eco', leech: .4, vs: { thing: 1.4 }, desc: 'Fria. Ela segura de volta.' },
   'Lâmina de Brandt':  { tier: 3, dmg: 1.2, icon: 35, hand: 'lamina', crit: .25, react: .1, desc: 'Latão gravado com lentes. O engenheiro fez duas coisas.' },
   'Revólver do Coronel': { tier: 3, dmg: 2.6, icon: 36, hand: 'revolver', ammo: 3, fm: .2, desc: '1897. Três balas. Depois, só coronhada.' },
-  'Lanterna de Elias': { tier: 3, dmg: .7,  icon: 37, hand: 'tocha', vs: { thing: 1.8, ghost: 2 }, light: 14, desc: 'A luz que ele carregava.' },
-  'Dinamite':          { tier: 2, dmg: 4.5, icon: 38, hand: 'punho', uses: 1, desc: 'Um golpe só. Faz valer.' },
+  'Lanterna de Elias': { tier: 3, dmg: .7,  icon: 37, hand: 'lanterna', vs: { thing: 1.8, ghost: 2 }, light: 14, desc: 'A luz que ele carregava.' },
+  'Dinamite':          { tier: 2, dmg: 4.5, icon: 38, hand: 'dinamite', uses: 1, desc: 'Um golpe só. Faz valer.' },
   'Picareta de ouro':  { tier: 3, dmg: 1.45, icon: 39, hand: 'picareta', selfDmg: .15, crit: .15, desc: 'O ouro da mina. Ele cobra.' },
   // folha itens_6
   'Picareta dos Doze':   { tier: 2, dmg: 1.0, icon: 40, hand: 'picareta', vs: { human: 1.3 }, desc: 'Tem doze riscos no cabo.' },
@@ -118,8 +119,9 @@ const ARSENAL = {
   'Espada do esqueleto': { tier: 2, dmg: .95, icon: 44, hand: 'espada', crit: .12, react: .06, desc: 'O dono não precisa mais.' },
   'Lança de osso':       { tier: 1, dmg: .75, icon: 45, hand: 'haste', fm: .1, desc: 'Leve e comprida.' },
   'Faca do goblin':      { tier: 1, dmg: .65, icon: 46, hand: 'faca', bleed: .2, fm: .08, desc: 'Pequena, suja, rápida.' },
-  'Soco-inglês de ferro': { tier: 2, dmg: .8, icon: 47, hand: 'punho', fm: .12, stun: .08, desc: 'Ferro frio nos nós dos dedos.' },
-  'Lanterna cega':       { tier: 2, dmg: .9, icon: 37, hand: 'tocha', light: 10, vs: { thing: 1.4 }, desc: 'Quase apagada, mas enxerga o que foge da luz.' }
+  'Soco-inglês de ferro': { tier: 2, dmg: .8, icon: 47, hand: 'socoingles', fm: .12, stun: .08, desc: 'Ferro frio nos nós dos dedos.' },
+  'Foice de picareta':   { tier: 3, dmg: 1.3, icon: 27, hand: 'foice_grande', bleed: .35, crit: .1, desc: 'Do carrasco. Corta quem foge e quem fica.' },
+  'Lanterna cega':       { tier: 2, dmg: .9, icon: 37, hand: 'lanterna', light: 10, vs: { thing: 1.4 }, desc: 'Quase apagada, mas enxerga o que foge da luz.' }
 };
 for (const k in ARSENAL) WEAPONS[k] = Object.assign({ dmg: (WEAPONS[k] || {}).dmg || .5 }, ARSENAL[k], ARSENAL[k].dmg ? { dmg: ARSENAL[k].dmg } : {});
 const LOOT = t => Object.keys(ARSENAL).filter(k => ARSENAL[k].tier === t);
@@ -171,6 +173,7 @@ CFG.enemies.rainha_aranha.drop = 'Presa da Rainha'; CFG.enemies.eco_faminto.drop
 CFG.enemies.faminto.drop = 'Martelo de forja'; CFG.enemies.guardiao.drop = null; CFG.enemies.esqueleto.drop = 'Espada do esqueleto';
 CFG.enemies.goblin.drop = 'Faca do goblin'; CFG.enemies.mineiro.drop = 'Picareta dos Doze'; CFG.enemies.bispo.drop = 'Incensário';
 const ENEMY_INTRO = {
+  carrasco: 'Um vulto de capuz anda de um lado pro outro no fundo do túnel, arrastando uma foice feita de picareta. Era um homem. Ainda tem botas de mineiro.',
   aranha: 'Fios grudam no seu rosto. Oito olhos acendem no teto.', verme: 'O chão se abre. Uma boca redonda, cheia de anéis de dentes.',
   cao: 'Um cão sem pele, só músculo e dente, rosna baixinho.', esqueleto: 'Ossos se montam sozinhos. Uma espada lascada se ergue.',
   mineiro: 'Um mineiro de capacete, olhos brancos, picareta na mão. Um dos Doze.', sanguessuga: 'Algo úmido e gordo se arrasta na sua direção, faminto de sangue.',

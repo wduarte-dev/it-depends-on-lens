@@ -37,7 +37,7 @@ function pickSpecial(taken = [], physicalOnly = false) {
   const used = P.usedSp || (P.usedSp = []);
   const bio = typeof Biome !== 'undefined' ? Biome.current() : 'pedra';
   let pool = Object.keys(SPECIAL).filter(k => { const s = SPECIAL[k];
-    return s.w > 0 && !used.includes(k) && !taken.includes(k) && (!physicalOnly || PHYSICAL_SPECIAL.has(k)) && P.depth >= s.minD && P.depth <= (s.maxD || 99) && (!s.need || s.need()); });
+    return s.w > 0 && (!used.includes(k) || (k === 'diario' && Story.nextPage() >= 0)) && !taken.includes(k) && (!physicalOnly || PHYSICAL_SPECIAL.has(k)) && P.depth >= s.minD && P.depth <= (s.maxD || 99) && (!s.need || s.need()); });
   if (!pool.length && physicalOnly) {
     pool = Object.keys(SPECIAL).filter(k => SPECIAL[k].w > 0 && PHYSICAL_SPECIAL.has(k) && !taken.includes(k) && P.depth >= SPECIAL[k].minD);
   }
@@ -48,7 +48,7 @@ function pickSpecial(taken = [], physicalOnly = false) {
     * (k === 'porta_selada' && P.items.chave ? 4 : 1)));
 }
 
-const addItem = (k, n = 1) => { P.items[k] = (P.items[k] || 0) + n; Audio2.tone(700, .12, 'triangle', .05); Game.hud(); };
+const addItem = (k, n = 1) => { if (typeof Voz !== 'undefined' && !(P.items[k] > 0)) Voz.note('item', { k, nm: Voz.name('item', k), first: Voz.firstOf('items', k) }); P.items[k] = (P.items[k] || 0) + n; Audio2.tone(700, .12, 'triangle', .05); Game.hud(); };
 const hasItem = k => (P.items[k] || 0) > 0;
 const heal = h => { P.hp = Math.min(P.hpmax, n2(P.hp + h)); Game.hud(); };
 const hurt = (h, why) => { P.hp = n2(P.hp - h); shake(16); flash('rgba(190,15,15,.6)', 350); Audio2.hit(1); Game.hud(); };
