@@ -70,9 +70,9 @@ const QTE = {
         e.preventDefault(); e.stopPropagation(); if (ov.dataset.done) return;
         if (!e.target.closest('.tg')) { clearTimeout(timer); return this.close(ov, 'miss', res, tok, 'errou'); }
         Audio2.tone(700 + (n - left) * 120, .07, 'square', .045); Audio2.tone(1400 + (n - left) * 240, .05, 'sine', .035); Audio2.noise(.05, .12, 2400, 1);
-        this.spark(ov, parseFloat(tg.style.left), parseFloat(tg.style.top));
+        this.spark(ov, parseFloat(tg.style.left), parseFloat(tg.style.top)); vib(14);
         if (--left > 0) return place();
-        clearTimeout(timer); [660, 830, 990].forEach((f, i) => setTimeout(() => Audio2.tone(f, .3, 'triangle', .05), i * 50)); const fast = performance.now() - t0 < n * per * .55;
+        clearTimeout(timer); stat('brecha'); [660, 830, 990].forEach((f, i) => setTimeout(() => Audio2.tone(f, .3, 'triangle', .05), i * 50)); const fast = performance.now() - t0 < n * per * .55;
         this.close(ov, fast ? 'weak' : 'hit', res, tok, fast ? 'em cheio' : 'acertou');
       });
       place();

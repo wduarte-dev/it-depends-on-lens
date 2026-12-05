@@ -157,9 +157,29 @@ const Mem = {
     return `<div class="mrow${m ? '' : ' unk'}">${ICO[ic]}<b>${k}</b><span>${m ? m.v + extra : '????'}</span>${m ? `<i>${age ? 'há ' + age + ' turno' + (age > 1 ? 's' : '') : 'agora'}</i>` : ''}</div>`; },
   draw(flashIt) {
     if (!C || !$('mem-l')) return; const m = C.mem;
-    $('mem-l').innerHTML = `<h4>SUA MEMÓRIA</h4>${this.row('hp', 'HP', m.plyrHp)}${this.row('dmg', 'DANO', m.plyrDmg)}`;
+    const ch = Math.min(3, C.charge || 0), pips = [0, 1, 2].map(i => `<em class="${i < ch ? 'on' : ''}"></em>`).join(''); // provocações: 3 liberam o Ataque Imprevisível
+    $('mem-l').innerHTML = `<h4>SUA MEMÓRIA</h4>${this.row('hp', 'HP', m.plyrHp)}${this.row('dmg', 'DANO', m.plyrDmg)}<div class="mrow charge${ch >= 3 ? ' full' : ''}"><b>IMPREVISÍVEL</b><span>${pips}</span></div>`;
     $('mem-r').innerHTML = `<h4>${(C.name || 'INIMIGO').toUpperCase()}</h4>${this.row('eye', 'HP', m.enemyHp)}${this.row('guard', 'DANO', m.enemyDmg, m.enemyDmg ? ' · ' + m.enemyDmg.w : '')}`;
     if (flashIt) ['mem-l', 'mem-r'].forEach(id => { const e = $(id); e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash'); });
+  },
+  // STATUS: o valor descoberto sai do texto do STATUS e voa em arco até a linha da memória onde fica guardado; a linha só muda quando ele chega
+  fly(ic) {
+    const map = { hp: ['mem-l', 0, 'plyrHp'], dmg: ['mem-l', 1, 'plyrDmg'], eye: ['mem-r', 0, 'enemyHp'], guard: ['mem-r', 1, 'enemyDmg'] }[ic];
+    const from = $('modal-out'), panel = map && $(map[0]), row = panel && panel.querySelectorAll('.mrow')[map[1]];
+    if (!row || !from || TURBO > 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return this.draw(true);
+    const m = C.mem[map[2]], txt = m.v + (ic === 'guard' ? ' · ' + m.w : ''), a = from.getBoundingClientRect(), b = row.querySelector('span').getBoundingClientRect();
+    const el = document.createElement('div'); el.className = 'mem-fly'; el.innerHTML = ICO[ic] + '<span></span>'; el.querySelector('span').textContent = txt; document.body.appendChild(el);
+    const w = el.offsetWidth, h = el.offsetHeight, x0 = a.left + a.width / 2 - w / 2, y0 = a.bottom - h - 6, x1 = (map[0] === 'mem-l' ? b.left : b.right - w), y1 = b.top + b.height / 2 - h / 2;
+    const t0 = performance.now(), dur = 620, tok = Flow.tok;
+    const step = now => {
+      if (tok !== Flow.tok || !C) { el.remove(); return; }
+      const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3), arc = Math.sin(p * Math.PI) * -70; // sobe e desce
+      el.style.transform = `translate(${x0 + (x1 - x0) * e}px, ${y0 + (y1 - y0) * e + arc}px) scale(${1.25 - .45 * e})`; el.style.opacity = p < .9 ? 1 : (1 - p) * 10;
+      if (p < 1) return requestAnimationFrame(step);
+      el.remove(); this.draw(); const r2 = $(map[0]).querySelectorAll('.mrow')[map[1]]; if (r2) r2.classList.add('got');
+      Audio2.tone(880, .06, 'triangle', .04); Audio2.tone(1320, .08, 'sine', .03);
+    };
+    el.style.transform = `translate(${x0}px, ${y0}px) scale(1.25)`; requestAnimationFrame(step);
   }
 };
 

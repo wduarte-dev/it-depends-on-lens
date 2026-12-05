@@ -322,3 +322,25 @@ html, body { touch-action: manipulation; overscroll-behavior: none; -webkit-tap-
 #duo-badge.stun { border-color: rgba(140,180,230,.7); color: #c4dcf5; }
 #duo-badge.rage { border-color: rgba(220,45,45,.85); color: #ff8e8e; animation: pulse 1.2s infinite; }
 
+
+/* STATUS: valor voando até a memória */
+.mem-fly { position: fixed; left: 0; top: 0; z-index: 200; display: flex; align-items: center; gap: 6px; padding: 4px 9px; background: rgba(20,15,10,.92); border: 1px solid rgba(233,201,138,.7); color: #f6e7c1; font-size: 13px; letter-spacing: 1px; white-space: nowrap; pointer-events: none; box-shadow: 0 0 14px rgba(233,180,90,.35); will-change: transform; }
+.mem-fly svg { width: 15px; height: 15px; fill: none; stroke: #e9c98a; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.mrow.got span { animation: memgot .9s ease-out; } @keyframes memgot { 0% { color: #fff; text-shadow: 0 0 10px #e9c98a; } 100% { text-shadow: none; } }
+
+/* selo "salvo" (isqueirinho) */
+#save-seal { position: absolute; right: 18px; bottom: 16px; z-index: 45; display: flex; align-items: center; gap: 6px; color: #e9c98a; font-size: 11px; letter-spacing: 2px; opacity: 0; pointer-events: none; }
+#save-seal svg { width: 18px; height: 18px; fill: none; stroke: #e9c98a; stroke-width: 1.5; stroke-linejoin: round; } #save-seal .fl { fill: #ffb84a; stroke: none; }
+#save-seal.on { animation: seal 1.6s ease-out; } @keyframes seal { 0% { opacity: 0; transform: translateY(6px); } 15%, 70% { opacity: .9; transform: none; } 100% { opacity: 0; } }
+/* trilha da rota */
+#trail { display: flex; gap: 3px; margin-top: 6px; }
+#trail i { width: 10px; height: 4px; background: rgba(215,205,185,.16); border-radius: 1px; }
+#trail i.past { opacity: .75; } #trail i.now { height: 6px; margin-top: -1px; box-shadow: 0 0 6px currentColor; }
+#trail i[data-b] { background: #8a7f6e; color: #8a7f6e; }
+#trail i[data-b=catacumba] { background: #c9bc9f; color: #c9bc9f; } #trail i[data-b=inundado] { background: #4f8ba6; color: #4f8ba6; }
+#trail i[data-b=fungo] { background: #7fa142; color: #7fa142; } #trail i[data-b=magico] { background: #9a6cc4; color: #9a6cc4; }
+#trail i[data-b=infernal] { background: #c4502f; color: #c4502f; } #trail i[data-b=trono] { background: #d4ab52; color: #d4ab52; }
+/* carga do imprevisível */
+.mrow.charge span { display: flex; gap: 4px; } .mrow.charge em { width: 9px; height: 9px; border: 1px solid rgba(233,201,138,.55); transform: rotate(45deg); }
+.mrow.charge em.on { background: #e9c98a; box-shadow: 0 0 6px #e9a84a; } .mrow.charge.full em { animation: chg .8s ease-in-out infinite alternate; }
+@keyframes chg { to { background: #fff1c9; box-shadow: 0 0 12px #ffb84a; } }

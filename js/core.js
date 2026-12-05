@@ -46,6 +46,10 @@ function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 
 const Flow = { tok: 0, bump() { this.tok++; } };
 // ?turbo na URL: tudo 30x mais rápido (usado pelo robô de teste em tools/)
 const TURBO = /[?&]turbo/.test(location.search) ? 30 : 1;
+// vibração no celular (Android; o iPhone ignora). Nunca nos robôs.
+const vib = p => { try { if (TURBO === 1 && navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
+// estatísticas da run (pro resumo na morte): P.st = { kills, perfect, brecha, obey, dis, tPlay, tMark }
+const stat = (k, n = 1) => { if (P) { P.st = P.st || {}; P.st[k] = (P.st[k] || 0) + n; } };
 function wait(ms) { const t = Flow.tok; return new Promise(res => setTimeout(() => { if (t === Flow.tok) res(); }, ms / TURBO)); }
 
 // Troca a imagem sem mostrar a anterior: esconde até a nova carregar (evita o sprite velho piscando por uns segundos)

@@ -4,6 +4,7 @@ const PWA = {
   standalone: matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true,
   ios: /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
   sw: null,
+  ver: (document.getElementById('title-ver') || {}).textContent || '', // versão escrita no título (index.html)
   init() {
     if (location.protocol.startsWith('http') && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').then(r => { this.sw = r; $('off-btn').style.display = ''; }).catch(() => {});
@@ -12,9 +13,9 @@ const PWA = {
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (!had || this.swapped) return; this.swapped = true;
         if (!$('title').classList.contains('gone')) { sessionStorage.setItem('idol_upd', 1); location.reload(); }
-        else $('title-ver').textContent = 'v1.1 · versão nova ao recomeçar';
+        else $('title-ver').textContent = this.ver + ' · versão nova ao recomeçar';
       });
-      if (sessionStorage.getItem('idol_upd')) { sessionStorage.removeItem('idol_upd'); $('title-ver').textContent = 'v1.1 ✓ atualizado'; }
+      if (sessionStorage.getItem('idol_upd')) { sessionStorage.removeItem('idol_upd'); $('title-ver').textContent = this.ver + ' ✓ atualizado'; }
     }
     addEventListener('beforeinstallprompt', e => { e.preventDefault(); this.deferred = e; this.refresh(); });
     addEventListener('appinstalled', () => { this.deferred = null; this.standalone = true; this.refresh(); });

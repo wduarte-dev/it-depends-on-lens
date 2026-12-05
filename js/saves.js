@@ -76,7 +76,13 @@ const Saves = {
   // --- salvar / apagar a run ---
   checkpoint() {
     if (!P || P.dead || TURBO > 1 && !/[?&]save/.test(location.search)) return;
-    Memory.data.suspend = { at: Date.now(), P: JSON.parse(JSON.stringify(P)) }; Memory.save();
+    const st = P.st = P.st || {}, now = Date.now(); st.tPlay = (st.tPlay || 0) + (now - (st.tMark || now)); st.tMark = now;
+    Memory.data.suspend = { at: now, P: JSON.parse(JSON.stringify(P)) }; Memory.save(); this.seal();
+  },
+  seal() { // isqueirinho no canto: "salvo"
+    if (TURBO > 1) return; let el = $('save-seal');
+    if (!el) { el = document.createElement('div'); el.id = 'save-seal'; el.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 10h8v11H8z"/><path d="M10 10V7h4v3"/><path d="M12 5c-1.6-1.6.4-3 0-4 2 1.2 2.6 3 0 4z" class="fl"/></svg><span>salvo</span>'; $('stage').appendChild(el); }
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   },
   clear() { if (Memory.data.suspend) { delete Memory.data.suspend; Memory.save(); } },
   quit() { // CONFIG → SAIR PRO TÍTULO: a run fica salva na última encruzilhada

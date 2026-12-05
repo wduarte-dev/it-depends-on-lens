@@ -79,7 +79,7 @@ const Profile = {
 
   // --- hábitos ---
   side(idx, k) { const h = this.d().hab; const s = k < 2 ? null : idx === 0 ? 'l' : idx === k - 1 ? 'r' : 'm'; if (s) h.side[s]++; Memory.save(); return s; },
-  obey(yes) { const h = this.d().hab; yes ? h.obey++ : h.dis++; },
+  obey(yes) { const h = this.d().hab; yes ? h.obey++ : h.dis++; stat(yes ? 'obey' : 'dis'); },
   act(a) { const h = this.d().hab; if (h.act[a] != null) h.act[a]++; },
   trust() { const h = this.d().hab, t = h.obey + h.dis; return t >= 10 ? h.obey / t : null; }, // fração de vezes que você obedeceu
   favSide() { const s = this.d().hab.side, t = s.l + s.m + s.r; if (t < 12) return null; const f = ['l', 'r', 'm'].sort((a, b) => s[b] - s[a])[0]; return s[f] / t >= .55 ? f : null; },

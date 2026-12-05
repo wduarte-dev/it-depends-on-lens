@@ -23,7 +23,7 @@ const Game = {
       voiceName: Memory.data.echoOf ? 'VOCÊ?' : 'A VOZ', forceFork: false, name: '...', knowsName: !!Memory.data.knowsName, caught: 0, lieNote: null,
       wpnUses: 0, ammo: 0, wpnBonus: 0, dmgMult: 1, curse: 0, items: {}, tookEgg: false, peek: false, peekTurns: 0, guardianDown: false, usedSp: [], offeredExit: false,
       route: typeof Biome !== 'undefined' ? Biome.rollRoute() : null, lastBiome: null, devBiome: null, sinceEvent: 0, greedyCurse: false, perfectLens: false,
-      g: Memory.data.lastG || 'm' };
+      g: Memory.data.lastG || 'm', st: { kills: 0, perfect: 0, brecha: 0, obey: 0, dis: 0, tPlay: 0, tMark: Date.now() } };
     if (typeof Biome !== 'undefined') Biome.apply('pedra');
     document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
     this.rollStart(); Profile.start(); this.hud(); this.intro();
@@ -32,7 +32,7 @@ const Game = {
   async resume(snap) {
     Flow.bump(); V.busy = false; Text.auto = false; Mus.mood = null; Mem.hide(); clearChoices(); Text.clear();
     if (typeof Combat !== 'undefined' && Combat.cleanupFx) Combat.cleanupFx();
-    P = snap.P; P.dead = false; P.depth = Math.max(0, P.depth); P.lastBiome = null; // banner do bioma aparece de novo
+    P = snap.P; P.dead = false; P.st = P.st || {}; P.st.tMark = Date.now(); // tempo fora do jogo não conta P.depth = Math.max(0, P.depth); P.lastBiome = null; // banner do bioma aparece de novo
     if (typeof Biome !== 'undefined') Biome.apply(Biome.current());
     const m = Profile.d(), now = Date.now(); Profile.prev = { seen: m.lastSeen || 0, quit: null, streak: m.streak || 0, day: m.streakDay };
     m.lastSeen = now; m.inRun = { run: P.run, depth: P.depth, name: P.name, at: now }; Memory.save();
@@ -62,11 +62,18 @@ const Game = {
     const eyes = [0, 1, 2, 3].map(i => `<span class="eye ${i < P.perception ? 'on' : ''}"></span>`).join('');
     const bName = typeof BIOMES !== 'undefined' && BIOMES[Biome.current()] ? BIOMES[Biome.current()].name : '';
     $('hud').innerHTML = `TENTATIVA <span class="v">#${P.run}</span> · PROF. <span class="v">${P.depth}/${CFG.throneDepth}</span>${bName ? ` · <span class="v biome-tag">${bName.toUpperCase()}</span>` : ''} · PERCEPÇÃO ${eyes}<br>` +
-      `LENTE: <span class="v">${P.hasLens ? 'SIM' : '—'}</span> · ARMA: <span class="v">${P.weapon}</span> · XP: <span class="v">${n2(P.xp)}</span>`;
+      `LENTE: <span class="v">${P.hasLens ? 'SIM' : '—'}</span> · ARMA: <span class="v">${P.weapon}</span> · XP: <span class="v">${n2(P.xp)}</span>` + this.trail();
     const fr = Math.max(0, P.hp) / P.hpmax; // vida escondida: só o corpo avisa
     $('hurt-vignette').style.opacity = fr < .5 ? ((.5 - fr) * 1.8).toFixed(2) : 0;
     Audio2.heartbeat(fr < .4 && fr > 0 ? 1 + (.4 - fr) * 3 : 0);
     if (V.lightTarget > 5) setLight(this.lightR());
+  },
+  // trilha da rota: 21 marcas; o que já passou tem a cor do bioma, o resto fica apagado (não entrega o que vem)
+  trail() {
+    if (typeof Biome === 'undefined' || !P.depth) return '';
+    const td = CFG.throneDepth; let h = '<div id="trail">';
+    for (let d = 1; d <= td; d++) h += `<i class="${d < P.depth ? 'past' : d === P.depth ? 'now' : ''}" ${d <= P.depth ? `data-b="${Biome.current(d)}"` : ''}></i>`;
+    return h + '</div>';
   },
   lightR() { return Math.max(18, 40 + P.perception * 2 + P.lightBonus + ((WEAPONS[P.weapon] || {}).light || 0)); },
   equip(w) { // troca de arma: zera melhorias da forja, recarrega usos/balas
@@ -431,10 +438,19 @@ const Game = {
     Memory.data.deaths.push({ run: P.run, name: P.name, depth: P.depth, weapon: P.weapon, cause, words: w });
     Memory.data.deaths = Memory.data.deaths.slice(-12); Profile.wordsOf(P.name, w); Profile.over('dead', cause); Memory.save();
     await narr(`Tentativa #${P.run}: ${cause}.\nSeu eco agora vaga pela caverna.`);
+    await this.summary();
     await choose([{ label: '[ Cair na caverna novamente ]', id: 1, cls: 'danger' }]);
     this.newRun();
   },
 
+  summary() { // ficha da run: dá vontade de bater o próprio recorde
+    const st = P.st || {}, ms = (st.tPlay || 0) + (Date.now() - (st.tMark || Date.now())), min = Math.floor(ms / 60000), sec = Math.floor(ms / 1000) % 60;
+    const best = Memory.data.bestDepth || 0, rec = P.depth > best; if (rec) { Memory.data.bestDepth = P.depth; Memory.save(); }
+    const tot = (st.obey || 0) + (st.dis || 0);
+    return narr(`— RESUMO DA TENTATIVA #${P.run} —\nprofundidade ${P.depth}/${CFG.throneDepth}${rec ? ' · *novo recorde*' : best ? ` · recorde ${best}` : ''} · ${min}min ${String(sec).padStart(2, '0')}s\n` +
+      `bichos derrotados ${st.kills || 0} · esquivas perfeitas ${st.perfect || 0} · brechas ${st.brecha || 0}\n` +
+      `arma: ${P.weapon}${tot ? ` · obedeceu a Voz ${st.obey || 0} de ${tot} vezes` : ''}`);
+  },
   openBag() {
     if (!P) return;
     Modal.open('-=-= MOCHILA =-=-', () => {
