@@ -88,10 +88,10 @@ const ARSENAL = {
   'Espada quebrada':   { tier: 1, icon: 3,  hand: 'espada', crit: .1, desc: 'Metade de uma espada. A metade que corta.' },
   'Bastão de madeira': { tier: 1, icon: 4,  hand: 'porrete', stun: .1, desc: 'Pesado, honesto.' },
   'Faca de cozinha':   { tier: 1, dmg: .6,  icon: 16, hand: 'faca', bleed: .3, desc: 'Enferrujada. A ferrugem também machuca.' },
-  'Pedra afiada':      { tier: 1, dmg: .75, icon: 17, hand: 'punho', uses: 6, desc: 'Lasca na terceira pancada. Ou na sexta.' },
-  'Soco-inglês de osso': { tier: 1, dmg: .6, icon: 18, hand: 'punho', fm: .15, desc: 'Leve. Você bate antes.' },
+  'Pedra afiada':      { tier: 1, dmg: .75, icon: 17, hand: 'pedra', uses: 6, desc: 'Lasca na terceira pancada. Ou na sexta.' },
+  'Soco-inglês de osso': { tier: 1, dmg: .6, icon: 18, hand: 'socoingles', fm: .15, desc: 'Leve. Você bate antes.' },
   'Tocha':             { tier: 1, dmg: .55, icon: 19, hand: 'tocha', vs: { beast: 1.7 }, light: 8, desc: 'Bichos odeiam fogo.' },
-  'Corrente de mina':  { tier: 1, dmg: .75, icon: 20, hand: 'porrete', react: .12, desc: 'Gira e mantém tudo longe.' },
+  'Corrente de mina':  { tier: 1, dmg: .75, icon: 20, hand: 'corrente', react: .12, desc: 'Gira e mantém tudo longe.' },
   'Picareta velha':    { tier: 2, dmg: .95, icon: 21, hand: 'picareta', crit: .15, desc: 'Ferramenta dos Doze.' },
   'Adaga de cultista': { tier: 2, dmg: .9,  icon: 22, hand: 'adaga', bleed: .35, desc: 'O cabo tem uma boca entalhada.' },
   'Lança de costela':  { tier: 2, dmg: .9,  icon: 23, hand: 'lanca', fm: .12, desc: 'Alcance. Você acerta de longe.' },
@@ -101,15 +101,15 @@ const ARSENAL = {
   'Foice de esporos':  { tier: 2, dmg: .9,  icon: 27, hand: 'foice', bleed: .45, desc: 'Os esporos entram na ferida.' },
   'Estilingue de tendão': { tier: 2, dmg: .7, icon: 28, hand: 'estilingue', fm: .3, crit: .1, desc: 'Sempre primeiro.' },
   'Pá de mineiro':     { tier: 2, dmg: .9,  icon: 29, hand: 'haste', react: .18, desc: 'Escudo improvisado.' },
-  'Incensário':        { tier: 2, dmg: .85, icon: 30, hand: 'porrete', leech: .3, vs: { thing: 1.3 }, desc: 'A fumaça te devolve o fôlego.' },
+  'Incensário':        { tier: 2, dmg: .85, icon: 30, hand: 'incensario', leech: .3, vs: { thing: 1.3 }, desc: 'A fumaça te devolve o fôlego.' },
   'Navalha':           { tier: 2, dmg: .8,  icon: 31, hand: 'faca', crit: .3, desc: 'Ou nada, ou tudo.' },
   'Marreta do capataz': { tier: 3, dmg: 1.35, icon: 32, hand: 'marreta', stun: .3, fm: -.15, desc: 'De Bento Ferraz. Ainda tem sangue.' },
   'Presa da Rainha':   { tier: 3, dmg: 1.1, icon: 33, hand: 'adaga', bleed: .55, desc: 'O veneno não para.' },
   'Mão do Eco':        { tier: 3, dmg: 1.2, icon: 34, hand: 'punho', leech: .4, vs: { thing: 1.4 }, desc: 'Fria. Ela segura de volta.' },
   'Lâmina de Brandt':  { tier: 3, dmg: 1.2, icon: 35, hand: 'lamina', crit: .25, react: .1, desc: 'Latão gravado com lentes. O engenheiro fez duas coisas.' },
   'Revólver do Coronel': { tier: 3, dmg: 2.6, icon: 36, hand: 'revolver', ammo: 3, fm: .2, desc: '1897. Três balas. Depois, só coronhada.' },
-  'Lanterna de Elias': { tier: 3, dmg: .7,  icon: 37, hand: 'tocha', vs: { thing: 1.8, ghost: 2 }, light: 14, desc: 'A luz que ele carregava.' },
-  'Dinamite':          { tier: 2, dmg: 4.5, icon: 38, hand: 'punho', uses: 1, desc: 'Um golpe só. Faz valer.' },
+  'Lanterna de Elias': { tier: 3, dmg: .7,  icon: 37, hand: 'lanterna', vs: { thing: 1.8, ghost: 2 }, light: 14, desc: 'A luz que ele carregava.' },
+  'Dinamite':          { tier: 2, dmg: 4.5, icon: 38, hand: 'dinamite', uses: 1, desc: 'Um golpe só. Faz valer.' },
   'Picareta de ouro':  { tier: 3, dmg: 1.45, icon: 39, hand: 'picareta', selfDmg: .15, crit: .15, desc: 'O ouro da mina. Ele cobra.' },
   // folha itens_6
   'Picareta dos Doze':   { tier: 2, dmg: 1.0, icon: 40, hand: 'picareta', vs: { human: 1.3 }, desc: 'Tem doze riscos no cabo.' },
@@ -119,9 +119,9 @@ const ARSENAL = {
   'Espada do esqueleto': { tier: 2, dmg: .95, icon: 44, hand: 'espada', crit: .12, react: .06, desc: 'O dono não precisa mais.' },
   'Lança de osso':       { tier: 1, dmg: .75, icon: 45, hand: 'haste', fm: .1, desc: 'Leve e comprida.' },
   'Faca do goblin':      { tier: 1, dmg: .65, icon: 46, hand: 'faca', bleed: .2, fm: .08, desc: 'Pequena, suja, rápida.' },
-  'Soco-inglês de ferro': { tier: 2, dmg: .8, icon: 47, hand: 'punho', fm: .12, stun: .08, desc: 'Ferro frio nos nós dos dedos.' },
-  'Foice de picareta':   { tier: 3, dmg: 1.3, icon: 27, hand: 'foice', bleed: .35, crit: .1, desc: 'Do carrasco. Corta quem foge e quem fica.' },
-  'Lanterna cega':       { tier: 2, dmg: .9, icon: 37, hand: 'tocha', light: 10, vs: { thing: 1.4 }, desc: 'Quase apagada, mas enxerga o que foge da luz.' }
+  'Soco-inglês de ferro': { tier: 2, dmg: .8, icon: 47, hand: 'socoingles', fm: .12, stun: .08, desc: 'Ferro frio nos nós dos dedos.' },
+  'Foice de picareta':   { tier: 3, dmg: 1.3, icon: 27, hand: 'foice_grande', bleed: .35, crit: .1, desc: 'Do carrasco. Corta quem foge e quem fica.' },
+  'Lanterna cega':       { tier: 2, dmg: .9, icon: 37, hand: 'lanterna', light: 10, vs: { thing: 1.4 }, desc: 'Quase apagada, mas enxerga o que foge da luz.' }
 };
 for (const k in ARSENAL) WEAPONS[k] = Object.assign({ dmg: (WEAPONS[k] || {}).dmg || .5 }, ARSENAL[k], ARSENAL[k].dmg ? { dmg: ARSENAL[k].dmg } : {});
 const LOOT = t => Object.keys(ARSENAL).filter(k => ARSENAL[k].tier === t);

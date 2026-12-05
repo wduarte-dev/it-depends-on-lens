@@ -216,7 +216,7 @@ const SPRITE_EXTRA = [
     'acampamento', 'saida_falsa', 'porta_selada', 'fonte', 'ponte', 'sino', 'roleta_coronel', 'fenda_viva', 'mae_ouro', 'gas_grisu', 'mesa_brandt', 'fogueira_falsa'].map(e => 'sala_' + e),
   'inu_comporta', 'inu_poco_cheio', 'inu_galeria_submersa', 'mag_cristais', 'mag_arco_runas', 'mag_lentes', 'inf_fornalha', 'inf_fenda_brasa', 'inf_correntes_fogo', 'inf_veio_vermelho',
   'elias_queda', 'elias_idolo', 'elias_trono', 'elias_voz', 'pagina_1', 'pagina_2', 'pagina_3', 'itens_2', 'itens_3', 'itens_4', 'itens_5', 'itens_6',
-  ...['punho', 'punho2', 'faca', 'adaga', 'espada', 'lamina', 'porrete', 'porrete2', 'haste', 'picareta', 'marreta', 'femur', 'tocha', 'revolver', 'estilingue', 'lanca', 'machado', 'foice'].map(e => 'mao_' + e),
+  ...['punho', 'punho2', 'faca', 'adaga', 'espada', 'lamina', 'porrete', 'porrete2', 'haste', 'picareta', 'marreta', 'femur', 'tocha', 'revolver', 'estilingue', 'lanca', 'machado', 'foice', 'dinamite', 'pedra', 'socoingles', 'incensario', 'corrente', 'foice_grande', 'lanterna', 'eco'].map(e => 'mao_' + e),
   ...['guardiao', 'capataz', 'rainha_aranha', 'eco_faminto'].flatMap(e => ['ataque', 'desvio', 'provoca'].map(x => e + '_' + x)),
   ...['cego_lamparina', 'espelho_vivo', 'afogado_mare', 'sino_brasa', 'gigante_fungo', 'carrasco'].flatMap(e => ['idle', 'ataque', 'desvio', 'provoca'].map(x => e + '_' + x)),
   'final_eco_f', 'final_eco_n', 'status_vida', 'status_dano', 'status_olhar', 'status_guarda', ...[4, 5, 6, 7, 8, 9, 10].map(i => 'pagina_' + i)];
