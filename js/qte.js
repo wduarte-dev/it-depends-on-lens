@@ -13,7 +13,7 @@ const QTE = {
     if (!C) return 1;
     if (C.qPrec == null) {
       const fast = { mimico: .7, rainha_aranha: .6, eco_faminto: .55, guardiao: .5, capataz: .65, enxame: .75, cao: .8, morcego: .8, olho: .75 };
-      C.qPrec = (fast[C.key] || (C.boss ? .6 : 1)) * (.75 + Math.random() * .5) * (1 - Math.min(.3, P.depth * .02));
+      C.qPrec = (fast[C.key] || (C.boss ? .6 : 1)) * (.75 + Math.random() * .5) * (1 - Math.min(.3, P.depth * .012));
     }
     return C.qPrec;
   },

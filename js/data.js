@@ -21,7 +21,10 @@ const ENT_INFO = {
   raiz: { label: 'Raiz oca', desc: 'a raiz oca' }, esporos: { label: 'Esporos', desc: 'a dos esporos' }, garganta: { label: 'Garganta', desc: 'a garganta' },
   trilho: { label: 'Trilho', desc: 'o trilho' }, elevador: { label: 'Elevador', desc: 'o elevador' }, cordas: { label: 'Cordas', desc: 'a das cordas' },
   nicho: { label: 'Nichos', desc: 'a dos nichos' }, estatuas: { label: 'Estátuas', desc: 'a das estátuas' }, velario: { label: 'Candelabro', desc: 'o candelabro' },
-  ninhofungo: { label: 'Ninho', desc: 'o ninho' }, olhosfungo: { label: 'Olhos', desc: 'a dos olhos vivos' }, cachoeira: { label: 'Cachoeira', desc: 'a cachoeira' }
+  ninhofungo: { label: 'Ninho', desc: 'o ninho' }, olhosfungo: { label: 'Olhos', desc: 'a dos olhos vivos' }, cachoeira: { label: 'Cachoeira', desc: 'a cachoeira' },
+  comporta: { label: 'Comporta', desc: 'a comporta' }, poco_cheio: { label: 'Poço cheio', desc: 'o poço cheio' }, galeria_submersa: { label: 'Galeria', desc: 'a galeria alagada' },
+  cristais: { label: 'Cristais', desc: 'a dos cristais' }, arco_runas: { label: 'Arco antigo', desc: 'o arco antigo' }, lentes: { label: 'Lentes', desc: 'a das lentes quebradas' },
+  fornalha: { label: 'Fornalha', desc: 'a fornalha' }, fenda_brasa: { label: 'Fenda quente', desc: 'a fenda quente' }, correntes_fogo: { label: 'Correntes', desc: 'a das correntes' }, veio_vermelho: { label: 'Veio vivo', desc: 'o veio vermelho' }
 };
 // Entradas que estão fechadas no desenho: o jogo narra como você passa (e às vezes cobra)
 const BLOCKED = {
@@ -38,10 +41,14 @@ const BLOCKED = {
   costelas: { risk: .15, dmg: .5, cause: 'uma ponta de costela no peito', t: ['Você passa de lado entre as costelas gigantes. Elas parecem respirar.'], hurt: ['Uma ponta de osso abre sua pele.'] },
   raizes: { risk: .15, dmg: .5, cause: 'raízes que não soltaram', t: ['Você arranca as raízes que fecham a passagem. Elas sangram seiva escura.'], hurt: ['Uma raiz se aperta no seu tornozelo antes de soltar.'] },
   casulo: { risk: .25, dmg: .5, cause: 'o ácido de um casulo', t: ['Você abre o casulo com as unhas e entra pelo rasgo. É quente lá dentro.'], hurt: ['O líquido do casulo queima sua pele.'] },
-  cachoeira: { risk: .2, dmg: .5, cause: 'a água preta da cachoeira', t: ['Você atravessa a cachoeira negra prendendo a respiração. A água tem gosto de ferro.'], hurt: ['A força da água te joga contra a pedra.'] }
+  cachoeira: { risk: .2, dmg: .5, cause: 'a água preta da cachoeira', t: ['Você atravessa a cachoeira negra prendendo a respiração. A água tem gosto de ferro.'], hurt: ['A força da água te joga contra a pedra.'] },
+  comporta: { risk: .25, dmg: .5, cause: 'a comporta enferrujada', t: ['Você gira a roda enferrujada da comporta até abrir passagem. A água escorre pelos seus joelhos.'], hurt: ['A comporta escapa e prensa seu ombro contra o ferro.'] },
+  galeria_submersa: { risk: .2, dmg: .5, cause: 'água gelada na galeria submersa', t: ['Você prende o fôlego e passa pela parte baixa com água até o pescoço.'], hurt: ['Algo gelado puxa seu tornozelo debaixo d’água antes de você sair.'] },
+  correntes_fogo: { risk: .25, dmg: .5, cause: 'ferro quente das correntes', t: ['Você empurra as correntes pesadas com o antebraço enrolado no pano. Estão quentes.'], hurt: ['Uma corrente queima sua palma.'] }
 };
 const por = d => d.startsWith('a ') ? 'pela ' + d.slice(2) : d.startsWith('o ') ? 'pelo ' + d.slice(2) : 'por ' + d;
-// Painéis verticais (sem brilho pintado: o brilho da Lente é sempre código). layer 1 = pedra (1-3), 2 = catacumbas (4-5), 3 = fungo (6-7)
+// Painéis verticais (sem brilho pintado: o brilho da Lente é sempre código).
+// layer 1 = pedra, 2 = catacumba, 3 = fungo, 4 = inundado, 5 = magico, 6 = infernal
 const PANELS = {};
 ['agua', 'boca', 'costelas', 'escada', 'fenda', 'grade', 'maos', 'olhos', 'poco', 'porta', 'raizes', 'rosto', 'runas', 'teias', 'velas'].forEach(t => PANELS[t] = { file: 'entrada_' + t, layer: 1 });
 PANELS.desabado = { file: 'entrada_desabada', layer: 1 }; PANELS.boca.dim = PANELS.olhos.dim = true;
@@ -52,11 +59,24 @@ PANELS.cripta = { file: 'cat_grade', layer: 2 };
 ['trilho', 'elevador', 'cordas'].forEach(t => PANELS[t] = { file: 'entrada_' + t, layer: 1 });
 ['nicho', 'estatuas', 'velario'].forEach(t => PANELS[t] = { file: 'cat_' + t, layer: 2 });
 PANELS.ninhofungo = { file: 'fun_ninho', layer: 3 }; PANELS.olhosfungo = { file: 'fun_olhos', layer: 3 }; PANELS.cachoeira = { file: 'fun_cachoeira', layer: 3 };
+['comporta', 'poco_cheio', 'galeria_submersa'].forEach(t => PANELS[t] = { file: 'inu_' + t, layer: 4 });
+['cristais', 'arco_runas', 'lentes'].forEach(t => PANELS[t] = { file: 'mag_' + t, layer: 5 });
+['fornalha', 'fenda_brasa', 'correntes_fogo', 'veio_vermelho'].forEach(t => PANELS[t] = { file: 'inf_' + t, layer: 6 });
 function pickPanels(k, depth) {
-  const layer = depth <= 3 ? 1 : depth <= 5 ? 2 : 3, mix = { 1: [1, 0, 0], 2: [.4, .6, 0], 3: [0, .3, .7] }[layer];
+  const bio = typeof Biome !== 'undefined' && BIOMES[Biome.current(depth)] ? BIOMES[Biome.current(depth)] : BIOMES.pedra;
+  const own = Object.keys(PANELS).filter(t => PANELS[t].layer === bio.layer && SPR[PANELS[t].file]);
+  const fbLayers = bio.panelFallback || [1];
   const out = [];
   for (let i = 0; i < k; i++) {
-    const L = weighted([1, 2, 3], mix), pool = Object.keys(PANELS).filter(t => PANELS[t].layer === L && SPR[PANELS[t].file] && !out.includes(t));
+    const useOwn = own.filter(t => !out.includes(t));
+    let pool = [];
+    if (useOwn.length && (fbLayers[0] === bio.layer || chance(.8))) pool = useOwn;
+    if (!pool.length) {
+      for (const fl of fbLayers) {
+        pool = Object.keys(PANELS).filter(t => PANELS[t].layer === fl && SPR[PANELS[t].file] && !out.includes(t));
+        if (pool.length) break;
+      }
+    }
     const any = Object.keys(PANELS).filter(t => SPR[PANELS[t].file] && !out.includes(t));
     out.push(pick(pool.length ? pool : any));
   }

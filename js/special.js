@@ -1,36 +1,50 @@
 /* IT DEPENDS ON LENS — as 22 salas especiais (INTEGRACAO.md §3). Cada uma: sprite sala_<chave>, mecânica própria, 1x por run.
    minD/maxD = faixa de profundidade, w = peso, glow = como a Lente tende a enxergar (red perigo, yellow troca), like = gosto da Voz */
 const SPECIAL = {
-  poco_desejos: { name: 'Poço dos desejos', minD: 2, w: 8,  glow: 'yellow', like: 1 },
-  altar:        { name: 'Altar',            minD: 3, w: 7,  like: 4 },
-  espelho:      { name: 'Espelho',          minD: 3, w: 7,  like: -3 },
-  diario:       { name: 'Diário',           minD: 2, w: 9,  like: -4 },
-  cela:         { name: 'Prisioneiro',      minD: 3, w: 7,  like: 0 },
-  cogumelos:    { name: 'Cogumelos',        minD: 4, w: 8,  like: 1 },
-  estatua:      { name: 'Estátua',          minD: 2, w: 7,  glow: 'yellow', like: -2 },
-  rio:          { name: 'Barqueiro',        minD: 3, maxD: 6, w: 6, glow: 'yellow', like: -1 },
-  ninho:        { name: 'Ninho',            minD: 4, w: 6,  glow: 'red', like: 1 },
-  armadilha:    { name: 'Armadilha',        minD: 2, w: 8,  glow: 'red', like: 2 },
-  jogo:         { name: 'Mesa dos esqueletos', minD: 3, w: 7, glow: 'yellow', like: 1 },
-  cadaver:      { name: 'Cadáver',          minD: 2, w: 8,  like: 1 },
-  cemiterio:    { name: 'Cemitério',        minD: 3, w: 6,  like: -3, need: () => Memory.data.deaths.length >= 1 },
-  forja:        { name: 'Forja',            minD: 3, w: 8,  glow: 'yellow', like: -1 },
-  capela:       { name: 'Capela da Boca',   minD: 4, w: 7,  like: 5 },
-  acampamento:  { name: 'Acampamento',      minD: 2, w: 7,  like: 4 },
-  saida_falsa:  { name: 'Saída',            minD: 4, maxD: 4, w: 0, like: 9 },   // só por evento (planCross)
-  porta_selada: { name: 'Porta selada',     minD: 5, maxD: 7, w: 5, like: -2 },
-  fonte:        { name: 'Fonte',            minD: 3, w: 7,  like: 3 },
-  ponte:        { name: 'Ponte',            minD: 3, maxD: 6, w: 6, glow: 'red', like: 2 },
-  sino:         { name: 'Sino',             minD: 3, w: 6,  glow: 'red', like: 0 },
-  mimico:       { name: 'Baú',              minD: 3, w: 0,  like: 2 }            // o mímico mora no Chest (16%)
+  poco_desejos:   { name: 'Poço dos desejos',   minD: 2,  w: 8,  glow: 'yellow', like: 1 },
+  altar:          { name: 'Altar',              minD: 4,  w: 7,  like: 4, biomes: ['infernal', 'catacumba'] },
+  espelho:        { name: 'Espelho',            minD: 4,  w: 7,  like: -3, biomes: ['magico'] },
+  diario:         { name: 'Diário',             minD: 2,  w: 9,  like: -4 },
+  cela:           { name: 'Prisioneiro',        minD: 3,  w: 7,  like: 0 },
+  cogumelos:      { name: 'Cogumelos',          minD: 4,  w: 8,  like: 1, biomes: ['fungo'] },
+  estatua:        { name: 'Estátua',            minD: 2,  w: 7,  glow: 'yellow', like: -2 },
+  rio:            { name: 'Barqueiro',          minD: 4,  maxD: 17, w: 6, glow: 'yellow', like: -1, biomes: ['inundado'] },
+  ninho:          { name: 'Ninho',              minD: 5,  w: 6,  glow: 'red', like: 1, biomes: ['fungo'] },
+  armadilha:      { name: 'Armadilha',          minD: 2,  w: 8,  glow: 'red', like: 2 },
+  jogo:           { name: 'Mesa dos esqueletos', minD: 3, w: 7,  glow: 'yellow', like: 1 },
+  cadaver:        { name: 'Cadáver',            minD: 2,  w: 8,  like: 1, biomes: ['catacumba'] },
+  cemiterio:      { name: 'Cemitério',          minD: 4,  w: 6,  like: -3, biomes: ['catacumba'], need: () => Memory.data.deaths.length >= 1 },
+  forja:          { name: 'Forja',              minD: 4,  w: 8,  glow: 'yellow', like: -1, biomes: ['infernal', 'catacumba'] },
+  capela:         { name: 'Capela da Boca',     minD: 5,  w: 7,  like: 5, biomes: ['catacumba'] },
+  acampamento:    { name: 'Acampamento',        minD: 2,  w: 7,  like: 4 },
+  saida_falsa:    { name: 'Saída',              minD: 8,  maxD: 12, w: 0, like: 9 },   // só por evento (planCross)
+  porta_selada:   { name: 'Porta selada',       minD: 10, maxD: 19, w: 5, like: -2, biomes: ['magico', 'catacumba'] },
+  fonte:          { name: 'Fonte',              minD: 4,  w: 7,  like: 3, biomes: ['inundado'] },
+  ponte:          { name: 'Ponte',              minD: 4,  maxD: 18, w: 6, glow: 'red', like: 2 },
+  sino:           { name: 'Sino',               minD: 3,  w: 6,  glow: 'red', like: 0 },
+  mimico:         { name: 'Baú',                minD: 3,  w: 0,  like: 2 },            // o mímico mora no Chest (16%)
+  // 6 eventos dinâmicos novos (expansão v1.1)
+  roleta_coronel: { name: 'Roleta do Coronel',  minD: 3,  w: 9,  glow: 'yellow', like: 0 },
+  fenda_viva:     { name: 'Fenda Viva',         minD: 2,  w: 10, glow: 'yellow', like: 1 },
+  mae_ouro:       { name: 'A Mãe do Ouro',      minD: 7,  w: 8,  glow: 'yellow', like: -3, biomes: ['magico', 'infernal'] },
+  gas_grisu:      { name: 'Gás Grisu',          minD: 4,  w: 9,  glow: 'red', like: 1, biomes: ['pedra', 'inundado', 'infernal'] },
+  mesa_brandt:    { name: 'Mesa de Brandt',     minD: 5,  w: 8,  glow: 'yellow', like: -4, biomes: ['magico', 'catacumba'] },
+  fogueira_falsa: { name: 'Fogueira estranha',  minD: 3,  w: 9,  glow: 'red', like: 2 }
 };
+const PHYSICAL_SPECIAL = new Set(['armadilha', 'cadaver', 'acampamento', 'ponte', 'fenda_viva', 'gas_grisu', 'fogueira_falsa']);
 
-function pickSpecial(taken = []) {
+function pickSpecial(taken = [], physicalOnly = false) {
   const used = P.usedSp || (P.usedSp = []);
-  const pool = Object.keys(SPECIAL).filter(k => { const s = SPECIAL[k];
-    return s.w > 0 && !used.includes(k) && !taken.includes(k) && P.depth >= s.minD && P.depth <= (s.maxD || 99) && (!s.need || s.need()); });
+  const bio = typeof Biome !== 'undefined' ? Biome.current() : 'pedra';
+  let pool = Object.keys(SPECIAL).filter(k => { const s = SPECIAL[k];
+    return s.w > 0 && !used.includes(k) && !taken.includes(k) && (!physicalOnly || PHYSICAL_SPECIAL.has(k)) && P.depth >= s.minD && P.depth <= (s.maxD || 99) && (!s.need || s.need()); });
+  if (!pool.length && physicalOnly) {
+    pool = Object.keys(SPECIAL).filter(k => SPECIAL[k].w > 0 && PHYSICAL_SPECIAL.has(k) && !taken.includes(k) && P.depth >= SPECIAL[k].minD);
+  }
   if (!pool.length) return null;
-  return weighted(pool, pool.map(k => SPECIAL[k].w * (k === 'diario' && Story.nextPage() < 0 ? 0.15 : k === 'diario' ? 2 : 1)
+  return weighted(pool, pool.map(k => SPECIAL[k].w
+    * ((SPECIAL[k].biomes || []).includes(bio) ? 2.8 : 1)
+    * (k === 'diario' && Story.nextPage() < 0 ? 0.15 : k === 'diario' ? 2 : 1)
     * (k === 'porta_selada' && P.items.chave ? 4 : 1)));
 }
 
@@ -61,7 +75,8 @@ const Special = {
     Mus.mood = { capela: 'capela', cemiterio: 'cemiterio' }[key] || null;
     (P.usedSp || (P.usedSp = [])).push(key);
     if (key === 'mimico') { return Chest.run(true); }
-    await goScene('room', () => roomSet('sala_' + key, () => Draw.room((Math.random() * 1e9) | 0)));
+    const imgKey = key === 'fogueira_falsa' && !SPR.sala_fogueira_falsa && SPR.fogueira ? 'fogueira' : 'sala_' + key;
+    await goScene('room', () => roomSet(imgKey, () => Draw.room((Math.random() * 1e9) | 0)));
     if (key === 'cemiterio') this.tombs();
     const r = await this[key]();
     if (r === 'dead' || r === 'end') return;
@@ -203,13 +218,13 @@ const Special = {
   // ---- 8. Barqueiro ----
   async rio() {
     await narr('Um rio preto corta a caverna. Um barqueiro sem rosto espera de pé no barco.');
-    await Text.say('BARQUEIRO', 'Dois níveis abaixo. Um dente. Ou o que você aprendeu.');
-    const can = P.depth + 2 < CFG.throneDepth;
+    await Text.say('BARQUEIRO', 'Três níveis abaixo. Um dente. Ou o que você aprendeu.');
+    const can = P.depth + 3 < CFG.throneDepth;
     const c = await choose([{ label: '[ Pagar 1 dente ]', id: 'd', disabled: !hasItem('dente') || !can }, { label: '[ Pagar 1.5 XP ]', id: 'x', disabled: P.xp < 1.5 || !can }, { label: '[ Não, obrigado ]', id: 'n' }]);
     if (c === 'n') { await Text.say('BARQUEIRO', '...'); return; }
     if (c === 'd') P.items.dente--; else P.xp = n2(P.xp - 1.5);
     await narr('O barco desliza sem remo. Embaixo da água, rostos olham pra cima. Você não sabe quanto tempo passou.');
-    P.depth += 2; Game.hud();
+    P.depth += 3; Game.hud();
     await narr(`Você desembarca muito mais fundo. (profundidade ${P.depth})`);
     await voice('Atalhos. Você está com pressa de chegar até mim?');
   },
@@ -272,7 +287,7 @@ const Special = {
     if (chance(.3)) {
       shake(20); await narr('Os dedos dele se fecham no seu pulso. A pele fica azul e transparente.');
       await ghostSay('CADÁVER', 'É meu. Tudo aqui é *meu*.');
-      const def = { name: 'Eco do saqueado', kind: 'ghost', hp: n2(CFG.ghost.hpBase + P.depth * .35), weapon: 'Faca enferrujada', dmg: 1, xp: 1.1, firstMove: .1 };
+      const def = { name: 'Eco do saqueado', kind: 'ghost', hp: n2(CFG.ghost.hpBase + P.depth * .16), weapon: 'Faca enferrujada', dmg: 1, xp: 1.1, firstMove: .1 };
       const r = await Combat.start(def); if (r === 'dead') return 'dead';
       if (r !== 'win') return;
     }
@@ -421,9 +436,202 @@ const Special = {
     if (!SFX.play('sino', 1, { exact: true, echo: true })) { Audio2.tone(196, 4, 'triangle', .14, true); Audio2.tone(293, 3.5, 'sine', .06, true); } shake(10);
     await narr('BLÉÉÉÉM. O som desce pela mina inteira. E alguma coisa responde.');
     if (Memory.data.deaths.length && chance(.35)) { await narr('A chama fica azul.'); await Ghost.run(); return 'end'; }
-    const pool = Object.entries(CFG.enemies).filter(([k, e]) => e.w > 0 && !e.boss && P.depth >= e.minDepth && P.depth <= (e.maxDepth || 99));
+    let pool = Object.entries(CFG.enemies).filter(([k, e]) => e.w > 0 && !e.boss && P.depth >= e.minDepth && P.depth <= (e.maxDepth || 99));
+    if (!pool.length) pool = Object.entries(CFG.enemies).filter(([k, e]) => e.w > 0 && !e.boss);
     const key = weighted(pool.map(x => x[0]), pool.map(x => x[1].w)), def = Object.assign({}, CFG.enemies[key]); def.xp = n2(def.xp * 1.6);
     const r = await Combat.start(def); if (r === 'dead') return 'dead';
     if (r === 'win') await narr('Quem chama o perigo aprende mais com ele. (XP extra)');
+  },
+
+  // ---- 22. Roleta do Coronel (estilo Buckshot Roulette) ----
+  async roleta_coronel() {
+    await narr('Um esqueleto de farda de 1897 caído sobre uma mesa de caixotes. Entre vocês, um revólver de seis câmaras e cartuchos soltos.');
+    await voice('Dois cartuchos vivos, quatro vazios. O velho jogava sozinho antes de morrer.');
+    const chambers = [true, true, false, false, false, false].sort(() => Math.random() - .5);
+    let peeked = false;
+    while (chambers.length && chambers.some(Boolean)) {
+      const live = chambers.filter(Boolean).length, blank = chambers.length - live;
+      await narr(`Tambor: ${live} real${live > 1 ? 'is' : ''} · ${blank} vazia${blank !== 1 ? 's' : ''}.`);
+      const opts = [
+        { label: '[ Puxar o gatilho em você (+1.2 XP se vazio) ]', id: 's' },
+        { label: '[ Atirar no oficial ]', id: 'o', cls: 'danger' },
+        ...(P.hasLens && P.perception >= 3 && !peeked ? [{ label: '[ Espiar próxima câmara com a Lente ]', id: 'l', cls: 'ghostc' }] : []),
+        { label: '[ Levantar e sair ]', id: 'n' }
+      ];
+      const c = await choose(opts);
+      if (c === 'n') return;
+      if (c === 'l') {
+        peeked = true;
+        await narr('A Lente brilha ' + (chambers[0] ? '*vermelho*. A próxima câmara está carregada.' : 'frio. A próxima câmara está vazia.'));
+        continue;
+      }
+      peeked = false;
+      const shot = chambers.shift();
+      if (c === 's') {
+        if (!shot) {
+          if (!SFX.play('clique', .85)) Audio2.tone(820, .06, 'square', .04); P.xp = n2(P.xp + 1.2); Game.hud();
+          await narr('Clique. Câmara vazia. Suas mãos param de tremer. (+1.2 XP)');
+        } else {
+          if (!SFX.play('tiro', .9)) Audio2.noise(.35, .7, 1800, .4);
+          flash('rgba(255,150,80,.7)', 280, .7); hurt(3);
+          await narr('ESTRÔNDOR! O tiro rasga seu ombro e ecoa pela galeria inteira. (-3 HP)');
+          if (!(await survive('Roleta do Coronel'))) return 'dead';
+        }
+      } else {
+        if (shot) {
+          if (!SFX.play('tiro', .9)) Audio2.noise(.35, .7, 1800, .4);
+          flash('rgba(255,225,150,.65)', 260, .6); shake(18);
+          await narr('BOOM. A bala estilhaça a mesa e o oficial desaba de vez.');
+          await Game.offerWeapon(Game.rollLoot(2), 'Sob a farda rasgada');
+          return;
+        } else {
+          if (!SFX.play('clique', .85)) Audio2.tone(760, .06, 'square', .04); P.xp = n2(Math.max(0, P.xp - .4)); Game.hud();
+          await narr('Clique. Vazio. O maxilar do esqueleto parece rir de você. (-0.4 XP)');
+        }
+      }
+    }
+    if (chance(.35)) await Game.offerWeapon(makeWeapon('Revólver do Coronel', rollRarity()), 'O oficial solta a arma');
+    else { P.xp = n2(P.xp + 1); Game.hud(); await narr('Todas as balas reais já saíram. Você guarda a pólvora que sobrou. (+1 XP)'); }
+  },
+
+  // ---- 23. Fenda Viva (push-your-luck estilo Scrap Ooze) ----
+  async fenda_viva() {
+    const bio = typeof Biome !== 'undefined' ? Biome.current() : 'pedra';
+    const tex = { pedra: 'poeira e cacos', catacumba: 'ossos úmidos', inundado: 'lodo preto e gelado', fungo: 'esporos quentes que respiram', magico: 'cacos de vidro e mercúrio', infernal: 'cinza e ferro quente' }[bio] || 'poeira e cacos';
+    await narr(`Uma fenda estreita na parede, cheia de ${tex}. Lá no fundo, algo metálico reflete o isqueiro.`);
+    let tries = 0, winChance = .35, dmg = 1.0;
+    while (true) {
+      const c = await choose([
+        { label: `[ Enfiar a mão (${Math.round(winChance * 100)}% chance · risco -${dmg} HP) ]`, id: 'r', cls: tries ? 'danger' : '' },
+        { label: '[ Puxar a mão e sair ]', id: 'n' }
+      ]);
+      if (c === 'n') return;
+      if (chance(winChance)) {
+        if (chance(.65)) await Game.offerWeapon(Game.rollLoot(2), 'Seus dedos fecham em algo duro no fundo da fenda');
+        else { addItem('dente', 2); P.bag.curativo++; await narr('Você puxa um punhado do escuro: dois dentes de ouro e um curativo intacto! (+2 dentes, +1 curativo)'); }
+        return;
+      }
+      hurt(dmg);
+      await narr(`Algo se fecha e rasga seus dedos lá dentro! (-${dmg} HP) Mas você sentiu metal mais fundo...`);
+      if (!(await survive('Algo mordeu na fenda viva'))) return 'dead';
+      tries++; winChance = Math.min(.95, winChance + .2); dmg = n2(dmg + .5);
+    }
+  },
+
+  // ---- 24. A Mãe do Ouro (folclore MG) ----
+  async mae_ouro() {
+    if (!SPR.sala_mae_ouro) $('room-fig').innerHTML = `<svg class="layer-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${SVG_DEFS}<circle cx="800" cy="400" r="140" fill="#ffd966" opacity=".28" filter="url(#blur20)"/><circle cx="800" cy="400" r="34" fill="#ffe89c" stroke="#c97a16" stroke-width="4" filter="url(#rough)"/></svg>`;
+    await narr('Numa abóbada silenciosa, uma esfera feita de fios de ouro e brasa flutua parada no ar.');
+    await narr('Os mineiros antigos chamavam isso de *A Mãe do Ouro*. Ela não abre jazidas pra quem é ganancioso — ela fecha.');
+    const canSkip = P.depth + 2 < CFG.throneDepth;
+    const c = await choose([
+      { label: '[ Pedir o ouro (arma lendária, mas a mina cobra) ]', id: 'g', cls: 'special' },
+      { label: '[ Pedir passagem (+2 profundidades ileso) ]', id: 'p', disabled: !canSkip },
+      { label: '[ Apagar o isqueiro em respeito ]', id: 'r', cls: 'ghostc' },
+      { label: '[ Seguir em silêncio ]', id: 'n' }
+    ]);
+    if (c === 'g') {
+      await Game.offerWeapon(makeWeapon(pick(LOOT(3)), 'lendario'), 'A esfera derrama ouro vivo');
+      P.greedyCurse = true; Game.note('Quem rouba o ouro da Mãe do Ouro acorda a fúria da mina.');
+      await voice('Você pegou o ouro dela? Que *burrice*. Agora tudo aqui embaixo bate com raiva.');
+    } else if (c === 'p') {
+      P.depth += 2; Game.hud(); flash('rgba(255,215,120,.45)', 700);
+      await narr(`A esfera desliza até uma fenda oculta e abre caminho limpo pra baixo. (profundidade ${P.depth})`);
+    } else if (c === 'r') {
+      setLight(2); await wait(500);
+      P.hp = P.hpmax; P.peekTurns = 2; Game.hud(); setLight(Game.lightR()); flash('rgba(255,220,140,.4)', 600);
+      await narr('Você apaga a chama e abaixa a cabeça. A esfera passa por você sem queimar, fechando suas feridas e iluminando os dois próximos caminhos. (Vida cheia + visão por 2 andares)');
+    }
+  },
+
+  // ---- 25. Gás Grisu / Escuro Total ----
+  async gas_grisu() {
+    await narr('O ar pesa e tem cheiro de enxofre doce. A chama do seu isqueiro fica alta e azul. Na gaiola pendurada, o canário está morto.');
+    await narr('Gás grisu. Qualquer faísca aqui dentro vira incêndio.');
+    const opts = [
+      { label: '[ Apagar o isqueiro e seguir no breu ]', id: 'd' },
+      { label: '[ Correr com a chama acesa ]', id: 'c', cls: 'danger' },
+      ...(P.hasLens ? [{ label: '[ Usar a Lente no breu ]', id: 'l', cls: 'ghostc' }] : [])
+    ];
+    const c = await choose(opts);
+    if (c === 'd') {
+      setLight(2); $('blackout').classList.add('on');
+      await narr('Você fecha o isqueiro. Escuridão absoluta. Só os ouvidos guiam você.');
+      await choose([{ label: '[ Seguir o pinga-pinga da água ]', id: 'a' }, { label: '[ Seguir o fio de vento frio ]', id: 'v' }]);
+      $('blackout').classList.remove('on'); setLight(Game.lightR());
+      P.xp = n2(P.xp + .6); Game.hud();
+      await narr('Passo por passo, você sai do bolsão de gás sem uma faísca. (+0.6 XP)');
+    } else if (c === 'c') {
+      if (chance(.55)) {
+        flash('rgba(255,110,20,.85)', 650, .7); shake(26); if (!SFX.play('explosao', .9)) Audio2.noise(.6, .7, 450, .8); hurt(2.5);
+        await narr('O grisu explode num clarão azul! O calor derruba você contra a rocha. (-2.5 HP)');
+        if (!(await survive('Explosão de gás grisu'))) return 'dead';
+      } else {
+        P.bag.curativo++; P.xp = n2(P.xp + .8); Game.hud();
+        await narr('Você dispara antes do gás pegar fogo e ainda agarra um estojo caído na saída! (+1 curativo, +0.8 XP)');
+      }
+    } else {
+      setLight(2); await wait(450); setLight(Game.lightR());
+      P.xp = n2(P.xp + .9); P.bag.curativo++; Game.hud();
+      await narr('Você apaga o fogo e segue apenas o risco violeta da Lente. Passa limpo e encontra um curativo intacto junto à gaiola. (+0.9 XP, +1 curativo)');
+    }
+  },
+
+  // ---- 26. Mesa de Brandt (estilo Inscryption) ----
+  async mesa_brandt() {
+    await narr('Uma bancada de engenheiro escondida num nicho. Lentes lascadas, compassos finos de osso, panos manchados e desenhos de olhos humanos.');
+    await voice('O velho Brandt operava os mineiros aqui quando ficava sem dinheiro. Não toque nisso.');
+    const c = await choose([
+      { label: '[ Cravar o foco no osso (Percepção 4 + vê todo blefe · -luz) ]', id: 'f', cls: 'ghostc', disabled: P.perfectLens },
+      { label: '[ Temperar arma no sangue (+35% dano · -2 HP máx) ]', id: 'b', cls: 'danger', disabled: P.hpmax <= 5 },
+      { label: '[ Polir a Lente (1.2 XP: limpa maldições +1 percepção) ]', id: 'p', cls: 'special', disabled: P.xp < 1.2 },
+      { label: '[ Não mexer nas ferramentas ]', id: 'n' }
+    ]);
+    if (c === 'f') {
+      hurt(1); if (!(await survive('Cirurgia na mesa de Brandt'))) return 'dead';
+      P.perception = 4; P.perfectLens = true; P.lightBonus -= 14; Game.hud();
+      await narr('As pinças encaixam o aro direto no osso da órbita. Sua chama parece menor, mas nenhuma criatura consegue mais mentir pra você. (Percepção 4, detecta todo blefe, -luz)');
+    } else if (c === 'b') {
+      P.hpmax -= 2; P.hp = Math.min(P.hp, P.hpmax); P.dmgMult = n2(P.dmgMult * 1.35); Game.hud();
+      flash('rgba(160,0,0,.6)', 500); Audio2.hit(1.1);
+      await narr('Você banha a arma na mistura química de Brandt com o próprio sangue. (+35% dano, -2 HP máx)');
+    } else if (c === 'p') {
+      P.xp = n2(P.xp - 1.2); P.curse = 0; P.greedyCurse = false; P.perception = Math.min(4, P.perception + 1); Game.hud();
+      flash('rgba(190,150,255,.45)', 550);
+      await narr('Você limpa o vidro nos panos de cera. A névoa pesada da mina sai dos ombros. (+1 percepção, maldições limpas)');
+    }
+  },
+
+  // ---- 27. Fogueira Falsa ----
+  async fogueira_falsa() {
+    if (!SPR.sala_fogueira_falsa && SPR.fogueira) { const im = $('room-img'); if (im) im.style.filter = 'hue-rotate(180deg) brightness(.85) contrast(1.12)'; }
+    await narr('Uma fogueira acesa no meio da galeria. Só que a fumaça não sobe: ela escorre pelo chão. E há pegadas molhadas sumindo atrás das pedras.');
+    const c = await choose([
+      { label: '[ Descansar mesmo assim ]', id: 'd' },
+      { label: '[ Atiçar o fogo pra revelar as sombras ]', id: 'a', cls: 'special' },
+      { label: '[ Roubar uma brasa (+luz permanente) ]', id: 'r', cls: 'ghostc' },
+      { label: '[ Afastar-se devagar ]', id: 'n' }
+    ]);
+    if (c === 'd') {
+      if (chance(.5)) {
+        const h = n2(P.hpmax * .5); heal(h); flash('rgba(255,175,75,.3)', 450);
+        await narr(`Dessa vez não havia ninguém. Você descansa junto às brasas frias. (+${h} HP)`);
+      } else {
+        hurt(1.5); await narr('Quando você fecha os olhos, dedos gelados agarram seu tornozelo! (-1.5 HP)');
+        if (!(await survive('Emboscada na fogueira falsa'))) return 'dead';
+        const r = await Combat.start(Object.assign({}, CFG.enemies[chance(.5) ? 'cego_lamparina' : 'imitador']));
+        if (r === 'dead') return 'dead';
+      }
+    } else if (c === 'a') {
+      flash('rgba(255,210,120,.7)', 550); Audio2.lighter();
+      await narr('Você joga óleo nas brasas! O clarão cega o que estava agachado atrás das pedras.');
+      const r = await Combat.start(Object.assign({}, CFG.enemies[chance(.5) ? 'cego_lamparina' : 'imitador'], { preStun: true }));
+      if (r === 'dead') return 'dead';
+      if (r === 'win') await Game.offerWeapon(Game.rollLoot(1), 'Caído junto às cinzas');
+    } else if (c === 'r') {
+      P.lightBonus += 8; P.obedience -= 1; Game.hud(); Audio2.lighter();
+      await narr('Você guarda uma brasa estranha numa lata furada. A chama quase não aquece, mas clareia muito longe. (+luz permanente)');
+      await voice('Apague isso. Essa brasa não é sua.');
+    }
   }
 };

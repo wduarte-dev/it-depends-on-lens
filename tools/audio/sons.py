@@ -7,6 +7,8 @@ SONS = {
   'amb_fungo':     (22, 'Fungal grotto ambience: 0-22s wet squelching organic textures, slow bubbling mud, soft spore puffs, insects clicking faintly, humid low drone. Steady, seamless, no music, no voice, horror game ambience loop, exactly 22 seconds long'),
   'amb_trono':     (22, 'Throne chamber of bones ambience: 0-22s very deep sub-bass pulse like a slow giant heartbeat, low ominous drone, faint distorted whispers far away, bones settling. Steady, seamless, no melody, no words, horror game ambience loop, exactly 22 seconds long'),
   'amb_fogo':      (12, 'Small campfire crackling in a cave: 0-12s steady wood crackle and soft flame roar, occasional ember pops. Seamless loop, no music, no voice, exactly 12 seconds long'),
+  'amb_inundado':  (22, 'Flooded underground gold mine gallery ambience: 0-22s dark black subterranean water lapping slowly against stone walls, deep echoing water drops, distant hollow drainage trickle, humid cold cavern air rumble. Steady, seamless, no sudden events, no music, no voice, horror game ambience loop, exactly 22 seconds long'),
+  # amb_magico / amb_infernal: gerados fora do ElevenLabs (Flow Music)
   # ---- jogador ----
   'isqueiro':      (1.2, 'Zippo lighter: 0.0-0.15s metal lid click open, 0.15-0.35s flint wheel scrape, 0.35-1.2s soft flame ignition whoosh and quiet burning. ' + S),
   'passo_1':       (0.5, 'Footstep running on loose gravel in a cave: 0.0-0.1s boot crunch, 0.1-0.5s small stones scatter. ' + S),
@@ -40,6 +42,8 @@ SONS = {
   'pedra':         (2.5, 'Cracked red gemstone pulsing once: 0.0-0.4s very deep sub-bass thump, 0.4-2.5s dark resonant hum fading. No music, no voice, horror game sound effect, exactly 2.5 seconds long'),
   'vitoria':       (1.5, 'Grim victory sting: 0.0-0.3s creature last breath collapse, 0.3-1.5s low dull metallic resonance. No melody, no voice, horror game sound effect, exactly 1.5 seconds long'),
   'mentira':       (1.5, 'Unsettling reveal sting: 0.0-0.2s sharp reversed swell, 0.2-1.5s detuned dissonant drone fade. No melody, no voice, horror game sound effect, exactly 1.5 seconds long'),
+  'clique':        (0.5, 'Old antique revolver dry fire empty chamber metallic hammer click in a stone cave: 0.0-0.15s crisp metal hammer snap and cylinder click, 0.15-0.5s faint stone decay. ' + S),
+  'explosao':      (1.4, 'Underground mine methane gas flash explosion in a stone tunnel: 0.0-0.15s sharp blue-flame whoosh ignition, 0.15-0.6s heavy concussive blast boom, 0.6-1.4s rumbling cave rock echo and debris settling. No music, no voice, horror game sound effect, exactly 1.4 seconds long'),
   # ---- criaturas / vozes sem palavras ----
   'rato':          (1.0, 'Giant rat aggressive squeal and hiss: 0.0-0.6s screech, 0.6-1.0s hiss. ' + S),
   'besta_1':       (1.2, 'Feral cave beast low growl: 0.0-1.2s throaty snarl rising. ' + S),

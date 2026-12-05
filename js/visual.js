@@ -9,8 +9,17 @@ addEventListener('resize', fitFrame); fitFrame();
 addEventListener('mousemove', e => { V.mx = e.clientX / innerWidth; V.my = e.clientY / innerHeight; });
 ['touchstart', 'touchmove'].forEach(ev => addEventListener(ev, e => { const t = e.touches[0]; if (t) { V.mx = t.clientX / innerWidth; V.my = t.clientY / innerHeight; } }, { passive: true }));
 
-const dustC = $('dust'), dctx = dustC.getContext('2d'); let dust = [];
-function sizeDust() { dustC.width = innerWidth; dustC.height = innerHeight; dust = Array.from({ length: 60 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 1.6 + .3, vx: (Math.random() - .5) * .15, vy: Math.random() * .2 + .03, a: Math.random() })); }
+const dustC = $('dust'), dctx = dustC.getContext('2d'), RUNES = ['◈', '◬', '☉', '⟐', '✧', '☍', '⌬'];
+let dust = [], ripples = [];
+function sizeDust() {
+  dustC.width = innerWidth; dustC.height = innerHeight;
+  dust = Array.from({ length: 76 }, (_, i) => ({
+    x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+    r: Math.random() * 1.8 + .4, vx: (Math.random() - .5) * .2, vy: Math.random() * .24 + .04,
+    a: Math.random(), kind: i < 14 ? 'rune' : 'p', ch: RUNES[i % RUNES.length], phase: Math.random() * 6.283
+  }));
+  ripples = [];
+}
 addEventListener('resize', sizeDust); sizeDust();
 
 function loop() {
@@ -32,13 +41,59 @@ function loop() {
     const px = (.5 - V.cx) * 26 + sx + bx, py = (.5 - V.cy) * 16 + by + sy;
     $('camera').style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0) rotate(${br.toFixed(3)}deg) scale(1.025)`;
   }
-  // poeira só aparece perto da luz
+  // partículas por bioma
   dctx.clearRect(0, 0, dustC.width, dustC.height);
-  const lx = V.cx * innerWidth, ly = V.cy * innerHeight, lr = V.lightR / 100 * Math.max(innerWidth, innerHeight) * .7;
+  const lx = V.cx * innerWidth, ly = V.cy * innerHeight, lr = V.lightR / 100 * Math.max(innerWidth, innerHeight) * .72;
+  const bio = typeof Biome !== 'undefined' ? Biome.current() : 'pedra';
+  if (bio === 'inundado') {
+    if (ripples.length < 7 && Math.random() < .09) ripples.push({ x: Math.random() * innerWidth, y: innerHeight * (.72 + Math.random() * .25), r: 2, max: 18 + Math.random() * 24, op: .38 });
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i]; rp.r += .45; rp.op *= .96;
+      if (rp.r > rp.max || rp.op < .02) { ripples.splice(i, 1); continue; }
+      dctx.strokeStyle = `rgba(155,215,250,${rp.op.toFixed(3)})`; dctx.lineWidth = 1;
+      dctx.beginPath(); dctx.ellipse(rp.x, rp.y, rp.r, rp.r * .28, 0, 0, 6.283); dctx.stroke();
+    }
+  }
   dust.forEach(p => {
-    p.x += p.vx + Math.sin(V.t + p.a * 9) * .1; p.y += p.vy; if (p.y > innerHeight) { p.y = -4; p.x = Math.random() * innerWidth; }
-    const dd = Math.hypot(p.x - lx, p.y - ly), al = Math.max(0, 1 - dd / (lr || 1)) * .55;
-    if (al > .01) { dctx.fillStyle = `rgba(255,220,170,${al.toFixed(3)})`; dctx.beginPath(); dctx.arc(p.x, p.y, p.r, 0, 6.283); dctx.fill(); }
+    const dd = Math.hypot(p.x - lx, p.y - ly), near = Math.max(0, 1 - dd / (lr || 1));
+    if (bio === 'fungo') {
+      p.x += Math.sin(V.t * .7 + p.phase) * .25; p.y -= (.18 + p.r * .14);
+      if (p.y < -6) { p.y = innerHeight + 6; p.x = Math.random() * innerWidth; }
+      const al = Math.min(.75, (.18 + near * .52) * (.65 + .35 * Math.sin(V.t * 1.8 + p.phase)));
+      dctx.fillStyle = `rgba(145,255,115,${al.toFixed(3)})`; dctx.beginPath(); dctx.arc(p.x, p.y, p.r * 1.15, 0, 6.283); dctx.fill();
+    } else if (bio === 'inundado') {
+      p.x -= .25; p.y += 2.2 + p.r * 1.4;
+      if (p.y > innerHeight + 12) { p.y = -12; p.x = Math.random() * innerWidth; }
+      const al = .08 + near * .45;
+      dctx.strokeStyle = `rgba(170,220,255,${al.toFixed(3)})`; dctx.lineWidth = Math.max(.8, p.r * .55);
+      dctx.beginPath(); dctx.moveTo(p.x, p.y); dctx.lineTo(p.x + .8, p.y - 10 - p.r * 3); dctx.stroke();
+    } else if (bio === 'magico') {
+      p.x += Math.sin(V.t * .6 + p.phase) * .18; p.y -= (.15 + p.r * .1);
+      if (p.y < -12) { p.y = innerHeight + 12; p.x = Math.random() * innerWidth; }
+      if (p.kind === 'rune') {
+        const pulse = .5 + .5 * Math.sin(V.t * 1.1 + p.phase), al = Math.min(.45, (.08 + near * .38) * pulse);
+        if (al > .02) { dctx.font = `${12 + Math.round(p.r * 3)}px Georgia, serif`; dctx.fillStyle = `rgba(210,155,255,${al.toFixed(3)})`; dctx.fillText(p.ch, p.x, p.y); }
+      } else {
+        const al = Math.min(.7, .16 + near * .48);
+        dctx.fillStyle = `rgba(195,130,255,${al.toFixed(3)})`; dctx.beginPath(); dctx.arc(p.x, p.y, p.r, 0, 6.283); dctx.fill();
+      }
+    } else if (bio === 'infernal') {
+      p.x += .18 + Math.sin(V.t * 1.4 + p.phase) * .35; p.y -= (.7 + p.r * .55);
+      if (p.y < -8) { p.y = innerHeight + 8; p.x = Math.random() * innerWidth; }
+      const flickA = .55 + .45 * Math.sin(V.t * 4.5 + p.phase), al = Math.min(.88, (.28 + near * .55) * flickA);
+      dctx.fillStyle = p.a > .5 ? `rgba(255,140,45,${al.toFixed(3)})` : `rgba(255,65,30,${al.toFixed(3)})`;
+      dctx.beginPath(); dctx.arc(p.x, p.y, p.r * 1.1, 0, 6.283); dctx.fill();
+    } else if (bio === 'catacumba') {
+      p.x += Math.sin(V.t * .5 + p.phase) * .1; p.y += .18 + p.r * .06;
+      if (p.y > innerHeight + 4) { p.y = -4; p.x = Math.random() * innerWidth; }
+      const al = near * .46;
+      if (al > .01) { dctx.fillStyle = `rgba(195,205,215,${al.toFixed(3)})`; dctx.beginPath(); dctx.arc(p.x, p.y, p.r, 0, 6.283); dctx.fill(); }
+    } else {
+      p.x += p.vx + Math.sin(V.t + p.a * 9) * .1; p.y += p.vy;
+      if (p.y > innerHeight) { p.y = -4; p.x = Math.random() * innerWidth; }
+      const al = near * .55;
+      if (al > .01) { dctx.fillStyle = `rgba(255,220,170,${al.toFixed(3)})`; dctx.beginPath(); dctx.arc(p.x, p.y, p.r, 0, 6.283); dctx.fill(); }
+    }
   });
   GFX.hand();
   requestAnimationFrame(loop);
@@ -131,10 +186,13 @@ const SPRITE_EXTRA = [
   'gfx_sangue_1', 'gfx_rachadura', 'gfx_tinta', 'gfx_maos', 'gfx_rosto', 'gfx_ossos', 'gfx_fumaca', 'gfx_nevoa', 'gfx_chama', 'gfx_olhos', 'gfx_lente',
   'gfx_impacto', 'gfx_garras', 'gfx_sangue_2', 'gfx_faiscas', 'gfx_poeira', 'bau_mimico', 'bau_mimico_aberto',
   ...['poco_desejos', 'altar', 'espelho', 'diario', 'cela', 'cogumelos', 'estatua', 'rio', 'ninho', 'armadilha', 'jogo', 'cadaver', 'cemiterio', 'forja', 'capela',
-    'acampamento', 'saida_falsa', 'porta_selada', 'fonte', 'ponte', 'sino'].map(e => 'sala_' + e),
+    'acampamento', 'saida_falsa', 'porta_selada', 'fonte', 'ponte', 'sino', 'roleta_coronel', 'fenda_viva', 'mae_ouro', 'gas_grisu', 'mesa_brandt', 'fogueira_falsa'].map(e => 'sala_' + e),
+  'inu_comporta', 'inu_poco_cheio', 'inu_galeria_submersa', 'mag_cristais', 'mag_arco_runas', 'mag_lentes', 'inf_fornalha', 'inf_fenda_brasa', 'inf_correntes_fogo', 'inf_veio_vermelho',
   'elias_queda', 'elias_idolo', 'elias_trono', 'elias_voz', 'pagina_1', 'pagina_2', 'pagina_3', 'itens_2', 'itens_3', 'itens_4', 'itens_5', 'itens_6',
   ...['punho', 'punho2', 'faca', 'adaga', 'espada', 'lamina', 'porrete', 'porrete2', 'haste', 'picareta', 'marreta', 'femur', 'tocha', 'revolver', 'estilingue', 'lanca', 'machado', 'foice'].map(e => 'mao_' + e),
-  ...['guardiao', 'capataz', 'rainha_aranha', 'eco_faminto'].flatMap(e => ['ataque', 'desvio', 'provoca'].map(x => e + '_' + x)), 'final_eco_f', 'final_eco_n', 'status_vida', 'status_dano', 'status_olhar', 'status_guarda', ...[4, 5, 6, 7, 8, 9, 10].map(i => 'pagina_' + i)];
+  ...['guardiao', 'capataz', 'rainha_aranha', 'eco_faminto'].flatMap(e => ['ataque', 'desvio', 'provoca'].map(x => e + '_' + x)),
+  ...['cego_lamparina', 'espelho_vivo', 'afogado_mare', 'sino_brasa', 'gigante_fungo'].flatMap(e => ['idle', 'ataque', 'desvio', 'provoca'].map(x => e + '_' + x)),
+  'final_eco_f', 'final_eco_n', 'status_vida', 'status_dano', 'status_olhar', 'status_guarda', ...[4, 5, 6, 7, 8, 9, 10].map(i => 'pagina_' + i)];
 // efeitos (gfx_) e mãos (mao_) vêm em .webp com transparência de verdade (sem fundo branco/preto); o resto é .jpg
 // BAD: arquivos com defeito (mao_lanca tem fundo bege, não transparente). Tirar daqui quando chegar o novo.
 const BAD = new Set([]);

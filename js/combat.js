@@ -11,6 +11,24 @@ const Combat = {
   // esquiva estilo Sans: o corpo inteiro escorrega pro lado, rápido e nítido, e volta pro lugar
   // bichos só-idle com recorte (img/<k>_cut.webp + <k>_fundo.jpg, gerados por tools/sprites/separar.py): o fundo fica parado e só o bicho mexe
   CUTS: new Set('afogado aranha bispo cao capataz caranguejo carnical centopeia cultista eco_faminto enxame esqueleto faminto guardiao imitador lagarto limo mineiro olho rainha_aranha ratazana sanguessuga sapo sombra toupeira verme'.split(' ')),
+  cleanupFx() {
+    ['scene-rat', 'scene-room'].forEach(id => { const s = $(id); if (s) s.classList.remove('dark-fight', 'ember-warm', 'ember-hot', 'ember-cracked'); });
+    const to = $('tide-overlay'); if (to) to.style.height = '0%';
+    const db = $('duo-badge'); if (db) db.classList.remove('on', 'stun', 'rage');
+    if (P && V && V.lightTarget > 5) setLight(Game.lightR());
+  },
+  updateEmberCss() {
+    if (!C) return;
+    const cls = C.heat === 1 ? 'ember-warm' : C.heat === 2 ? 'ember-hot' : C.heat === -1 ? 'ember-cracked' : '';
+    ['scene-rat', 'scene-room'].forEach(id => { const s = $(id); if (!s) return; s.classList.remove('ember-warm', 'ember-hot', 'ember-cracked'); if (cls) s.classList.add(cls); });
+  },
+  updateDuoBadge() {
+    const db = $('duo-badge'); if (!db || !C || C.special !== 'duo') return;
+    db.classList.add('on'); db.classList.remove('stun', 'rage');
+    if (C.impHp <= 0) { db.classList.add('rage'); db.textContent = 'SININHO: MORTO · COLOSSO EM FÚRIA CEGA!'; }
+    else if (C.impStun > 0) { db.classList.add('stun'); db.textContent = `SININHO: ATORDOADO (${C.impStun}t) · HP ${n2(C.impHp)}`; }
+    else db.textContent = `SININHO: GUIANDO O COLOSSO · HP ${n2(C.impHp)}`;
+  },
   // esquiva: o bicho fica transparente por um instante e volta (com recorte, o cenário fica firme atrás)
   fadeDodge(el, base) {
     // o escuro engole: o bicho fica bem transparente e o cenário escurece junto (disfarça o fundo remendado atrás dele)
@@ -50,6 +68,8 @@ const Combat = {
     C.reaction = Math.min(.95, Math.max(.05, n2(v)));
   },
   hurtPlayer(mult, heavy = 1) {
+    if (C.special === 'lightfight' && !C.dark) mult *= 1.25;
+    if (C.special === 'duo' && C.impHp > 0 && C.impStun === 0) mult *= 1.2;
     const d = n2(mult * C.dmg);
     P.hp = n2(P.hp - d); shake(14 + 8 * heavy); flash('rgba(195,15,15,.65)', 340); Audio2.hit(heavy);
     GFX.pop(heavy > 1.15 || C.boss ? 'gfx_impacto' : 'gfx_garras', 'mul', { size: 56, op: .9 });
@@ -63,6 +83,11 @@ const Combat = {
     if (a.ammo && P.ammo <= 0) d *= .45 / a.dmg; // sem balas: coronhada
     if (a.vs && a.vs[C.kind]) d *= a.vs[C.kind];
     if (C.special === 'nofist' && P.weapon === 'Soco') { d *= .4; if (!C.toldFist) { C.toldFist = true; C.after.push('Seu punho afunda no piche. Quase não faz efeito.'); } }
+    if (C.special === 'lightfight') d *= C.dark ? 1.5 : .75;
+    if (C.special === 'ember') {
+      if (C.heat === 2) { d *= .5; P.hp = n2(P.hp - 1.2); flash('rgba(255,90,20,.5)', 300); C.after.push('O ferro incandescente queima suas mãos! (-1.2 HP)'); }
+      else if (C.heat === -1) { d *= 3; C.heat = 0; C.heatTurns = 0; this.updateEmberCss(); C.after.push('Você acerta bem na rachadura do sino! (*3x DANO!*)'); }
+    }
     if (a.crit && chance(a.crit)) { d *= 2; SFX.play('critico', .8); C.after.push('*CRÍTICO!*'); GFX.pop('gfx_impacto', 'mul', { size: 64 }); }
     if (a.bleed && chance(a.bleed) && !C.bleed) { C.bleed = 3; C.after.push(`${cap(C.nm)} está sangrando.`); }
     if (a.stun && chance(a.stun)) { C.stunned = true; C.after.push(`${cap(C.nm)} cambaleia, atordoado.`); }
@@ -71,6 +96,7 @@ const Combat = {
     C.hp = n2(C.hp - d); shake(12); flash('rgba(255,235,180,.32)', 240); if (!SFX.play('acerto', .8)) Audio2.tone(260, .3, 'triangle', .09);
     if (a.ammo && P.ammo > 0) { P.ammo--; if (!SFX.play('tiro', .9)) Audio2.noise(.35, .7, 1800, .4); flash('rgba(255,230,160,.6)', 120, .7); if (!P.ammo) C.after.push('Clique. Acabaram as balas. Agora é coronhada.'); }
     if (a.uses && P.wpnUses > 0 && --P.wpnUses === 0) { C.after.push(`${P.weapon} se despedaça na sua mão.`); Game.equip('Soco'); C.plyrDmg = Game.pDmg(); }
+    if (C.special === 'tide' && mult >= 1.5 && C.water > 0) { C.water--; const to = $('tide-overlay'); if (to) to.style.height = (C.water * 21) + '%'; C.after.push('O golpe forte faz a água recuar!'); }
     GFX.pop(d >= 1.6 ? 'gfx_faiscas' : 'gfx_sangue_2', d >= 1.6 ? 'scr' : 'mul', { size: 40, hold: 200 });
     const vis = document.querySelector('#scene-rat .pose.visible'); if (vis) { vis.classList.remove('hit'); void vis.offsetWidth; vis.classList.add('hit'); }
     this.blood(); Game.hud();
@@ -80,11 +106,14 @@ const Combat = {
   pReact() { return Math.min(.9, P.reaction + (WEAPONS[P.weapon].react || 0)); },
 
   async start(def) {
+    this.cleanupFx();
     const kind = def.kind || 'rat';
-    const baseDmg = def.dmg != null ? def.dmg : WEAPONS[def.weapon].dmg;
+    let baseDmg = def.dmg != null ? def.dmg : WEAPONS[def.weapon].dmg;
+    if (P.greedyCurse) baseDmg = n2(baseDmg * 1.22);
     C = { ...def, kind, active: true, useImgs: false, codeAnim: false, imgFilter: '', imgBase: 1, maxHp: def.hp, baseDmg, dmg: baseDmg, plyrDmg: Game.pDmg(), ea: '1', state: 0, reaction: 0, hist: Profile.seedHist(), eHist: [],
-      nm: def.nm || ({ rat: def.name === 'Ratazana' ? 'a ratazana' : 'o rato', bat: 'o morcego', goblin: 'o goblin', orc: 'o orc' }[kind] || 'o eco'), after: [], bleed: 0, stunned: false,
-      antiDodge: 0, charge: 0, statusCount: 0, mem: {}, turn: 0 };
+      nm: def.nm || ({ rat: def.name === 'Ratazana' ? 'a ratazana' : 'o rato', bat: 'o morcego', goblin: 'o goblin', orc: 'o orc' }[kind] || 'o eco'), after: [], bleed: 0, stunned: !!def.preStun,
+      antiDodge: 0, charge: 0, statusCount: 0, mem: {}, turn: 0,
+      dark: false, darkTurns: 0, lastPa: null, mirrorStat: false, water: 1, air: 3, heat: 0, heatTurns: 0, impHp: 2.5, impStun: 0, justStunned: -1, enraged: false };
     Mem.show();
     // Sprites reais se existirem; Ratazana sem sprite = rato escurecido e maior; o resto usa figura procedural
     let files = this.spriteFiles(def);
@@ -101,10 +130,12 @@ const Combat = {
         if (C.cut) { setSrc(bg, `img/${k}_fundo.jpg`); bg.style.display = ''; bg.style.filter = C.imgFilter || ''; setSrc($('pose-idle'), `img/${k}_cut.webp`); } else bg.style.display = 'none';
       });
     } else if (kind !== 'ghost') {
-      const fig = { bat: Draw.batFig, goblin: Draw.goblinFig, orc: Draw.orcFig }[kind] || Draw.goblinFig;
+      const fig = def.boss ? Draw.orcFig : ({ bat: Draw.batFig, goblin: Draw.goblinFig, orc: Draw.orcFig }[kind] || Draw.goblinFig);
       await goScene('room', () => roomSet(null, null, () => fig.call(Draw)));
     }
     this.setPose('idle');
+    if (C.special === 'tide') { const to = $('tide-overlay'); if (to) to.style.height = '21%'; }
+    if (C.special === 'duo') this.updateDuoBadge();
     if (!SFX.creature(def)) Audio2.tone(58, 1, 'sawtooth', .08);
     const first = !P.metRat && def.kind === 'rat';
     if (first && Memory.once('rato1')) { // story.py: rat_initial_combat_story
@@ -133,23 +164,72 @@ const Combat = {
     }
     while (true) {
       for (const m of C.after.splice(0)) await narr(m);
-      if (P.hp <= 0 && !(await this.voiceSave())) { AI.killed(); C.active = false; Text.auto = false; Mem.hide(); await Game.die(`${C.name}, profundidade ${P.depth}`); return 'dead'; }
+      if (P.hp <= 0 && !(await this.voiceSave())) { AI.killed(); C.active = false; Text.auto = false; Mem.hide(); this.cleanupFx(); await Game.die(`${C.name}, profundidade ${P.depth}`); return 'dead'; }
       if (C.hp > 0 && C.bleed > 0) { C.bleed--; C.hp = n2(C.hp - .35); this.blood(); GFX.pop('gfx_sangue_2', 'mul', { size: 30, hold: 160 }); await narr(`${cap(C.nm)} perde sangue. (-0.35)`); }
       if (C.hp <= 0) return this.win();
-      if (await AI.flee()) return 'win';
+      if (await AI.flee()) { this.cleanupFx(); return 'win'; }
       this.updateReaction(); C.turn++; Mem.draw();
+      if (C.special === 'lightfight' && C.dark) {
+        C.darkTurns++;
+        if (C.darkTurns > 2) {
+          C.dark = false; C.darkTurns = 0;
+          ['scene-rat', 'scene-room'].forEach(id => $(id).classList.remove('dark-fight'));
+          setLight(Game.lightR());
+          await narr('O cego risca a lamparina rachada! Uma faísca ilumina o túnel de volta.');
+        }
+      }
+      if (C.special === 'tide') {
+        if (C.turn > 1) {
+          C.water = Math.min(4, C.water + 1);
+          if (C.water >= 3) C.air = Math.max(0, C.air - 1);
+        }
+        const to = $('tide-overlay'); if (to) to.style.height = (C.water * 21) + '%';
+        if (C.water >= 3 && C.air <= 0) {
+          P.hp = n2(P.hp - 1.5); shake(12); flash('rgba(20,75,130,.55)', 360); Audio2.hit(.9); Game.hud();
+          await narr('A água preta cobre sua boca! Falta ar! (-1.5 HP)');
+          if (P.hp <= 0 && !(await this.voiceSave())) { AI.killed(); C.active = false; Text.auto = false; Mem.hide(); this.cleanupFx(); await Game.die(`${C.name}, profundidade ${P.depth}`); return 'dead'; }
+        }
+      }
+      if (C.special === 'ember') {
+        if (C.heat !== -1 && C.turn > 1) {
+          C.heatTurns++;
+          if (C.heatTurns > 0 && C.heatTurns % 2 === 0 && C.heat < 2) {
+            C.heat++;
+            await narr(C.heat === 1 ? 'O ferro do sino começa a avermelhar de brasa.' : 'O SINO FICA INCANDESCENTE! Tocar nele queima — e o calor distorce os sinais!');
+          }
+        }
+        this.updateEmberCss();
+        if (C.heat === -1) C.stunned = true;
+      }
+      if (C.special === 'duo') {
+        if (C.impStun > 0 && C.justStunned !== C.turn) C.impStun--;
+        this.updateDuoBadge();
+      }
       if (C.hp < .2 * C.maxHp) C.state = 1;
       C.ea = this.think();
+      if (C.special === 'mirror') C.ea = C.turn === 1 ? '2' : (C.lastPa || '2');
+      if (C.special === 'duo' && C.enraged) C.ea = '1';
       if (C.read && !C.toldRead) { C.toldRead = true; C.after.push(pick([`${cap(C.nm)} inclina a cabeça. Está estudando seus movimentos.`, `${cap(C.nm)} parou de reagir no instinto. Ele está *aprendendo* você.`, 'Você repetiu demais. Ele percebeu.'])); }
       this.setPose('idle');
       const hidden = C.special === 'shadow' && P.perception < 3 && !P.vela;
       document.querySelectorAll('#scene-rat .pose').forEach(e => e.classList.toggle('shadowy', hidden));
-      if (C.stunned) { C.stunned = false; C.ea = '3'; await this.clue(`${cap(C.nm)} ainda está tonto. A guarda está aberta.`); }
+      if (C.stunned) { C.stunned = false; C.ea = '3'; await this.clue(C.special === 'ember' && C.heat === -1 ? 'O sino está trincado e aberto! Agora é a hora de bater (3x dano)!' : `${cap(C.nm)} ainda está tonto. A guarda está aberta.`); }
       else if (hidden) await this.clue(pick(['Você não vê nada. Só sente o frio chegando mais perto.', 'A escuridão se mexe. Pra onde?', 'Sem a Lente afiada, ela é só um arrepio.']));
-      else {
+      else if (C.special === 'lightfight' && C.dark) {
+        await this.clue({ '1': 'No breu, o gancho corta o ar às cegas perto de você.', '2': 'Passos tateiam a pedra, perdidos no escuro.', '3': 'Ele inclina o rosto costurado tentando te ouvir respirar.' }[C.ea]);
+      } else if (C.special === 'mirror') {
+        C.shown = C.ea;
+        const md = { '1': 'avançar, copiando a sua última investida', '2': 'recuar no mesmo ritmo da sua última esquiva', '3': 'abrir os braços exatamente como você provocou' }[C.ea];
+        await this.clue(C.turn === 1 ? 'O Espelho Vivo permanece imóvel, guardando a forma. (No 1º turno, ele recua.)' : `O Espelho Vivo reflete o turno anterior e vai ${md}.`);
+      } else if (C.special === 'duo' && C.enraged) {
+        C.shown = '1';
+        await this.clue('O Colosso bate às cegas, sem parar! Ele vai atacar com toda fúria!');
+      } else {
         const bl = CFG.bluff, bp = Math.min(.5, bl.base + bl.perDepth * P.depth + (C.boss ? bl.boss : 0)) * (Memory.data.runs <= 1 && P.depth <= 2 ? .3 : 1) * AI.bluffMul();
-        const shown = C.shown = chance(bp) ? pick(['1', '2', '3'].filter(x => x !== C.ea)) : C.ea;
-        await this.clue(`${C.name} ${pick((DIALOGUES[kind] || DIALOGUES.rat)[shown])}` + (shown !== C.ea && P.perception >= 3 && chance(bl.lensSees) ? '\n(A Lente treme. Ele está *fingindo*.)' : ''));
+        const shown = C.shown = (C.special === 'ember' && C.heat === 2) || chance(bp) ? pick(['1', '2', '3'].filter(x => x !== C.ea)) : C.ea;
+        await this.clue(`${C.name} ${pick((DIALOGUES[kind] || DIALOGUES.rat)[shown])}`
+          + (C.special === 'ember' && C.heat === 2 ? '\n(O sino está incandescente! Esquiva perfeita ou provocação pode trincar o ferro.)' : '')
+          + (shown !== C.ea && (P.perfectLens || (P.perception >= 3 && chance(bl.lensSees))) ? '\n(A Lente treme. Ele está *fingindo*.)' : ''));
       }
       const opts = [
         { label: '[1] Atacar', id: '1', cls: 'danger' }, { label: '[2] Esquivar', id: '2' }, { label: '[3] Provocar', id: '3' },
@@ -157,12 +237,18 @@ const Combat = {
       ];
       if (P.bag.curativo) opts.push({ label: `[6] Curativo (${P.bag.curativo})`, id: '6' });
       if (C.charge >= 3) opts.push({ label: '[*] Ataque Imprevisível', id: '*', cls: 'special' });
+      if (C.special === 'lightfight') opts.push({ label: C.dark ? '[L] Acender o isqueiro' : '[L] Apagar o isqueiro', id: 'L', cls: 'ghostc' });
+      if (C.special === 'tide') opts.push({ label: `[F] Tomar fôlego (ar: ${C.air}/3)`, id: 'F', cls: C.air <= 1 ? 'danger' : 'ghostc' });
+      if (C.special === 'duo' && C.impHp > 0) opts.push({ label: '[S] Atordoar o Sininho', id: 'S', cls: 'ghostc' }, { label: '[K] Golpear o Sininho', id: 'K', cls: 'danger' });
       let pa = await choose(opts);
-      while (pa === '4') { await this.status(); if (P.hp <= 0) break; pa = await choose(opts); }
+      while (pa === '4') {
+        if (C.special === 'mirror' && !C.mirrorStat) { C.mirrorStat = true; C.dmg = n2(C.dmg * 1.08); C.after.push('Enquanto você mede a imagem, o Espelho lê você de volta. Ele sorri com o seu rosto.'); }
+        await this.status(); if (P.hp <= 0) break; pa = await choose(opts);
+      }
       AI.read(pa);
       if (P.hp <= 0) continue;
       const r = await this.resolve(pa);
-      if (r === 'flee') { C.active = false; Text.auto = false; Mem.hide(); return 'flee'; }
+      if (r === 'flee') { C.active = false; Text.auto = false; Mem.hide(); this.cleanupFx(); return 'flee'; }
     }
   },
   async clue(t) { Text.auto = true; await narr(t); Text.auto = false; }, // a pista aparece junto com as opções (sem esperar clique); o resto da luta espera
@@ -175,7 +261,7 @@ const Combat = {
     return true;
   },
   async win() {
-    C.active = false; Text.auto = false; Mem.hide(); P.xp = n2(P.xp + C.xp);
+    C.active = false; Text.auto = false; Mem.hide(); this.cleanupFx(); P.xp = n2(P.xp + C.xp);
     if (C.useImgs) { this.setPose('idle'); const vis = document.querySelector('#scene-rat .pose.visible'); if (vis) vis.classList.add('dead'); GFX.pop('gfx_poeira', 'scr', { size: 70, y: 20, rot: 0, hold: 900, op: .8 }); if (/esqueleto|guardiao|carnical|bispo/.test(C.key || '')) GFX.pop('gfx_ossos', 'mul', { size: 60, hold: 500 }); }
     else this.setPose('dodge');
     flash('rgba(255,225,130,.3)', 400); if (!SFX.play('vitoria', .7)) Audio2.tone(300, .9, 'triangle', .08);
@@ -206,7 +292,7 @@ const Combat = {
       if (/beast|rat|orc|undead/.test(C.kind)) { w[0] += 20; w[2] -= 8; } else { w[1] += 25; w[0] -= 10; }
     }
     if (C.charge >= 2) { w[0] += 25; w[2] -= 10; }             // você carregou o imprevisível: ele parte pra cima pra quebrar
-    const h = C.hist.slice(-5), smart = Math.min(.85, .25 + P.depth * .07 + (C.boss ? .25 : 0));
+    const h = C.hist.slice(-5), smart = Math.min(.85, .25 + P.depth * .028 + (C.boss ? .25 : 0));
     if (h.length >= 3) {
       const cnt = { 1: 0, 2: 0, 3: 0 }; h.forEach(a => cnt[a]++);
       const fav = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0], share = cnt[fav] / h.length;
@@ -260,7 +346,9 @@ const Combat = {
     centopeia_idle: [[30, 10, 70, 85], [44, 25, 4.5]], carnical_idle: [[33, 15, 70, 85], [50, 30, 4.5]], sombra_idle: [[44, 15, 56, 85], [50, 40, 3.5]], afogado_idle: [[38, 8, 64, 88], [50, 18, 4.5]],
     olho_idle: [[26, 18, 58, 70], [37, 40, 4.5]], imitador_idle: [[38, 8, 62, 88], [50, 40, 3.5]], lagarto_idle: [[15, 25, 85, 82], [76, 55, 4.5]], bispo_idle: [[38, 15, 64, 90], [50, 20, 3.5]],
     enxame_idle: [[38, 10, 62, 88], [50, 40, 4.5]], caranguejo_idle: [[12, 15, 88, 80], [50, 52, 4.5]], faminto_idle: [[28, 10, 74, 88], [50, 65, 5.5]], rainha_aranha_idle: [[25, 15, 78, 85], [50, 25, 4.5]],
-    capataz_idle: [[30, 8, 70, 88], [50, 15, 4.5]], guardiao_idle: [[28, 10, 80, 88], [50, 45, 3.5]], eco_faminto_idle: [[35, 5, 68, 88], [50, 40, 4.5]], bau_mimico: [[38, 40, 64, 88], [47, 72, 4.5]]
+    capataz_idle: [[30, 8, 70, 88], [50, 15, 4.5]], guardiao_idle: [[28, 10, 80, 88], [50, 45, 3.5]], eco_faminto_idle: [[35, 5, 68, 88], [50, 40, 4.5]], bau_mimico: [[38, 40, 64, 88], [47, 72, 4.5]],
+    cego_lamparina_idle: [[38, 10, 62, 93], [50, 18, 4.5]], espelho_vivo_idle: [[36, 8, 64, 88], [50, 36, 4.5]], afogado_mare_idle: [[34, 10, 66, 88], [50, 24, 4.5]],
+    sino_brasa_idle: [[26, 8, 74, 88], [50, 46, 5]], gigante_fungo_idle: [[22, 6, 78, 92], [64, 20, 5]]
   },
   bodyBox() { // [corpo, ponto fraco] da criatura atual, em % da imagem
     const sp = C && C.useImgs && this.spriteFiles(C), base = sp ? sp.idle.split('/').pop().replace(/\.\w+$/, '') : '';
@@ -291,12 +379,42 @@ const Combat = {
   },
   async resolve(pa) {
     const ea = C.ea; let msg = '', r1;
-    if ('123*'.includes(pa)) { C.hist.push(pa === '*' ? '1' : pa); Profile.act(pa === '*' ? '1' : pa); }
+    if ('123*'.includes(pa)) { const a = pa === '*' ? '1' : pa; C.hist.push(a); C.lastPa = a; Profile.act(a); }
     const nm = C.nm;
     if (pa === '1' || pa === '*') GFX.swing();
     if (pa === '2') SFX.play('esquiva', .5);
     if (ea === '1' && pa !== '2' && chance(.5)) SFX.creature(C);
-    if (pa === '5') {
+    if (pa === 'L') {
+      C.dark = !C.dark; C.darkTurns = 0;
+      ['scene-rat', 'scene-room'].forEach(id => $(id).classList.toggle('dark-fight', C.dark));
+      setLight(C.dark ? 5 : Game.lightR());
+      if (C.dark) { msg = 'Você apaga o isqueiro. Escuridão total. O gancho dele corta o vazio onde a chama estava.'; }
+      else {
+        Audio2.lighter();
+        if (ea === '1') { this.setPose('attack'); this.hurtPlayer(.75); msg = 'Você risca o isqueiro! Ele ouve o estalo e acerta na direção da faísca!'; }
+        else msg = 'Você acende o isqueiro de volta. A chama denuncia onde você está.';
+      }
+    } else if (pa === 'F') {
+      C.air = 3; C.water = Math.max(1, C.water - 1);
+      const to = $('tide-overlay'); if (to) to.style.height = (C.water * 21) + '%';
+      Audio2.tone(240, .25, 'sine', .05);
+      if (ea === '1') { this.setPose('attack'); this.hurtPlayer(.6); msg = 'Você ergue a cabeça pra puxar o ar; as correntes raspam no seu ombro, mas o fôlego volta. (ar 3/3)'; }
+      else msg = 'Você toma fôlego fundo acima da água preta. A maré recua um palmo. (ar 3/3)';
+    } else if (pa === 'S') {
+      C.impStun = 2; C.justStunned = C.turn; this.updateDuoBadge(); Audio2.tone(540, .18, 'triangle', .06);
+      if (ea === '1') { this.setPose('attack'); this.hurtPlayer(.5); msg = 'Você acerta uma pedrada no Sininho! Sem guia, o Colosso erra quase todo o golpe.'; }
+      else { this.setPose('dodge'); msg = 'Você atordoa o Sininho no ombro do gigante! O Colosso tateia o vazio por 2 turnos.'; }
+    } else if (pa === 'K') {
+      C.impHp = n2(C.impHp - C.plyrDmg); shake(14); Audio2.hit(1);
+      if (C.impHp <= 0) {
+        C.enraged = true; C.dmg = n2(C.baseDmg * 1.75); this.updateDuoBadge(); shake(28); flash('rgba(200,20,20,.65)', 500);
+        msg = 'Você esmaga o Sininho! O sino cala... e o Colosso solta um urro cego. *FÚRIA CEGA!*';
+      } else {
+        this.updateDuoBadge();
+        if (ea === '1') { this.setPose('attack'); this.hurtPlayer(1); msg = `Você fere o Sininho (-${C.plyrDmg}), mas o Colosso te acerta em troca!`; }
+        else msg = `Você corta o Sininho no ombro do gigante! (HP dele: ${n2(C.impHp)})`;
+      }
+    } else if (pa === '5') {
       if (chance(CFG.fleeChance + (hasItem('dados') ? .2 : 0))) { Audio2.step(85); await narr('Você desliza pelas sombras e escapa!'); return 'flee'; }
       this.setPose('attack'); this.hurtPlayer(1.5);
       msg = `Você tropeça nas rochas... ${nm} te acerta enquanto você tenta fugir!`;
@@ -317,9 +435,13 @@ const Combat = {
       if (pa === '*') { this.hurtPlayer(2, 1.4); C.charge = 0; msg = `Você avança rápido, mas ${nm} também! Vulnerável, você leva em cheio!`; }
       else {
         C.charge = 0;
-        if (chance(Math.min(.9, Math.max(.1, .5 + (this.pFM() - C.firstMove) * CFG.firstMoveSpread)))) { this.hurtEnemy(1); msg = 'Ambos atacam! Você é mais ágil e acerta primeiro!'; }
+        const fmOff = C.special === 'lightfight' && !C.dark ? -.25 : 0;
+        if (chance(Math.min(.9, Math.max(.1, .5 + (this.pFM() - C.firstMove + fmOff) * CFG.firstMoveSpread)))) { this.hurtEnemy(1); msg = 'Ambos atacam! Você é mais ágil e acerta primeiro!'; }
         else { this.hurtPlayer(1); msg = `Ambos atacam! Mas ${nm} é mais ágil e te acerta primeiro!`; }
       }
+    } else if (pa === '1' && ea === '2' && C.special === 'lightfight' && C.dark) {
+      C.antiDodge = 0; this.setPose('dodge'); this.hurtEnemy(1.5);
+      msg = 'No escuro ele recua pro lado errado — você acerta sem dar chance de revide!';
     } else if (pa === '1' && ea === '2' && (r1 = await QTE.target(chance(.5) ? 2 : 3)) && r1 !== 'miss' && r1 !== 'late') { // mais rápido que a esquiva dele
       C.antiDodge = 0; this.setPose('dodge'); this.hurtEnemy(r1 === 'weak' ? 2 : 1);
       msg = r1 === 'weak' ? `Em cheio! Você pega ${nm} no meio da esquiva.` : `${cap(nm)} tenta esquivar, mas você ${G('é mais rápido', 'é mais rápida', 'chega antes')}.`;
@@ -337,6 +459,7 @@ const Combat = {
       const r = await this.parry();
       if (r === 'perfect') {
         this.setPose('dodge');
+        if (C.special === 'ember' && C.heat === 2) { C.heat = -1; C.heatTurns = 0; this.updateEmberCss(); C.after.push('O sino racha com o choque térmico! A brecha está aberta pro golpe (3x dano)!'); }
         if (chance(Math.min(.95, this.pReact() + .35))) { this.hurtEnemy(1.5); msg = `*Esquiva perfeita!* ${Nm} acerta o vazio e você revida antes que ele se recomponha!`; }
         else { Audio2.tone(150, .25, 'sine', .06); msg = `*Esquiva perfeita!* ${Nm} passa raspando por você.`; }
       } else if (r === 'early') { this.setPose('attack'); this.hurtPlayer(1); msg = `Você se joga cedo demais. ${Nm} espera você cair e acerta.`; }
@@ -354,9 +477,11 @@ const Combat = {
       msg = `Você provoca, mas ${nm} parte pra cima e te acerta com toda força!`;
     } else if (pa === '3' && ea === '2') {
       C.antiDodge = 0; C.charge++; this.setPose('dodge'); C.plyrDmg = n2(C.plyrDmg * 1.025); Audio2.tone(220, .3, 'triangle', .07);
+      if (C.special === 'ember' && C.heat === 2) { C.heat = -1; C.heatTurns = 0; this.updateEmberCss(); C.after.push('O sino racha com o próprio badalo! A brecha está aberta pro golpe (3x dano)!'); }
       msg = `Você provoca enquanto ${nm} recua! Seus ataques ficam mais fortes (${Math.min(C.charge, 3)}/3).`;
     } else if (pa === '3' && ea === '3') {
       C.antiDodge = 0; C.charge++; this.setPose('taunt'); C.plyrDmg = n2(C.plyrDmg * 1.025); C.dmg = n2(C.dmg * 1.025); Audio2.tone(190, .35, 'triangle', .07);
+      if (C.special === 'ember' && C.heat === 2) { C.heat = -1; C.heatTurns = 0; this.updateEmberCss(); C.after.push('O sino racha com o próprio badalo! A brecha está aberta pro golpe (3x dano)!'); }
       msg = `Ambos se provocam e se fortalecem no calor da luta! (${Math.min(C.charge, 3)}/3)`;
     }
     await narr(msg);
@@ -373,6 +498,11 @@ const Combat = {
     if (sp === 'shadow' && P.vela) await narr('A vela preta não deixa ela se esconder. Você vê a sombra inteira.');
     else if (sp === 'shadow' && P.perception < 3) await narr('Você sente que tem algo aqui. Mas a Lente ainda não é afiada o bastante pra ver. (percepção < 3)');
     if (sp === 'nofist' && P.weapon === 'Soco') await narr('Piche vivo. Bater nisso com a mão nua não vai dar certo.');
+    if (sp === 'lightfight') await narr('Ele é cego, mas escuta a chama e enxerga o calor do isqueiro. Apagar o fogo vira o jogo.');
+    if (sp === 'mirror') await narr('Ele não pensa antes de agir: copia exatamente a ação que você usou no turno anterior.');
+    if (sp === 'tide') await narr('A água sobe a cada turno. Fique de olho no ar — e tome fôlego antes de afogar.');
+    if (sp === 'ember') await narr('Quando o ferro ficar incandescente, bater direto queima. Use esquiva perfeita ou provocação pra rachar o sino.');
+    if (sp === 'duo') await narr('O Colosso é cego e bate forte. O Sininho no ombro guia os golpes — atordoar ajuda; matar o Sininho deixa o gigante em fúria cega.');
     if (key === 'capataz') { await Text.say('BENTO FERRAZ', 'O lanterneiro... cadê o lanterneiro? Ele desceu com a luz. Voltou com a *coroa*.'); Game.note('O capataz procura o lanterneiro que voltou com a coroa.'); }
     if (key === 'rainha_aranha' && P.tookEgg) await narr('Ela fareja o ovo na sua mochila. Ela veio buscar.');
     if (key === 'guardiao') { await narr('Doze crânios fundidos num corpo só. Fêmures como lanças. Os Doze, juntos de novo.'); await voice('Não ligue pra eles. Eles só querem a coroa. *Sempre quiseram.*'); }

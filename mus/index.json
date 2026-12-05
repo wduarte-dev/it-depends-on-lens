@@ -274,5 +274,107 @@
 "xf": 3.0,
 "hard": true,
 "one": false
+},
+"chefe_gigante_fungo.mp3": {
+"d": 137.2,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"chefe_sino_brasa.mp3": {
+"d": 142.0,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"infernal_1.mp3": {
+"d": 175.9,
+"xf": 7.3,
+"hard": false,
+"one": false
+},
+"infernal_2.mp3": {
+"d": 148.6,
+"xf": 3.4,
+"hard": true,
+"one": false
+},
+"infernal_3.mp3": {
+"d": 174.4,
+"xf": 6.6,
+"hard": false,
+"one": false
+},
+"inundado_1.mp3": {
+"d": 141.9,
+"xf": 3.3,
+"hard": true,
+"one": false
+},
+"inundado_2.mp3": {
+"d": 176.2,
+"xf": 3.0,
+"hard": false,
+"one": false
+},
+"inundado_3.mp3": {
+"d": 147.7,
+"xf": 3.3,
+"hard": false,
+"one": false
+},
+"luta_infernal_1.mp3": {
+"d": 117.1,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"luta_infernal_2.mp3": {
+"d": 117.6,
+"xf": 4.2,
+"hard": true,
+"one": false
+},
+"luta_inundado_1.mp3": {
+"d": 110.5,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"luta_inundado_2.mp3": {
+"d": 115.2,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"luta_magico_1.mp3": {
+"d": 119.3,
+"xf": 3.0,
+"hard": false,
+"one": false
+},
+"luta_magico_2.mp3": {
+"d": 116.2,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"magico_1.mp3": {
+"d": 175.4,
+"xf": 3.8,
+"hard": false,
+"one": false
+},
+"magico_2.mp3": {
+"d": 144.4,
+"xf": 3.3,
+"hard": true,
+"one": false
+},
+"magico_3.mp3": {
+"d": 174.1,
+"xf": 4.2,
+"hard": false,
+"one": false
 }
 }
