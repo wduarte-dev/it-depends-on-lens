@@ -32,17 +32,18 @@ const Game = {
   async resume(snap) {
     Flow.bump(); V.busy = false; Text.auto = false; Mus.mood = null; Mem.hide(); clearChoices(); Text.clear();
     if (typeof Combat !== 'undefined' && Combat.cleanupFx) Combat.cleanupFx();
-    P = snap.P; P.dead = false; P.st = P.st || {}; P.st.tMark = Date.now(); // tempo fora do jogo não conta P.depth = Math.max(0, P.depth); P.lastBiome = null; // banner do bioma aparece de novo
+    P = snap.P; P.dead = false; P.st = P.st || {}; P.st.tMark = Date.now(); P.depth = Math.max(0, P.depth); P.lastBiome = null; ensureWeapon(P.weapon); // banner do bioma aparece de novo
     if (typeof Biome !== 'undefined') Biome.apply(Biome.current());
     const m = Profile.d(), now = Date.now(); Profile.prev = { seen: m.lastSeen || 0, quit: null, streak: m.streak || 0, day: m.streakDay };
     m.lastSeen = now; m.inRun = { run: P.run, depth: P.depth, name: P.name, at: now }; Memory.save();
     document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
     $('blackout').classList.add('on'); setLight(0); this.hud();
-    await spritesReady; await wait(700);
+    await spritesReady; await Promise.race([extrasReady, new Promise(r => setTimeout(r, 15000))]); await wait(700); // sem isso a sala/chefe caía no desenho procedural
     await narr(`Profundidade ${P.depth}. O isqueiro ainda está quente na sua mão.`);
     if (snap.fled) await voice(Memory.fresh('volta_fuga', ['Fechar os olhos não sai do jogo. Mas tudo bem, eu espero.', 'Você fugiu no meio. A sala ainda está lá. Outra sala, na verdade. Elas se mexem.', 'Sumiu de novo? Eu guardei o seu lugar. Não o que estava atrás da porta.']));
     else await voice(Memory.fresh('volta_save', [`De volta, ${P.name}. Eu não saí daqui.`, 'Ah. Você voltou. Continuamos de onde paramos.', 'O escuro guardou o seu lugar. Eu também.', `${P.name}. A caverna lembrou de você.`]));
     setLight(this.lightR());
+    if (P.atThrone) return Throne.run(); // salvou na frente do trono: volta pra frente do trono (guardião já caiu)
     return this.next();
   },
 
@@ -51,11 +52,10 @@ const Game = {
     const vet = !!(Memory.data.seen || {}).missao, deaths = Memory.data.deaths.length;
     P.start = 'bau'; P.lensAt = 1; P.ratFirst = false; P.ratKey = 'rat';
     if (!vet) return;
-    const opts = { bau: 22, cadaver: deaths ? 16 : 0, poco: 12, eco: deaths ? 12 : 0, voz: 10, rato: 14, tarde: 12 };
+    // veterano: a luta forçada do rato é só da 1ª run (tutorial). Daqui pra frente a missão vem depois da lente, sem rato.
+    const opts = { bau: 22, cadaver: deaths ? 16 : 0, poco: 12, eco: deaths ? 12 : 0, voz: 10, tarde: 12 };
     P.start = weighted(Object.keys(opts), Object.values(opts));
     if (P.start === 'tarde') { P.lensAt = chance(.6) ? 2 : 3; P.start = pick(['bau', 'cadaver', 'poco'].filter(k => k !== 'cadaver' || deaths)); P.late = true; }
-    P.ratFirst = P.start === 'rato' || P.late || chance(.25);
-    if (chance(.22) && SPR.ratazana_idle) P.ratKey = 'ratazana';
   },
   hud() {
     if (!P) return;
@@ -230,7 +230,7 @@ const Game = {
     // Lente e rato: na 1ª run (tutorial) todas as entradas levam a eles. Depois, só UMA entrada (às vezes duas) leva;
     // as outras são salas comuns. Se você fugir deles, eles insistem: 2 encruzilhadas depois, todas as entradas levam.
     const vet = !!(Memory.data.seen || {}).missao, n = types.length;
-    const ratDue = !P.metRat && (P.ratFirst || P.hasLens); if (ratDue && P.ratFrom == null) P.ratFrom = P.depth;
+    const ratDue = !vet && !P.metRat && (P.ratFirst || P.hasLens); if (ratDue && P.ratFrom == null) P.ratFrom = P.depth;
     const lensDue = !P.hasLens && !ratDue && P.depth >= P.lensAt && P.start !== 'rato';
     const forceAll = !vet || (ratDue ? P.depth - P.ratFrom >= 2 : lensDue && P.depth - P.lensAt >= 2);
     const slots = new Set(); if (ratDue || lensDue) { const order = types.map((_, i) => i).sort(() => Math.random() - .5); slots.add(order[0]); if (lensDue && n >= 3 && chance(.3)) slots.add(order[1]); }
@@ -267,8 +267,9 @@ const Game = {
       P.gates = P.gates || [];
       if (gb && !P.gates.includes(gb)) {
         if (P.metRat && P.hasLens) {
-          const opts = (BIOME_BOSS[gb] || ['capataz']).filter(k => CFG.enemies[k] && !(P.bossesMet || []).includes(k));
-          const key = pick(opts.length ? opts : BIOME_BOSS[gb] || ['capataz']);
+          const kl = Memory.data.bossKills || {}, base = BIOME_BOSS[gb] || ['capataz'];
+          const opts = base.filter(k => CFG.enemies[k] && !(P.bossesMet || []).includes(k)), fresh = opts.filter(k => kl[k] == null || P.run - kl[k] > 1); // quem você matou na run passada descansa
+          const key = pick(fresh.length ? fresh : opts.length ? opts : base);
           ents.forEach(e => { e.room = 'boss'; e.boss = key; e.sp = null; }); P.gates.push(gb); P.bossOwed = null; gate = { bio: gb, key };
         } else P.bossOwed = gb;
       }
@@ -346,6 +347,7 @@ const Game = {
       Saves.checkpoint(); // save automático: CONTINUAR volta aqui
       if (P.hunted && (await Carrasco.tick())) return; // o carrasco te alcançou
       if (P.depth + 1 >= CFG.throneDepth) return this.throneApproach();
+      if (P.hasLens && !P.metRat && (Memory.data.seen || {}).missao) await this.ratMission(); // veterano: a missão vem logo depois da lente
       plan = this.planCross();
       await goScene(plan.img ? 'fork' : 'cross', () => this.renderCross(plan));
     }
@@ -435,7 +437,7 @@ const Game = {
       (P.bossesMet = P.bossesMet || []).push(k);
       const r = await Combat.start(Object.assign({}, d, { key: k, boss: true, gate: true, hp: n2(d.hp * sc) }));
       if (r === 'dead') return;
-      if (r === 'win') { AI.bump(.06); await narr(pick(['O caminho pro fundo se abre. O chão inclina pra baixo.', 'Com ele caído, o ar muda. Algo diferente vem lá de baixo.']));
+      if (r === 'win') { AI.bump(.06); (Memory.data.bossKills = Memory.data.bossKills || {})[k] = P.run; Memory.save(); await narr(pick(['O caminho pro fundo se abre. O chão inclina pra baixo.', 'Com ele caído, o ar muda. Algo diferente vem lá de baixo.']));
         if (chance(.6)) await voice(pick(['Você derrubou o guardião. Lá embaixo eles não vão ser tão educados.', 'Hm. Eu apostava nele.', 'Cada chefe que cai, o fundo te nota mais.'])); }
       return this.next();
     }
@@ -468,7 +470,7 @@ const Game = {
   },
 
   async die(cause, img) {
-    P.dead = true; Mem.hide(); if (typeof Combat !== 'undefined' && Combat.cleanupFx) Combat.cleanupFx();
+    P.dead = true; Mem.hide(); Saves.clear(); Profile.d().inRun = null; Memory.save(); if (typeof Combat !== 'undefined' && Combat.cleanupFx) Combat.cleanupFx();
     if (SPR[img || 'morte']) { setSrc($('room-img'), SPR[img || 'morte']); await goScene('room', () => roomSet(img || 'morte')); } shake(28); flash('rgba(190,0,0,.85)', 900, .7); Audio2.hit(1.6); Audio2.tone(42, 2.2, 'sawtooth', .12);
     Audio2.heartbeat(0); setLight(9); SFX.play('morte', .9, { exact: true }); SFX.ambient(null);
     await narr('Sua visão escurece.');

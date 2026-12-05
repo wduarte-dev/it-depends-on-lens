@@ -23,11 +23,11 @@ const { chromium } = require('playwright');
   res.newrun_after_title = await pg.evaluate(() => !!document.getElementById('name-in') || /olhos|\.\.\./.test(document.getElementById('choices').innerText + document.getElementById('text').innerText));
   // 2. O Nome sem páginas: tem que recusar
   await pg.evaluate(() => { P.knowsName = true; Memory.data.pages = []; P.guardianDown = true; Dev.go('throne'); });
-  await clickRe(/Costelas|Runas/); await clickRe(/Elias/); await pg.waitForTimeout(1500);
+  await clickRe(/Costelas|Runas/); await clickRe(/Ver através/); await clickRe(/Elias/); await pg.waitForTimeout(1500);
   res.nome_sem_paginas = await pg.evaluate(() => document.getElementById('text').innerText + ' | ' + [...document.querySelectorAll('#choices .choice')].map(b => b.textContent).join(','));
   // 3. O Nome completo
   await pg.evaluate(() => { P.knowsName = true; Memory.data.pages = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]; P.guardianDown = true; P.hints = 3; Dev.go('throne'); });
-  await clickRe(/Costelas|Runas/); res.nome_click = await clickRe(/Elias/);
+  await clickRe(/Costelas|Runas/); await clickRe(/Ver através/); res.nome_click = await clickRe(/Elias/);
   await clickRe(/\[ \.\.\. \]/, 30000);
   let sawThing = false;
   for (let i = 0; i < 300; i++) { const t = await pg.evaluate(() => document.getElementById('speaker').innerText); if (t === '???') sawThing = true; if (await clickRe(/Cair de novo/, 100)) break; }

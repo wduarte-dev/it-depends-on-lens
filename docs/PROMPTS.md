@@ -223,3 +223,38 @@ Tudo abaixo já está ligado no código (`js/biomes.js`, `js/config.js`, `js/dat
 - **Mágico (G-sharp minor):** `magico_1`, `magico_2`, `magico_3`, `luta_magico_1`, `luta_magico_2`
 - **Infernal (C-sharp minor):** `infernal_1`, `infernal_2`, `infernal_3`, `luta_infernal_1`, `luta_infernal_2`
 - **Chefes novos:** `chefe_sino_brasa` (C-sharp minor, 98 BPM), `chefe_gigante_fungo` (F-sharp minor, 94 BPM)
+
+---
+
+## PARTE 3: REFAZER (pedido de 05/dez)
+
+Bloco de estilo de sempre no começo. Tudo **16:9** (1376x768 ou maior), `.jpg`, mesmo enquadramento entre as poses do mesmo bicho (câmera parada, só o corpo muda).
+
+### 3A. `rato_provoca` (substitui)
+**Gere usando `rato.jpg` como imagem de referência** (mesmo rato, mesmo fundo, mesma câmera).
+> The same giant cave rat from the reference, same background and framing. Taunting pose: reared up on its hind legs, head tilted, mouth open in a mocking squeal showing yellow teeth, one front paw raised like beckoning, tail curled. Clearly not attacking.
+
+### 3B. Final do trono (substitui `final_eco`, `final_eco_f`, `final_eco_n`)
+**Gere editando o `trono.jpg`** (imagem de referência). A ideia é que só a pessoa entre: trono, crânios, assento, caverna e luz idênticos.
+> Edit the reference image: keep the bone throne, every skull, the seat, the cave and the lighting exactly the same. Only add a person sitting on the throne, slumped, holding the small golden crown with the red gem in one hand at chest height, looking down at it. Dusty torn 1890s miner clothes, leather satchel, heavy boots. The figure is slightly translucent and faded, like becoming an echo.
+- `final_eco`: "...a young man with messy hair and stubble..."
+- `final_eco_f`: "...a young woman with hair tied back..."
+- `final_eco_n`: "...a person with a hood shadowing the face, gender not visible..."
+
+### 3C. Goblin (substitui `goblin_idle`, `goblin_ataque`, `goblin_desvio`, `goblin_provoca`)
+Fazer o idle primeiro e usar ele de referência pras outras 3. Menos "monstrinho de RPG", mais bicho da mina.
+> A small hunched cave creature the size of a child, grey wrinkled hairless skin, long thin arms, oversized bat-like ears, tiny wet black eyes, crooked needle teeth, wearing a stolen torn miner's shirt and a dented helmet too big for it, holding a rusty kitchen knife. Mine tunnel with wooden supports behind it. Full body, centered, ground at 72% height.
+- `goblin_idle`: crouched, watching, knife low, head tilted with curiosity.
+- `goblin_ataque`: lunging forward at the viewer, knife raised overhead, mouth wide open screaming.
+- `goblin_desvio`: hopping sideways, body twisted away, arms tucked, ears flat.
+- `goblin_provoca`: standing on a rock, sticking its tongue out, slapping its own backside, knife pointing at the viewer, giggling.
+
+### 3D. Fantasma da Menina da Lanterna (novos: `fantasma_menina`, `_ataque`, `_desvio`, `_provoca`)
+O código já procura esses 4. Se existirem, ela aparece com rosto (hoje ela é silhueta do mineiro velho). Fazer o idle primeiro e usar como referência.
+> Ghost of a barefoot girl about ten years old, 1897 Brazil, thin faded dress, long tangled hair, pale translucent cold-blue skin, holding an old unlit tin miner's lantern, hollow sad eyes. Dark mine tunnel behind her. Full body, centered, ground at 72% height. Cold ghostly look but no glow, no light rays.
+- `fantasma_menina`: standing still, lantern hanging, head down, looking at the viewer from under her hair.
+- `fantasma_menina_ataque`: rushing at the viewer, swinging the lantern like a club, face twisted in a scream, hair flying.
+- `fantasma_menina_desvio`: flickering sideways, body half dissolving into smoke, lantern trailing.
+- `fantasma_menina_provoca`: hiding half behind the lantern, giggling, beckoning with one finger, like playing hide and seek.
+
+Depois de pôr os arquivos: `python3 tools/pwa.py` e recortar com a skill `separar-sprite` se for usar a esquiva "o escuro engole".

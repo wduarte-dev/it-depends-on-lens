@@ -124,6 +124,8 @@
           <select class="mini-btn" id="dev-biome" onchange="Biome.devSet(this.value)"><option value="">bioma: auto</option><option value="pedra">pedra</option><option value="catacumba">catacumba</option><option value="inundado">inundado</option><option value="fungo">fungo</option><option value="magico">mágico</option><option value="infernal">infernal</option><option value="trono">trono</option></select>
           <button class="mini-btn" onclick="Dev.xp()">+XP</button>
           <button class="mini-btn" onclick="Dev.wipe()">APAGAR MEMÓRIA</button>
+          <button class="mini-btn" onclick="Dbg.save()" title="baixa um .json com o que aconteceu (sobrevive a salvar e sair)">SALVAR DEBUG</button>
+          <button class="mini-btn" onclick="Dbg.load()" title="abre um debug_*.json e continua aquela run">CARREGAR DEBUG</button>
         </div>
       </div>
     </div>
@@ -168,6 +170,7 @@
 <script src="js/music.js"></script>
 <script src="js/pwa.js"></script>
 <script src="js/saves.js"></script>
+<script src="js/debug.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
