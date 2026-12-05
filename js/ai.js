@@ -84,6 +84,7 @@ const AI = {
   },
   async afterPick(plan, idx, e) {
     this.d(); P.trail.push({ d: P.depth, ent: e.type, what: this.what(e) });
+    if (e.room !== 'lens' && plan.ents.some(x => x.room === 'lens') && !P.toldSkipLens && chance(.7)) { P.toldSkipLens = true; await voice(pick(['Você passou reto pela Lente. Ela não esquece desfeita.', 'Deixou a Lente pra trás? Corajoso. Ou burro.', 'Ela vai te achar de novo. Coisas assim sempre acham.'])); }
     if (plan.voicePick < 0 || !plan.tac) return;
     const obeyed = idx === plan.voicePick, L = Memory.data.lies[plan.tac];
     L.n++; if (plan.reverse ? !obeyed : obeyed) L.w++; Memory.save();

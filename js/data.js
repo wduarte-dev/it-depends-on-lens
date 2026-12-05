@@ -94,8 +94,8 @@ const IMG_CROSS = [
   { file: 'caverna_altar', ents: [['velas', [14, 52, 26, 30]], ['idolo', [48, 12, 16, 66]]] }
 ];
 const ROOM_TRUTH_CLAIMS = ['uma fogueira', 'um baú', 'nada', 'um atalho'];
-const ROOM_TRUTH = { combat: 'perigo', chest: 'um baú', campfire: 'fogueira', shop: 'loja', npc: 'alguém', ghost: 'um eco', empty: 'nada' };
-const VOICE_LIKES = { empty: 5, campfire: 4, chest: 2, combat: 1, npc: 0, shop: -1, ghost: -6 }; // ela te quer vivo, não forte
+const ROOM_TRUTH = { lens: 'algo que é seu', boss: 'o guardião da passagem', combat: 'perigo', chest: 'um baú', campfire: 'fogueira', shop: 'loja', npc: 'alguém', ghost: 'um eco', empty: 'nada' };
+const VOICE_LIKES = { lens: 7, boss: 0, empty: 5, campfire: 4, chest: 2, combat: 1, npc: 0, shop: -1, ghost: -6 }; // ela te quer vivo, não forte
 const HINTS = ['Não confie nele.', 'Escolha os piores caminhos. Ele costuma ajudar.', 'Ele precisa que você respire. Não que seja forte.',
   'A Lente não mente. Mas também não diz a verdade.', 'No trono, não pegue nada.', 'Ele também caiu um dia. Igual a você.'];
 const LAST_WORDS = ['Não confie nele.', 'Escolha os piores caminhos. Ele costuma ajudar.', 'A Lente erra.', 'Fique perto do fogo.', 'Não pegue nada no trono.'];
