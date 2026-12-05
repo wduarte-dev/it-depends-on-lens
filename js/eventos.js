@@ -20,7 +20,7 @@ const Evento = {
   // ----- os que ajudam -----
   LUTA_BOA: {
     alavanca: { ok: () => !!SPR.gfx_alavanca && C.kind !== 'ghost', async run() { // escondida no escuro: só quem passa a luz por ela vê
-      const st = $('stage'), lv = document.createElement('div'), x = pick([6 + Math.random() * 14, 80 + Math.random() * 12]), y = 18 + Math.random() * 40;
+      const st = $('camera') || $('stage'), lv = document.createElement('div'), x = pick([6 + Math.random() * 14, 80 + Math.random() * 12]), y = 18 + Math.random() * 40;
       lv.id = 'alavanca'; lv.style.cssText = `left:${x}%;top:${y}%;background-image:url(${SPR.gfx_alavanca})`; st.appendChild(lv);
       C.lever = 3; // some depois de 3 turnos se ninguém perceber
       lv.addEventListener('click', ev => { ev.stopPropagation(); if (!C || !C.lever) return; C.lever = 0; lv.classList.add('puxada'); C.leverPulled = true; Audio2.tone(180, .2, 'square', .05); }, { once: true });
