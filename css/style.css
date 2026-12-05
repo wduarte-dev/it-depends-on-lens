@@ -5,10 +5,12 @@
 
   /* Moldura 16:9 que cobre a tela: hotspots em % batem com a imagem em qualquer proporção */
   #frame { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
-  #camera { position: absolute; inset: 0; transform-origin: 50% 50%; }
+  #camera { position: absolute; inset: 0; transform-origin: 50% 50%; } /* sem will-change: o zoom da corrida (até ~3,9x) precisa re-rasterizar nítido */
 
-  .scene { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .6s ease; }
-  .scene.active { opacity: 1; pointer-events: auto; }
+  /* cena inativa: some de vez depois do fade (não é pintada nem guardada como camada) e congela as animações de dentro */
+  .scene { position: absolute; inset: 0; opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .6s ease, visibility 0s linear .6s; }
+  .scene.active { opacity: 1; pointer-events: auto; visibility: visible; transition: opacity .6s ease; }
+  .scene:not(.active) * { animation-play-state: paused !important; }
   .layer-img, .layer-svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 
   /* Encruzilhada procedural */
@@ -38,7 +40,7 @@
   /* GFX por cima da cena: fundo branco = multiply, fundo preto = screen */
   #gfx { position: absolute; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
   #gfx img { position: absolute; width: 46%; left: 27%; top: 8%; opacity: 0; transition: opacity .1s, transform .35s ease-out; }
-  #hand-idle { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; z-index: 5; opacity: 0; transition: opacity .25s; filter: brightness(1.05) contrast(1.05); }
+  #hand-idle { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; z-index: 5; opacity: 0; transition: opacity .25s; filter: brightness(1.05) contrast(1.05); will-change: transform; } /* camada própria: o balanço da mão não repinta a cena */
   #hand-idle.on { opacity: 1; }
   #item-pop { position: absolute; left: 50%; top: 34%; width: 15vmin; height: 15vmin; margin-left: -7.5vmin; background-size: 400% 200%; z-index: 7; pointer-events: none; filter: drop-shadow(0 0 18px rgba(255,220,150,.55)); animation: itemFloat 2.4s ease-in-out infinite; }
   @keyframes itemFloat { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-8%) } }
@@ -103,14 +105,18 @@
   .hotspot:hover .hl { color: rgba(242,236,220,.92); }
 
   /* Camadas de atmosfera */
-  #lighter-mask { position: absolute; inset: 0; pointer-events: none; z-index: 20; transition: opacity .9s ease;
-    background: radial-gradient(circle var(--r, 44vmax) at var(--mx,50%) var(--my,50%), rgba(255,190,110,.05) 0%, rgba(10,8,6,.32) 46%, rgba(0,0,0,.9) 84%, rgba(0,0,0,.985) 100%); }
+  /* Luz do isqueiro: o gradiente vive em #lm (quadrado grande, pintado uma vez) e só se move/escala por transform (ver Light em visual.js).
+     Antes o gradiente era repintado na tela inteira a cada frame. */
+  #lighter-mask { position: absolute; inset: 0; pointer-events: none; z-index: 20; transition: opacity .9s ease; overflow: hidden; }
+  #lm { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; will-change: transform; }
   #hurt-vignette { position: absolute; inset: 0; pointer-events: none; z-index: 21; opacity: 0; transition: opacity 1s;
     background: radial-gradient(ellipse at center, transparent 45%, rgba(120,0,0,.55) 100%); }
-  #grain { position: absolute; inset: 0; pointer-events: none; z-index: 22; opacity: .13;
+  /* grão: mesmo padrão e mesmos saltos de antes, mas movido por transform (compositor) num quadro 80px maior que a tela,
+     em vez de animar background-position (que repintava a tela inteira ~30x por segundo) */
+  #grain { position: absolute; inset: -80px; pointer-events: none; z-index: 22; opacity: .13; will-change: transform;
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .6  0 0 0 0 .58  0 0 0 0 .55  0 0 0 .9 0'/></filter><rect width='180' height='180' filter='url(%23n)'/></svg>");
     animation: grain .5s steps(4) infinite; }
-  @keyframes grain { 0% { background-position: 0 0; } 25% { background-position: -60px 40px; } 50% { background-position: 50px -70px; } 75% { background-position: -30px -20px; } }
+  @keyframes grain { 0% { transform: translate(0, 0); } 25% { transform: translate(-60px, 40px); } 50% { transform: translate(50px, -70px); } 75% { transform: translate(-30px, -20px); } }
   #dust { position: absolute; inset: 0; pointer-events: none; z-index: 23; }
   #fx-flash { position: absolute; inset: 0; opacity: 0; pointer-events: none; z-index: 25; transition: opacity .35s; }
   #blackout { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 30; transition: opacity .45s; }
@@ -158,7 +164,8 @@
   /* Título */
   #title-ver { position: absolute; right: 14px; bottom: 10px; font-size: 11px; letter-spacing: 2px; color: #7a6a55; opacity: .55; pointer-events: none; }
   #title { position: fixed; inset: 0; z-index: 80; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; cursor: pointer; transition: opacity 1.4s; }
-  #title.gone { opacity: 0; pointer-events: none; }
+  #title.gone { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 1.4s, visibility 0s linear 1.4s; } /* some de vez depois do fade */
+  #title.gone * { animation-play-state: paused; }
   #title h1 { font-family: Georgia, serif; font-weight: normal; font-size: clamp(26px, 5vw, 54px); letter-spacing: 6px; color: #d9cfb8; text-shadow: 0 0 22px rgba(255,120,60,.18); }
   #title h1 em { color: #c0141a; font-style: normal; text-shadow: 0 0 18px rgba(255,30,30,.5); }
   #title p { font-size: 12px; letter-spacing: 3px; color: rgba(210,200,180,.55); animation: pulse 2.4s infinite; }
@@ -279,7 +286,9 @@ html, body { touch-action: manipulation; overscroll-behavior: none; -webkit-tap-
 
 #stage[data-biome="inundado"] :is(.panel-img, #fork-img, #room-img, #img-bau, #scene-campfire .layer-img, #pose-bg, #scene-rat .pose) { filter: hue-rotate(175deg) saturate(1.3) contrast(1.08) brightness(.9); }
 #stage[data-biome="inundado"] #biome-tint { opacity: 1; background: linear-gradient(to bottom, rgba(10,35,70,.34), rgba(20,75,120,.26) 55%, rgba(8,28,55,.55)); }
-#stage[data-biome="inundado"] #biome-fx { opacity: .18; mix-blend-mode: screen; background: repeating-linear-gradient(174deg, rgba(120,205,255,.18) 0 3px, transparent 3px 26px), repeating-linear-gradient(6deg, rgba(90,175,235,.14) 0 2px, transparent 2px 34px); filter: blur(1.5px); animation: waterCaustic 7s ease-in-out infinite alternate; }
+/* água: o desfoque fica no ::before (aplicado uma vez, na pintura) em vez de no elemento animado (o compositor desfocava a tela inteira a cada frame) */
+#stage[data-biome="inundado"] #biome-fx { opacity: .18; mix-blend-mode: screen; animation: waterCaustic 7s ease-in-out infinite alternate; }
+#stage[data-biome="inundado"] #biome-fx::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(174deg, rgba(120,205,255,.18) 0 3px, transparent 3px 26px), repeating-linear-gradient(6deg, rgba(90,175,235,.14) 0 2px, transparent 2px 34px); filter: blur(1.5px); }
 @keyframes waterCaustic { 0% { transform: translate(-1.5%, 0) skewX(-1.5deg); opacity: .15; } 100% { transform: translate(1.5%, 2%) skewX(1.5deg); opacity: .23; } }
 
 #stage[data-biome="magico"] :is(.panel-img, #fork-img, #room-img, #img-bau, #scene-campfire .layer-img, #pose-bg, #scene-rat .pose) { filter: hue-rotate(245deg) saturate(1.35) contrast(1.06) brightness(1); }
