@@ -111,6 +111,7 @@ const Combat = {
     const kind = def.kind || 'rat';
     let baseDmg = def.dmg != null ? def.dmg : WEAPONS[def.weapon].dmg;
     if (P.greedyCurse) baseDmg = n2(baseDmg * 1.22);
+    if (def.dmgMul) baseDmg = n2(baseDmg * def.dmgMul);
     C = { ...def, kind, active: true, useImgs: false, codeAnim: false, imgFilter: '', imgBase: 1, maxHp: def.hp, baseDmg, dmg: baseDmg, plyrDmg: Game.pDmg(), ea: '1', state: 0, reaction: 0, hist: Profile.seedHist(), eHist: [],
       nm: def.nm || ({ rat: def.name === 'Ratazana' ? 'a ratazana' : 'o rato', bat: 'o morcego', goblin: 'o goblin', orc: 'o orc' }[kind] || 'o eco'), after: [], bleed: 0, stunned: !!def.preStun,
       antiDodge: 0, charge: 0, statusCount: 0, mem: {}, turn: 0,
@@ -256,7 +257,7 @@ const Combat = {
       AI.read(pa);
       if (P.hp <= 0) continue;
       const r = await this.resolve(pa);
-      if (r === 'flee') { C.active = false; Text.auto = false; Mem.hide(); this.cleanupFx(); return 'flee'; }
+      if (r === 'flee') { C.active = false; $('stage').classList.remove('patrol'); Text.auto = false; Mem.hide(); this.cleanupFx(); return 'flee'; }
     }
   },
   async clue(t) { Text.auto = true; await narr(t); Text.auto = false; }, // a pista aparece junto com as opções (sem esperar clique); o resto da luta espera
@@ -356,7 +357,7 @@ const Combat = {
     enxame_idle: [[38, 10, 62, 88], [50, 40, 4.5]], caranguejo_idle: [[12, 15, 88, 80], [50, 52, 4.5]], faminto_idle: [[28, 10, 74, 88], [50, 65, 5.5]], rainha_aranha_idle: [[25, 15, 78, 85], [50, 25, 4.5]],
     capataz_idle: [[30, 8, 70, 88], [50, 15, 4.5]], guardiao_idle: [[28, 10, 80, 88], [50, 45, 3.5]], eco_faminto_idle: [[35, 5, 68, 88], [50, 40, 4.5]], bau_mimico: [[38, 40, 64, 88], [47, 72, 4.5]],
     cego_lamparina_idle: [[38, 10, 62, 93], [50, 18, 4.5]], espelho_vivo_idle: [[36, 8, 64, 88], [50, 36, 4.5]], afogado_mare_idle: [[34, 10, 66, 88], [50, 24, 4.5]],
-    sino_brasa_idle: [[26, 8, 74, 88], [50, 46, 5]], gigante_fungo_idle: [[22, 6, 78, 92], [64, 20, 5]]
+    sino_brasa_idle: [[26, 8, 74, 88], [50, 46, 5]], carrasco_idle: [[34, 6, 64, 94], [50, 12, 4.5]], gigante_fungo_idle: [[22, 6, 78, 92], [64, 20, 5]]
   },
   bodyBox() { // [corpo, ponto fraco] da criatura atual, em % da imagem
     const sp = C && C.useImgs && this.spriteFiles(C), base = sp ? sp.idle.split('/').pop().replace(/\.\w+$/, '') : '';
@@ -422,6 +423,8 @@ const Combat = {
         if (ea === '1') { this.setPose('attack'); this.hurtPlayer(1); msg = `Você fere o Sininho (-${C.plyrDmg}), mas o Colosso te acerta em troca!`; }
         else msg = `Você corta o Sininho no ombro do gigante! (HP dele: ${n2(C.impHp)})`;
       }
+    } else if (pa === '5' && C.special === 'hunter') { // fugir do carrasco SEMPRE dá certo... e cobra depois
+      Audio2.step(85); await Carrasco.fled(); return 'flee';
     } else if (pa === '5') {
       if (chance(CFG.fleeChance + (hasItem('dados') ? .2 : 0))) { Audio2.step(85); await narr('Você desliza pelas sombras e escapa!'); return 'flee'; }
       this.setPose('attack'); this.hurtPlayer(1.5);
@@ -506,6 +509,9 @@ const Combat = {
     if (sp === 'shadow' && P.vela) await narr('A vela preta não deixa ela se esconder. Você vê a sombra inteira.');
     else if (sp === 'shadow' && P.perception < 3) await narr('Você sente que tem algo aqui. Mas a Lente ainda não é afiada o bastante pra ver. (percepção < 3)');
     if (sp === 'nofist' && P.weapon === 'Soco') await narr('Piche vivo. Bater nisso com a mão nua não vai dar certo.');
+    if (sp === 'hunter') { const st = $('stage'); st.classList.add('patrol');
+      await narr(def.hunt ? 'Ele não anda mais de um lado pro outro. Agora ele só olha pra você.' : 'Ele anda de um lado pro outro, sem pressa. Dizem que fugir dele é fácil. *Dizem.*');
+      st.classList.remove('patrol'); }
     if (sp === 'lightfight') await narr('Ele é cego, mas escuta a chama e enxerga o calor do isqueiro. Apagar o fogo vira o jogo.');
     if (sp === 'mirror') await narr('Ele não pensa antes de agir: copia exatamente a ação que você usou no turno anterior.');
     if (sp === 'tide') await narr('A água sobe a cada turno. Fique de olho no ar — e tome fôlego antes de afogar.');

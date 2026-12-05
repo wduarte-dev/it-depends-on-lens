@@ -45,6 +45,7 @@ const Voz = {
     { c: 'luta', w: 6, p: .8, if: f => f.killedMe >= 2, L: f => [`${cap(f.nm)} de novo. Já te matou ${f.killedMe} vezes. Ele lembra do gosto.`, `Esse aí te conhece, ${f.name}. ${f.killedMe} vezes.`] },
     { c: 'luta', w: 4, p: .35, if: f => f.hp < .35, L: () => ['Com esse sangue todo pra fora? Que corajoso.', 'Você mal fica de pé. Ele percebe.'] },
     { c: 'luta', w: 3, p: .25, if: f => f.kSp >= 6, L: f => [`Você já derrubou ${f.kSp} desses. Ele sabe. Olha como treme.`] },
+    { c: 'luta', w: 9, p: .9, if: f => f.k === 'carrasco' && f.first, L: () => ['Esse aí... era um de nós. Agora ele cuida de quem foge. Pode fugir, se quiser ver.', 'Não foge dele. Sério. Dessa vez eu tô falando sério.'] },
     // --- vitória
     { c: 'vitoria', w: 7, p: .8, if: f => f.first && f.hp > .7, L: f => [`Primeira vez contra ${f.art} e quase nem arranhou. Hm.`, 'Hm. Você aprende rápido. Isso me preocupa.'] },
     { c: 'vitoria', w: 6, p: .7, if: f => f.hp < .2, L: () => ['Por um fio. Literalmente.', 'Você ganhou. Mas olha o seu estado.', 'Vivo. Por pouco. Eu quase comemorei antes.'] },
@@ -79,6 +80,9 @@ const Voz = {
     { c: 'evento', w: 4, p: .5, if: f => f.k === 'gas', L: () => ['Respira pela boca não. Isso. Agora tosse.', 'Gás. Mata devagar. Meu jeito preferido.'] },
     { c: 'evento', w: 5, p: .8, if: f => f.k === 'alavanca', L: () => ['...Quem te mostrou essa alavanca? Eu não mostrei.', 'Olhos atentos. Eu não gosto de olhos atentos.', 'Hmpf. Sorte de quem olha pros cantos.'] },
     { c: 'evento', w: 4, p: .5, if: f => ['fonte', 'mochila', 'brisa', 'estalactite'].includes(f.k), L: () => ['Hm. Até a caverna fica com pena de você às vezes.', 'Não se acostuma.', 'Isso não fui eu.'] },
+    { c: 'evento', w: 6, p: .9, if: f => f.k === 'cacado', L: f => ['Ah, não. Você fugiu *dele*? Ninguém foge dele duas vezes.', `Corre, ${f.name}. Corre bastante. Não vai adiantar.`, 'Ele cuidava de quem fugia da mina. Ainda cuida.'] },
+    { c: 'evento', w: 6, p: .9, if: f => f.k === 'alcancado', L: () => ['Eu avisei. Ele sempre alcança.', 'Agora sim. Sem porta, sem corrida. Só vocês dois.'] },
+    { c: 'evento', w: 6, p: .8, if: f => f.k === 'despiste', L: () => ['Comprou o carrasco com a caveira? Eu podia ter feito de graça. Se você pedisse com educação.', 'A caveira e os amigos dela. Ela vai te cobrar mais caro um dia.'] },
     { c: 'evento', w: 1, p: .35, if: () => true, L: () => ['A caverna está acordada hoje.', 'Ela mexe com você porque gosta. Igual eu.'] },
     // --- morte (ela comenta a SUA história, não uma frase solta)
     { c: 'morte', w: 8, p: .9, if: f => f.rec, L: f => [`Profundidade ${f.depth}. Seu recorde. Que pena terminar justo no melhor dia.`, 'Nunca você tinha chegado tão longe. Eu quase deixei.'] },

@@ -62,7 +62,7 @@ const Game = {
     const eyes = [0, 1, 2, 3].map(i => `<span class="eye ${i < P.perception ? 'on' : ''}"></span>`).join('');
     const bName = typeof BIOMES !== 'undefined' && BIOMES[Biome.current()] ? BIOMES[Biome.current()].name : '';
     $('hud').innerHTML = `TENTATIVA <span class="v">#${P.run}</span> · PROF. <span class="v">${P.depth}/${CFG.throneDepth}</span>${bName ? ` · <span class="v biome-tag">${bName.toUpperCase()}</span>` : ''} · PERCEPÇÃO ${eyes}<br>` +
-      `LENTE: <span class="v">${P.hasLens ? 'SIM' : '—'}</span> · ARMA: <span class="v">${P.weapon}</span> · XP: <span class="v">${n2(P.xp)}</span>` + this.trail();
+      `LENTE: <span class="v">${P.hasLens ? 'SIM' : '—'}</span> · ARMA: <span class="v">${P.weapon}</span> · XP: <span class="v">${n2(P.xp)}</span>` + (P.hunted ? ` <span id="hunted">CAÇADO ${'☠'.repeat(Math.max(1, 4 - P.hunted.n))}</span>` : '') + this.trail();
     const fr = Math.max(0, P.hp) / P.hpmax; // vida escondida: só o corpo avisa
     $('hurt-vignette').style.opacity = fr < .5 ? ((.5 - fr) * 1.8).toFixed(2) : 0;
     Audio2.heartbeat(fr < .4 && fr > 0 ? 1 + (.4 - fr) * 3 : 0);
@@ -344,6 +344,7 @@ const Game = {
   async crossroads(plan) {
     if (!plan) {
       Saves.checkpoint(); // save automático: CONTINUAR volta aqui
+      if (P.hunted && (await Carrasco.tick())) return; // o carrasco te alcançou
       if (P.depth + 1 >= CFG.throneDepth) return this.throneApproach();
       plan = this.planCross();
       await goScene(plan.img ? 'fork' : 'cross', () => this.renderCross(plan));
@@ -353,7 +354,7 @@ const Game = {
       const en = CFG.enemies[plan.gate.key];
       await narr(pick(['Todas as entradas cheiram igual. Dão no mesmo lugar.', 'Os túneis se juntam lá na frente. Algo grande respira no ponto onde eles se encontram.', 'Não importa a porta. Alguém guarda a passagem pro que vem depois.']));
       await voice(pick([`${cap(en.nm)} guarda a descida. Não tem volta, ${P.name}.`, `Ouviu? É ${en.nm}. Ninguém passa sem pagar.`, 'Daqui pra baixo, só por cima do corpo dele. Ou do seu.']));
-    } else if (await Evento.cruz(plan), !(await Voz.cross(plan))) { await AI.crossLines(plan); await Voz.flush(); } // silêncio do 'cala a boca' / humor + lembranças / comentário da trajetória
+    } else if (await Evento.cruz(plan), await Carrasco.warn(), !(await Voz.cross(plan))) { await AI.crossLines(plan); await Voz.flush(); } // silêncio do 'cala a boca' / humor + lembranças / comentário da trajetória
     if (P.depth === 9 && P.hasLens && P.perception < 3) { P.perception = 3; this.hud(); await narr('Seus olhos se acostumam ao escuro. A Lente parece mais nítida.'); }
     const anyGlow = plan.ents.some(e => e.glow);
     if (anyGlow && !P.toldGlow && Memory.once('dicaBrilho')) { P.toldGlow = true; await voice('Vermelho é conflito. Amarelo é comércio. *Provavelmente.*'); }
@@ -442,7 +443,7 @@ const Game = {
       let key = P.ratKey || 'rat';
       if (P.metRat) {
         const dd = Math.max(1, P.depth + AI.depthShift()); // diretor: às vezes bichos de uma profundidade acima/abaixo
-        let pool = Object.entries(CFG.enemies).filter(([k, en]) => en.w > 0 && dd >= en.minDepth && dd <= (en.maxDepth || 99));
+        let pool = Object.entries(CFG.enemies).filter(([k, en]) => en.w > 0 && (k !== 'carrasco' || (Carrasco.can() && !P.hunted)) && dd >= en.minDepth && dd <= (en.maxDepth || 99));
         if (!pool.length) pool = Object.entries(CFG.enemies).filter(([k, en]) => en.w > 0 && !en.boss);
         const bio = typeof Biome !== 'undefined' ? Biome.current() : 'pedra';
         const ww = pool.map(([k, en]) => en.w * ((en.biomes || []).includes(bio) ? 3 : 1) * (k === 'rainha_aranha' && P.tookEgg ? 8 : 1));

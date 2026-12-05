@@ -126,7 +126,8 @@ const Shop = {
     Mus.mood = 'loja';
     await goScene('room', () => roomSet('mercador', null, () => Draw.merchantFig()));
     Audio2.tone(392, .5, 'triangle', .04, true);
-    await Text.say('MERCADOR', 'Ah. Alguém respirando. Eu aceito o que você aprendeu aqui embaixo. Experiência é a única moeda que não apodrece.');
+    if (P.hunted) await Carrasco.shop(); // fugiu do carrasco: o mercador conhece ele
+    else await Text.say('MERCADOR', 'Ah. Alguém respirando. Eu aceito o que você aprendeu aqui embaixo. Experiência é a única moeda que não apodrece.');
     const act2 = Memory.data.deaths.length >= 2 || (Memory.data.pages || []).length >= 1;
     if (act2 && !P.brandt && chance(.55)) {
       P.brandt = true;
