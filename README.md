@@ -32,6 +32,7 @@ Roguelike de escolhas numa mina amaldiçoada, no navegador. Uma Voz te guia até
 - `CFG` em `js/config.js` concentra o balanceamento (`player.power`, armas, inimigos, pesos das salas).
 - Botão **DEV** pula pra qualquer cena (seletor "ir para…" tem todos os inimigos e salas ★). **APAGAR MEMÓRIA** zera o save.
 - `?turbo` na URL acelera tudo 30x (usado pelos robôs).
+- **Robô geral (sem servidor):** `node tools/robo/geral.js` roda tudo: sintaxe, arquivos (index, lista offline do sw.js, assets.json), dados x arquivos (sprites, recortes, mãos, armas), telas em PC/celular, todas as cenas do DEV, saves, finais, brecha e um bot de 90 s que acusa travamento. `--rapido` pula o bot, `--so=cenas,saves` escolhe fases, `--filtro=ghost` filtra cenas. Sai com código 1 se algo falhar e mostra arquivo:linha do erro.
 - Testes (com `python3 -m http.server 8765` rodando; Playwright):
   - `node tools/test_rooms.js` passa por todas as salas, inimigos e cenas.
   - `node tools/test_endings.js` confere A Saída, O Nome (com e sem páginas) e o pós-créditos.
