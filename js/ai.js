@@ -110,7 +110,7 @@ const AI = {
 
   // nêmesis aparece na sala de luta (game.js room)
   pickNemesis() {
-    const n = this.d().nemesis; if (!n || !P.metRat || P.metNem || P.depth < (n.depth || 1) - 1 || !chance(.3) || !CFG.enemies[n.key] || !(CFG.enemies[n.key].w > 0)) return null;
+    const n = this.d().nemesis; if (!n || !P.metRat || P.metNem || P.depth < (n.depth || 1) - 1 || !chance(.3) || !CFG.enemies[n.key] || !(CFG.enemies[n.key].w > 0) || CFG.enemies[n.key].boss) { if (n && CFG.enemies[n.key] && CFG.enemies[n.key].boss) { this.d().nemesis = null; Memory.save(); } return null; } // save antigo com chefe de nêmesis: limpa
     P.metNem = true; return n.key;
   },
   start(def) { // logo depois de criar C
@@ -185,7 +185,7 @@ const AI = {
   cooled(key) { const r = (this.d().cool || {})[key]; return r != null && P.run - r <= 2; },
   async won() {
     const m = this.d(); if (C.key) this.sp(C.key).k++;
-    if (C.key && !C.boss) { m.cool = m.cool || {}; m.cool[C.key] = P.run; Memory.save(); }
+    if (C.key && !C.gate && (CFG.enemies[C.key] || {}).w > 0) { m.cool = m.cool || {}; m.cool[C.key] = P.run; Memory.save(); } // chefe que anda solto (capataz, rainha...) também esfria; o chefe do portão não
     const sk = C.key ? this.sp(C.key).k : 9;
     this.bump(P.hp / P.hpmax > .7 ? .06 : P.hp / P.hpmax < .3 ? -.03 : .01);
     if (C.nemesis) {
