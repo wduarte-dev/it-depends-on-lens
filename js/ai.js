@@ -179,8 +179,11 @@ const AI = {
     else if ((CFG.enemies[key] || {}).w > 0 && (!C.boss || chance(.5))) m.nemesis = { key, name: pick(this.EPITHETS), scar: pick(['o seu sangue seco na boca', 'um pedaço da sua roupa preso nos dentes', 'a marca da sua arma no rosto', 'um olho fechado pela sua última pancada']), move: C.ea, kills: 1, run: P.run, depth: P.depth, temper: C.temper };
     Memory.save();
   },
+  // bicho morto some do sorteio na mesma run e nas 2 seguintes; volta a partir da 3ª (bosses fora: o portão depende deles)
+  cooled(key) { const r = (this.d().cool || {})[key]; return r != null && P.run - r <= 2; },
   async won() {
     const m = this.d(); if (C.key) this.sp(C.key).k++;
+    if (C.key && !C.boss) { m.cool = m.cool || {}; m.cool[C.key] = P.run; Memory.save(); }
     const sk = C.key ? this.sp(C.key).k : 9;
     this.bump(P.hp / P.hpmax > .7 ? .06 : P.hp / P.hpmax < .3 ? -.03 : .01);
     if (C.nemesis) {
