@@ -342,7 +342,14 @@ const Game = {
       plan.ents.forEach((e, i) => { const g = $('ent-' + i); if (e.glow) g.classList.add(e.glow); if (e.echo) g.classList.add('echo'); });
     }
   },
+  // Rede de segurança: dano fora de combate (veneno, armadilha, queda, explosão...) nem sempre chamava survive() e o HP ficava
+  // negativo sem morrer (e o save gravava assim). Toda sala termina numa encruzilhada, então a checagem mora aqui; vale também pra save antigo.
+  async guard() {
+    if (!P || P.dead || P.hp > 0) return true;
+    return survive(`Ferimentos, profundidade ${P.depth}`);
+  },
   async crossroads(plan) {
+    if (!(await this.guard())) return;
     if (!plan) {
       Saves.checkpoint(); // save automático: CONTINUAR volta aqui
       if (P.hunted && (await Carrasco.tick())) return; // o carrasco te alcançou
