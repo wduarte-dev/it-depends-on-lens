@@ -3,6 +3,8 @@
 // Voz: mentira estratégica (bandit), humor, lembranças específicas, diretor invisível.
 // Inimigos: nêmesis, memória da espécie, temperamento individual, blefe adaptativo.
 const AI = {
+  // false = matar/morrer NÃO deixa os bichos mais fortes (nêmesis x1.25 por morte; diretor puxando bichos de profundidade acima). true = comportamento antigo.
+  SCALE: false,
   d() {
     const m = Memory.data;
     m.species = m.species || {}; m.log = m.log || []; m.reads = m.reads || { hit: 0, miss: 0 }; m.dir = m.dir || { t: .5 };
@@ -23,7 +25,7 @@ const AI = {
     else if (t > .62) { w.combat *= 1.25; w.special *= 1.2; w.campfire *= .7; w.chest *= .85; }
     return w;
   },
-  depthShift() { const t = this.tension(); return t > .78 ? 1 : t < .2 ? -1 : 0; }, // bichos de uma profundidade acima/abaixo
+  depthShift() { const t = this.tension(); return t > .78 && this.SCALE ? 1 : t < .2 ? -1 : 0; }, // bichos de uma profundidade acima (só com SCALE) / abaixo
 
   // ================= HUMOR DA VOZ =================
   MOODS: {
@@ -123,7 +125,7 @@ const AI = {
     // nêmesis
     const n = m.nemesis;
     if (def.nemesis && n && n.key === C.key) {
-      const mul = 1 + .25 * n.kills; C.nemesis = n;
+      const mul = this.SCALE ? 1 + .25 * n.kills : 1; C.nemesis = n; // sem SCALE, a nêmesis volta com o mesmo HP/dano (só o nome e a jogada que te matou)
       C.hp = C.maxHp = n2(C.hp * mul); C.dmg = C.baseDmg = n2(C.dmg * mul);
       C.name = `${def.name} "${n.name}"`; C.temper = n.temper || C.temper; C.nemMove = n.move;
     }

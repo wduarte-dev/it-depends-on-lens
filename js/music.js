@@ -8,6 +8,7 @@ const Mus = {
   LAYER: ['pedra', 'catacumba', 'inundado', 'fungo', 'magico', 'infernal', 'trono'],
   LEVEL: { luta: .5, chefe: .55, titulo: .48, morte: .6 },
   ctx: null, cur: null, mood: null, meta: null, dead: new Set(), last: {}, parked: {}, vol: 1,
+  cache: {}, inq: new Set(), q: [], busy: 0, bytes: 0, CAP: 90e6, warmed: false, // pré-carga em memória (blob)
   canOgg: !!new Audio().canPlayType('audio/ogg; codecs="vorbis"'),
   init() {
     if (location.protocol.startsWith('http')) fetch('mus/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
@@ -19,6 +20,23 @@ const Mus = {
     return n + '.mp3'; // do disco (file://): tenta pelo nome
   },
   info(f) { return (this.meta && this.meta[f]) || {}; },
+  // Pré-carga: baixa as faixas INTEIRAS pra memória antes de precisar (sem streaming/Range, que travava a música). Ordem: o que toca agora,
+  // título, luta/chefe/fogueira, camadas a partir da atual; o resto por último. Até CAP bytes; o que não coube continua em streaming.
+  url(f) { return this.cache[f] || 'mus/' + f; },
+  warm() {
+    if (!this.meta || !location.protocol.startsWith('http')) return;
+    const bio = typeof Biome !== 'undefined' && P && P.depth ? Biome.current() : 'pedra', L = this.LAYER, i = Math.max(0, L.indexOf(bio));
+    const ctxs = [this.ctx, 'titulo', 'luta_' + bio, 'luta', 'chefe', 'fogueira', ...L.slice(i).concat(L.slice(0, i)).flatMap(l => [l, 'luta_' + l])].filter(Boolean);
+    const want = new Set(); ctxs.forEach(c => this.one(c).forEach(n => want.add(this.file(n)))); Object.keys(this.meta).forEach(f => want.add(f));
+    this.q = [...want].filter(f => f && !this.cache[f] && !this.inq.has(f)); this.pump();
+  },
+  pump() {
+    while (this.busy < 2 && this.q.length && this.bytes < this.CAP) {
+      const f = this.q.shift(); this.inq.add(f); this.busy++;
+      fetch('mus/' + f).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { this.cache[f] = URL.createObjectURL(b); this.bytes += b.size; })
+        .catch(() => {}).finally(() => { this.busy--; this.pump(); });
+    }
+  },
   one(ctx) { return [ctx, ...[1, 2, 3, 4, 5, 6].map(i => ctx + '_' + i)].filter(n => !this.dead.has(n) && this.file(n)); },
   // luta da camada / tema do chefe EMPILHAM com as gerais: o específico entra 2x no baralho (aparece mais), as gerais continuam tocando
   cands(ctx) { const m = /^(luta|chefe)_[a-z]/.test(ctx) && ctx.split('_')[0]; if (!m) return this.one(ctx); const own = this.one(ctx); return own.length ? [...own, ...own.map(n => n + '#2'), ...this.one(m)] : this.one(m); },
@@ -59,7 +77,7 @@ const Mus = {
   mk(ctx, same) { // same = repete essa faixa (luta: a música só troca ENTRE batalhas)
     const c = this.cands(ctx); if (!c.length) return null;
     const n = same || this.next(ctx, c).replace('#2', ''), f = this.file(n); this.last[ctx] = n;
-    const a = new Audio('mus/' + f); a.preload = 'auto';
+    const a = new Audio(this.url(f)); a.preload = 'auto';
     const t = { a, f, n, ctx, one: this.ONESHOT.includes(ctx), g: null };
     if (Audio2.ctx && location.protocol.startsWith('http')) {
       try { const s = Audio2.ctx.createMediaElementSource(a); t.g = Audio2.ctx.createGain(); t.g.gain.value = 0; s.connect(t.g).connect(Audio2.master); } catch (e) { t.g = null; }
@@ -85,7 +103,7 @@ const Mus = {
     else if (t.a.paused) t.a.play().catch(() => {});
   },
   // --- troca de contexto (luta, loja, camada...) ---
-  tick() { const w = this.want(); if (w && w !== this.ctx) { const from = this.ctx; this.ctx = w; this.go(w, this.xfBetween(from, w)); } },
+  tick() { const w = this.want(); if (w && !this.warmed) { this.warmed = true; this.warm(); } if (w && w !== this.ctx) { const from = this.ctx; this.ctx = w; this.go(w, this.xfBetween(from, w)); } },
   xfBetween(a, b) { if (/^(luta|chefe)/.test(b)) return 1.2; if (this.ONESHOT.includes(b)) return 1.5; if (/^(luta|chefe)/.test(a || '')) return 3; return 3.5; },
   go(ctx, xf) {
     const old = this.cur;
@@ -94,7 +112,7 @@ const Mus = {
     if (pk && Date.now() - pk.at < 150000 && !pk.t.a.ended && pk.t.a.duration - pk.t.a.currentTime > 12) t = pk.t; // volta de onde parou
     else t = this.mk(ctx);
     if (t) { t.nx = false; this.ramp(t, this.level(ctx), xf); }
-    this.cur = t; this.duck(!!t);
+    this.cur = t; this.duck(!!t); this.warm(); // contexto novo: reordena a pré-carga
   },
   // --- emenda: perto do fim, a próxima faixa do mesmo contexto entra por baixo da cauda desta ---
   watch() {
