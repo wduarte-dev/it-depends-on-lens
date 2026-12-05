@@ -12,6 +12,7 @@ const Combat = {
   // bichos só-idle com recorte (img/<k>_cut.webp + <k>_fundo.jpg, gerados por tools/sprites/separar.py): o fundo fica parado e só o bicho mexe
   CUTS: new Set('afogado aranha bispo cao capataz caranguejo carnical centopeia cultista eco_faminto enxame esqueleto faminto guardiao imitador lagarto limo mineiro olho rainha_aranha ratazana sanguessuga sapo sombra toupeira verme'.split(' ')),
   cleanupFx() {
+    const lv = document.getElementById('alavanca'); if (lv) lv.remove();
     ['scene-rat', 'scene-room'].forEach(id => { const s = $(id); if (s) s.classList.remove('dark-fight', 'ember-warm', 'ember-hot', 'ember-cracked'); });
     const to = $('tide-overlay'); if (to) to.style.height = '0%';
     const db = $('duo-badge'); if (db) db.classList.remove('on', 'stun', 'rage');
@@ -172,6 +173,9 @@ const Combat = {
       if (C.hp > 0 && C.bleed > 0) { C.bleed--; C.hp = n2(C.hp - .35); this.blood(); GFX.pop('gfx_sangue_2', 'mul', { size: 30, hold: 160 }); await narr(`${cap(C.nm)} perde sangue. (-0.35)`); }
       if (C.hp <= 0) return this.win();
       if (await AI.flee()) { this.cleanupFx(); return 'win'; }
+      await Evento.alavancaTurno(); if (C.hp <= 0) return this.win();
+      await Evento.luta(); // a caverna às vezes atrapalha (pedras fecham a fuga, isqueiro engasga)
+      if (C.blind && !--C.blind) { setLight(Game.lightR()); C.after.push('A chama do isqueiro volta a crescer.'); }
       this.updateReaction(); C.turn++; Mem.draw();
       if (C.special === 'lightfight' && C.dark) {
         C.darkTurns++;
@@ -233,11 +237,11 @@ const Combat = {
         const shown = C.shown = (C.special === 'ember' && C.heat === 2) || chance(bp) ? pick(['1', '2', '3'].filter(x => x !== C.ea)) : C.ea;
         await this.clue(`${C.name} ${pick((DIALOGUES[kind] || DIALOGUES.rat)[shown])}`
           + (C.special === 'ember' && C.heat === 2 ? '\n(O sino está incandescente! Esquiva perfeita ou provocação pode trincar o ferro.)' : '')
-          + (shown !== C.ea && (P.perfectLens || (P.perception >= 3 && chance(bl.lensSees))) ? '\n(A Lente treme. Ele está *fingindo*.)' : ''));
+          + (shown !== C.ea && !C.blind && (P.perfectLens || (P.perception >= 3 && chance(bl.lensSees))) ? '\n(A Lente treme. Ele está *fingindo*.)' : ''));
       }
       const opts = [
         { label: '[1] Atacar', id: '1', cls: 'danger' }, { label: '[2] Esquivar', id: '2' }, { label: '[3] Provocar', id: '3' },
-        { label: '[4] STATUS', id: '4' }, ...(C.boss ? [] : [{ label: '[5] Fugir', id: '5' }])
+        { label: '[4] STATUS', id: '4' }, ...(C.boss || C.noFlee ? [] : [{ label: '[5] Fugir', id: '5' }])
       ];
       if (P.bag.curativo) opts.push({ label: `[6] Curativo (${P.bag.curativo})`, id: '6' });
       if (C.charge >= 3) opts.push({ label: '[*] Ataque Imprevisível', id: '*', cls: 'special' });
@@ -462,7 +466,7 @@ const Combat = {
       C.antiDodge = 0; const Nm = cap(nm);
       const r = await this.parry();
       if (r === 'perfect') {
-        this.setPose('dodge'); stat('perfect'); vib([18, 40, 18]);
+        this.setPose('dodge'); stat('perfect'); C.perfects = (C.perfects || 0) + 1; vib([18, 40, 18]);
         if (C.special === 'ember' && C.heat === 2) { C.heat = -1; C.heatTurns = 0; this.updateEmberCss(); C.after.push('O sino racha com o choque térmico! A brecha está aberta pro golpe (3x dano)!'); }
         if (chance(Math.min(.95, this.pReact() + .35))) { this.hurtEnemy(1.5); msg = `*Esquiva perfeita!* ${Nm} acerta o vazio e você revida antes que ele se recomponha!`; }
         else { Audio2.tone(150, .25, 'sine', .06); msg = `*Esquiva perfeita!* ${Nm} passa raspando por você.`; }

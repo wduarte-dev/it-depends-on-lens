@@ -211,7 +211,7 @@ const SPRITE_EXTRA = [
   ...['agua', 'boca', 'costelas', 'desabada', 'escada', 'fenda', 'grade', 'maos', 'olhos', 'poco', 'porta', 'raizes', 'rosto', 'runas', 'teias', 'velas'].map(e => 'entrada_' + e),
   'cat_ossario', 'cat_tumba', 'cat_grade', 'cat_sarcofago', 'cat_buraco', 'cat_capela', 'fun_cogumelos', 'fun_casulo', 'fun_lago', 'fun_raiz', 'fun_esporos', 'fun_garganta', 'entrada_trilho', 'entrada_elevador', 'entrada_cordas', 'cat_nicho', 'cat_estatuas', 'cat_velario', 'fun_ninho', 'fun_olhos', 'fun_cachoeira',
   'gfx_sangue_1', 'gfx_rachadura', 'gfx_tinta', 'gfx_maos', 'gfx_rosto', 'gfx_ossos', 'gfx_fumaca', 'gfx_nevoa', 'gfx_chama', 'gfx_olhos', 'gfx_lente',
-  'gfx_impacto', 'gfx_garras', 'gfx_sangue_2', 'gfx_faiscas', 'gfx_poeira', 'bau_mimico', 'bau_mimico_aberto',
+  'gfx_alavanca', 'gfx_impacto', 'gfx_garras', 'gfx_sangue_2', 'gfx_faiscas', 'gfx_poeira', 'bau_mimico', 'bau_mimico_aberto',
   ...['poco_desejos', 'altar', 'espelho', 'diario', 'cela', 'cogumelos', 'estatua', 'rio', 'ninho', 'armadilha', 'jogo', 'cadaver', 'cemiterio', 'forja', 'capela',
     'acampamento', 'saida_falsa', 'porta_selada', 'fonte', 'ponte', 'sino', 'roleta_coronel', 'fenda_viva', 'mae_ouro', 'gas_grisu', 'mesa_brandt', 'fogueira_falsa'].map(e => 'sala_' + e),
   'inu_comporta', 'inu_poco_cheio', 'inu_galeria_submersa', 'mag_cristais', 'mag_arco_runas', 'mag_lentes', 'inf_fornalha', 'inf_fenda_brasa', 'inf_correntes_fogo', 'inf_veio_vermelho',

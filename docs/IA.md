@@ -23,3 +23,19 @@ Aprovado pelo dono em 04/dez. **Implementado em `js/ai.js` (v1.0).** Ganchos: `p
 
 ## Teste
 Robô por `file://` em turbo (o servidor local foi bloqueado na sessão anterior): `tools/` + script como o de `scratchpad/t/smoke.js` (joga runs com nomes, clica aleatório, junta erros). Conferir que nêmesis aparece, que humor muda e que a mentira reversa dispara com jogador desobediente.
+
+## A Voz que assiste (`js/voz.js`, dez/2026)
+Modelo: "Response System" do Left 4 Dead (Elan Ruskin, GDC 2012) + falas do Hades. O jogo avisa **conceitos** com **fatos**; a Voz junta com o que sabe de você e a regra mais específica que passar ganha.
+- `await Voz.ev('luta', {...})` fala na hora; `Voz.note('item', {...})` guarda e ela comenta na próxima encruzilhada (`Voz.flush`, no máximo 1 fala).
+- Regra: `{ c, w (especificidade), p (chance), once: 'run'|'vida', cd (encruzilhadas), if: f => bool, L: f => [falas] }` em `Voz.R`.
+- Fatos sempre disponíveis (`Voz.F`): nome, profundidade, hp, run, mortes, quem mais te matou, recorde, arma, obediência, mentiras pegas, kills, esquivas perfeitas, brechas, páginas, tensão, grosserias (`rude`), agradecimentos.
+- Coisa nova: bicho/item/sala/bioma/arma entra nas regras genéricas com o nome (`Voz.name`). Pra fala especial, crie regra com `w` maior que a genérica.
+- Conceitos hoje: inicio, luta, vitoria, arma, item, sala, bioma, cruz, evento, morte, volta. O robô (`--so=voz`) acusa conceito sem regra e fala com "undefined".
+
+### Responder a Voz
+Caixinha com 3 respostas (some sozinha em 3,6 s; clique fora/Espaço fecha). Aparece na 1ª vez e depois ~1 a cada 6 conselhos.
+- **Cala sua boca.**: muda por 2 encruzilhadas (sem dica, sem mentira), fica ácida o resto da run (humor irritada), tensão +0.08 (bichos mais fortes) e a caverna treme. Lembra pra sempre (`voz.rude`).
+- **Valeu.**: ela gosta, e mente mais na próxima (+10%).
+- **Mentira.**: acertou = mentira descoberta (+caught); errou = ela debocha.
+- **Por quê?**: mentira responde hesitante ("Porque... porque sim"); verdade responde com detalhe concreto. É um "tell" pra quem presta atenção.
+- **Quem é você?** (pistas do Elias, progressivas), **Tá com medo?** (perto do trono), **Eu li o diário.** (7+ páginas).

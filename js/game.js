@@ -88,7 +88,7 @@ const Game = {
     if (sh) { const ic = document.createElement('div'), k = a.icon % 8; ic.id = 'item-pop'; ic.style.backgroundImage = `url(${sh})`; ic.style.backgroundPosition = `${(k % 4) * 33.333}% ${Math.floor(k / 4) * 100}%`; $('stage').appendChild(ic); }
     const e = await choose([{ label: `[ Equipar ${w} ]`, id: 'e', cls: a.rarity ? RARITY[a.rarity].cls : a.tier >= 3 ? 'special' : '' }, { label: '[ Deixar pra lá ]', id: 'n' }]);
     const ip = $('item-pop'); if (ip) ip.remove();
-    if (e === 'e') { this.equip(w); Audio2.tone(500, .25, 'triangle', .06); await narr(`${w} agora é sua arma.`); return true; }
+    if (e === 'e') { Voz.note('arma', { w, rar: a.rarity, first: Voz.firstOf('weap', w) }); this.equip(w); Audio2.tone(500, .25, 'triangle', .06); await narr(`${w} agora é sua arma.`); return true; }
     return false;
   },
   rollLoot(bonus = 0) { // raridade sobe com a profundidade
@@ -301,7 +301,7 @@ const Game = {
     // Mentira: a partir de certa profundidade ela anuncia o que tem lá dentro, e às vezes inventa
     if (plan.voicePick >= 0 && ents[plan.voicePick].sp === 'saida_falsa') plan.claim = { text: 'a saída', lie: true, exit: true };
     else if (plan.voicePick >= 0 && ents[plan.voicePick].room !== 'lens' && P.depth >= CFG.voiceLieStart && chance(.6)) {
-      const tr = Profile.trust(), e = ents[plan.voicePick], lieP = Math.min(.8, .08 * (P.depth - CFG.voiceLieStart + 1) + (tr != null && tr >= .7 ? .15 : 0)); // quem confia demais ouve mais mentira
+      const tr = Profile.trust(), e = ents[plan.voicePick], lieP = Math.min(.8, .08 * (P.depth - CFG.voiceLieStart + 1) + (tr != null && tr >= .7 ? .15 : 0) + (P.thx ? .1 : 0)); // quem confia demais ouve mais mentira
       const truth = { empty: 'nada', campfire: 'uma fogueira', chest: 'um baú' }[e.room];
       if (truth && !chance(lieP)) plan.claim = { text: truth, lie: false };
       else plan.claim = { text: pick(ROOM_TRUTH_CLAIMS.filter(c => c !== truth)), lie: true };
@@ -353,7 +353,7 @@ const Game = {
       const en = CFG.enemies[plan.gate.key];
       await narr(pick(['Todas as entradas cheiram igual. Dão no mesmo lugar.', 'Os túneis se juntam lá na frente. Algo grande respira no ponto onde eles se encontram.', 'Não importa a porta. Alguém guarda a passagem pro que vem depois.']));
       await voice(pick([`${cap(en.nm)} guarda a descida. Não tem volta, ${P.name}.`, `Ouviu? É ${en.nm}. Ninguém passa sem pagar.`, 'Daqui pra baixo, só por cima do corpo dele. Ou do seu.']));
-    } else await AI.crossLines(plan); // humor + lembranças
+    } else if (await Evento.cruz(plan), !(await Voz.cross(plan))) { await AI.crossLines(plan); await Voz.flush(); } // silêncio do 'cala a boca' / humor + lembranças / comentário da trajetória
     if (P.depth === 9 && P.hasLens && P.perception < 3) { P.perception = 3; this.hud(); await narr('Seus olhos se acostumam ao escuro. A Lente parece mais nítida.'); }
     const anyGlow = plan.ents.some(e => e.glow);
     if (anyGlow && !P.toldGlow && Memory.once('dicaBrilho')) { P.toldGlow = true; await voice('Vermelho é conflito. Amarelo é comércio. *Provavelmente.*'); }
@@ -375,12 +375,13 @@ const Game = {
         if (plan.claim.lie) { await narr('O caco de espelho no seu bolso embaça e esfria. *Mentira.*'); plan.claim.known = true; }
         else await narr('O caco de espelho continua limpo. Dessa vez ela falou a verdade.');
       }
+      await Voz.retruca(plan); // às vezes dá pra responder
     } else if (plan.gate) { /* portão: já narrado lá em cima */ } else if (P.depth > 1 && chance(.18) && Story.pages().length) await narr('Riscado na pedra, entre as entradas: ' + Story.lore());
     else if (P.depth > 1) await narr(Memory.fresh('silencio', ['Silêncio. Só o pinga-pinga da água.', 'O isqueiro estala. Escolha.', 'Algo respira atrás de uma das entradas.',
       'A Voz não diz nada. Isso é pior.', 'Um vento frio sai de uma das entradas. Só de uma.', 'Você ouve passos. Os seus, voltando de algum lugar onde você nunca esteve.',
       'O chão aqui tem marcas de unha. Apontam pra todo lado.', 'A chama do isqueiro deita, como se fugisse de algo.', 'Ninguém te diz nada. Pela primeira vez, a escolha é só sua.',
       'Ao longe, alguém ri baixinho. Depois para.']));
-    const pl = plan.gate ? null : Profile.predict(plan); if (pl) await voice(pl);
+    const pl = plan.gate || P.silent > 0 ? null : Profile.predict(plan); if (pl) await voice(pl);
     const idx = await this.pickEntrance(plan);
     const e = plan.ents[idx];
     await Profile.afterPick(plan, Profile.side(idx, plan.ents.length));
@@ -427,7 +428,7 @@ const Game = {
     if (Memory.data.suspend && !Memory.data.suspend.fled) { Memory.data.suspend.fled = true; Memory.save(); }
     if (type === 'special') P.sinceEvent = 0;
     else if (type !== 'lens' && type !== 'throne') P.sinceEvent = (P.sinceEvent || 0) + 1;
-    if (type === 'special') return Special.run((e && e.sp) || pickSpecial([], !P.hasLens) || 'acampamento');
+    if (type === 'special') { const k = (e && e.sp) || pickSpecial([], !P.hasLens) || 'acampamento', r = await Special.run(k); Voz.note('sala', { k, nm: Voz.name('sala', k), first: Voz.firstOf('rooms', k) }); return r; }
     if (type === 'boss') { // guardião da passagem de bioma: chefe mais fraco no começo da mina
       const k = e.boss, d = CFG.enemies[k], sc = Math.min(1, .55 + P.depth * .03);
       (P.bossesMet = P.bossesMet || []).push(k);
@@ -469,7 +470,8 @@ const Game = {
     if (SPR[img || 'morte']) { setSrc($('room-img'), SPR[img || 'morte']); await goScene('room', () => roomSet(img || 'morte')); } shake(28); flash('rgba(190,0,0,.85)', 900, .7); Audio2.hit(1.6); Audio2.tone(42, 2.2, 'sawtooth', .12);
     Audio2.heartbeat(0); setLight(9); SFX.play('morte', .9, { exact: true }); SFX.ambient(null);
     await narr('Sua visão escurece.');
-    await voice(Memory.fresh('morte', ['Mais um.', 'Que pena. Você estava indo tão bem.', 'Eu te avisei.', 'Tudo bem. Sempre cai outro.', `Durma, ${P.name}. Eu guardo o seu lugar.`, 'Shhh. Já passou.', 'Anotado. Profundidade ' + P.depth + '. Próximo.', G('Você vai ficar bonito na parede.', 'Você vai ficar bonita na parede.', 'Você vai combinar com a parede.'), 'Eu quase gostei de você.']));
+    const vm = Voz.pick('morte', { kn: (cause || '').split(',')[0], same: (Memory.data.deaths || []).filter(x => (x.cause || '').split(',')[0] === (cause || '').split(',')[0]).length + 1, rec: P.depth > (Memory.data.bestDepth || 0) && (Memory.data.bestDepth || 0) > 0 });
+    if (vm) await voice(vm); else await voice(Memory.fresh('morte', ['Mais um.', 'Que pena. Você estava indo tão bem.', 'Eu te avisei.', 'Tudo bem. Sempre cai outro.', `Durma, ${P.name}. Eu guardo o seu lugar.`, 'Shhh. Já passou.', 'Anotado. Profundidade ' + P.depth + '. Próximo.', G('Você vai ficar bonito na parede.', 'Você vai ficar bonita na parede.', 'Você vai combinar com a parede.'), 'Eu quase gostei de você.']));
     GFX.pop('gfx_tinta', 'mul', { size: 60, x: 20, y: 15, hold: 2400, op: .8 });
     await narr('Antes do fim, você risca uma última mensagem na pedra. Alguém vai ler.');
     const w = await choose(LAST_WORDS.map(l => ({ label: `"${l}"`, id: l })));

@@ -1,11 +1,12 @@
 // ROBÔ GERAL: um comando que procura qualquer erro de código, arquivo faltando ou travamento. Roda direto do disco (sem servidor).
 // Uso: node tools/robo/geral.js [--rapido] [--so=fases] [--bot=segundos] [--filtro=texto]
-//   fases: sintaxe, arquivos, dados, telas, cenas, saves, finais, qte, bot   (ex.: --so=sintaxe,cenas)
+//   fases: sintaxe, arquivos, dados, voz, telas, cenas, saves, finais, qte, bot   (ex.: --so=sintaxe,cenas)
 //   --rapido: pula o bot longo e só testa as cenas com filtro, se houver. Sai com código 1 se algo falhar.
 // O que ele pega:
 //   sintaxe   erro de sintaxe em qualquer js/*.js e no sw.js (node --check)
 //   arquivos  <script>/<img> do index.html, lista offline do sw.js (todo js do index tem que estar lá), assets.json desatualizado
 //   dados     sprite idle de cada bicho, recorte+fundo de cada CUT, mão de cada arma, arma/drop de bicho e de fantasma existindo em WEAPONS
+//   voz       a Voz sabe o nome de todo bicho/item/sala/bioma/arma; toda regra roda com fatos vazios sem quebrar; caixinha de resposta abre, responde e some
 //   telas     título, saves e uma luta em PC, celular deitado e celular baixinho: erro de JS e botão saindo da tela
 //   cenas     cada sala especial, bicho e cena do DEV jogada até voltar pra encruzilhada (erro de JS, travamento, arquivo faltando)
 //   saves     migração do save antigo, save na encruzilhada, continuar, abandonar
@@ -17,7 +18,7 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
 const ROOT = path.resolve(__dirname, '../..'), URL = 'file://' + path.join(ROOT, 'index.html');
 const arg = (k, d) => { const a = process.argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
 const RAPIDO = process.argv.includes('--rapido'), SO = arg('so', ''), FILT = arg('filtro', ''), BOT_S = +arg('bot', RAPIDO ? 0 : 90);
-const fases = SO ? SO.split(',') : ['sintaxe', 'arquivos', 'dados', 'telas', 'cenas', 'saves', 'finais', 'qte', 'bot'];
+const fases = SO ? SO.split(',') : ['sintaxe', 'arquivos', 'dados', 'voz', 'telas', 'cenas', 'saves', 'finais', 'qte', 'bot'];
 const R = { ok: 0, falhas: [] }, t00 = Date.now();
 const ok = (cond, msg, extra) => { if (cond) { R.ok++; return true; } R.falhas.push(msg + (extra ? '\n      ' + String(extra).split('\n').join('\n      ') : '')); console.log('  FALHA ' + msg + (extra ? '\n        ' + String(extra).slice(0, 600).split('\n').join('\n        ') : '')); return false; };
 const head = t => console.log('\n== ' + t);
@@ -100,6 +101,36 @@ async function passo(pg, st, evita = /Subir|Cair/) {
       ok(!pg.errs.length, 'erro de JS ao carregar', pg.errs.join('\n')); await pg.close();
     }
     // ---------- 4. telas ----------
+    if (fases.includes('voz')) {
+      head('voz (o que ela sabe)');
+      const pg = await abrir(b, { q: '?turbo&retruca' });
+      const sem = await pg.evaluate(() => { const r = [];
+        Object.keys(CFG.enemies).forEach(k => { if (!Voz.name('bicho', k)) r.push('bicho ' + k); });
+        Object.keys(ITEMS).forEach(k => { if (!Voz.name('item', k)) r.push('item ' + k); });
+        Object.keys(SPECIAL).forEach(k => { if (!Voz.name('sala', k)) r.push('sala ' + k); });
+        Object.keys(BIOMES).forEach(k => { if (!Voz.name('bioma', k)) r.push('bioma ' + k); });
+        Object.keys(WEAPONS).forEach(k => { if (!Voz.name('arma', k)) r.push('arma ' + k); }); return r; });
+      ok(!sem.length, 'a Voz tem nome pra tudo', sem.join(', '));
+      // toda regra, com fatos "quase vazios" e com fatos cheios, roda sem exceção e sem "undefined" na fala
+      const ruins = await pg.evaluate(() => { Game.newRun(); P.name = 'Robo'; const bad = [], cheio = { k: 'rato', nm: 'rato', art: 'um rato', first: true, boss: true, killedMe: 3, kSp: 7, hp: .1, perfRun: 4, w: 'Soco', rar: 'lendario', b: 'pedra', art2: 'ao', kn: 'Rato', same: 4, rec: true, lastK: 'Rato', killers: { Rato: 4 }, best: 9, runs: 12, acid: true };
+        Voz.R.forEach((r, i) => { [{}, cheio].forEach(f => { try { const F = Voz.F(f === cheio ? cheio : {}); if (r.if(F)) { const L = r.L(F); if (!Array.isArray(L)) bad.push(r.c + i + ' não devolve lista'); else if (f === cheio) L.forEach(l => { if (/undefined|NaN|\[object/.test(l)) bad.push(r.c + i + ': ' + l); }); } } catch (e) { bad.push(r.c + i + ' quebra: ' + e.message); } }); });
+        return bad; });
+      ok(!ruins.length, `${await pg.evaluate(() => Voz.R.length)} regras da Voz rodam limpas`, ruins.join('\n'));
+      // conceito chamado no código precisa ter regra
+      const usados = new Set(); fs.readdirSync(path.join(ROOT, 'js')).forEach(f => { const t = fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'); for (const m of t.matchAll(/Voz\.(?:ev|note|pick)\('(\w+)'/g)) usados.add(m[1]); });
+      const temRegra = await pg.evaluate(() => [...new Set(Voz.R.map(r => r.c))]); const orf = [...usados].filter(c => c !== 'conceito' && !temRegra.includes(c));
+      ok(!orf.length, 'todo conceito que o jogo manda pra Voz tem regra', orf.join(', '));
+      // caixinha: abre, responde "cala", silencia; depois some sozinha sem clique
+      const cx = await pg.evaluate(async () => { Game.newRun(); P.name = 'Robo'; document.getElementById('title').classList.add('gone'); const plan = { voicePick: 0, ents: [{ room: 'empty' }], claim: { text: 'uma fogueira', lie: true } };
+        const pr = Voz.retruca(plan, ['cala', 'mentira', 'porque']); await new Promise(r => setTimeout(r, 120)); const n = document.querySelectorAll('#retruca button').length;
+        document.querySelector('#retruca button[data-k="cala"]').click(); const t0 = Date.now(); while (!(Text.waiting || Text.skip) && Date.now() - t0 < 2000) await new Promise(r => setTimeout(r, 20));
+        for (let i = 0; i < 40 && Text.waiting !== undefined; i++) { Text.advance(); await new Promise(r => setTimeout(r, 30)); }
+        await Promise.race([pr, new Promise(r => setTimeout(r, 3000))]); return { n, silent: P.silent, rude: Memory.data.voz.rude }; });
+      ok(cx.n === 3 && cx.silent === 2 && cx.rude === 1, 'caixinha: 3 respostas, "cala" deixa ela muda 2 encruzilhadas', JSON.stringify(cx));
+      const some = await pg.evaluate(async () => { const pr = Voz.box(['valeu'], 300); const r = await pr; await new Promise(x => setTimeout(x, 350)); return [r, !!document.getElementById('retruca')]; });
+      ok(some[0] === null && !some[1], 'caixinha some sozinha sem resposta', JSON.stringify(some));
+      ok(!pg.errs.length, 'voz sem erro de JS', pg.errs.join('\n')); await pg.close();
+    }
     if (fases.includes('telas')) {
       head('telas (PC, celular deitado, celular baixinho)');
       for (const [w, h] of [[1280, 720], [844, 390], [766, 246]]) {

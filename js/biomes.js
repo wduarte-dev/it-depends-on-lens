@@ -82,6 +82,7 @@ const Biome = {
     el.innerHTML = `<em></em><small>PROFUNDIDADE ${P.depth}</small><b></b>`;
     el.querySelector('em').textContent = typeof Memory !== 'undefined' ? Memory.fresh('bioma_' + k, bi[1]) : bi[1][0];
     el.querySelector('b').textContent = `Você chega ${bi[0]} ${info.name}`;
+    if (typeof Voz !== 'undefined' && P) Voz.note('bioma', { b: k, nm: info.name, art2: bi[0], first: Voz.firstOf('bios', k) });
     el.classList.remove('on'); void el.offsetWidth; setTimeout(() => el.classList.add('on'), 500); // entra depois do escuro da transição
     clearTimeout(this._bannerT);
     this._bannerT = setTimeout(() => el.classList.remove('on'), 4600);

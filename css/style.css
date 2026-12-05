@@ -346,3 +346,16 @@ html, body { touch-action: manipulation; overscroll-behavior: none; -webkit-tap-
 .mrow.charge span { display: flex; gap: 4px; } .mrow.charge em { width: 9px; height: 9px; border: 1px solid rgba(233,201,138,.55); transform: rotate(45deg); }
 .mrow.charge em.on { background: #e9c98a; box-shadow: 0 0 6px #e9a84a; } .mrow.charge.full em { animation: chg .8s ease-in-out infinite alternate; }
 @keyframes chg { to { background: #fff1c9; box-shadow: 0 0 12px #ffb84a; } }
+
+/* responder a Voz: some sozinha */
+#retruca { position: absolute; left: 50%; bottom: 31%; transform: translate(-50%, 10px); display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; z-index: 60; opacity: 0; transition: opacity .25s ease, transform .25s ease; padding: 8px 10px 12px; max-width: 92%; }
+#retruca.on { opacity: 1; transform: translate(-50%, 0); }
+#retruca button { font: italic 15px Georgia, serif; color: #e9dcc4; background: rgba(20,8,10,.82); border: 1px solid rgba(190,60,60,.55); padding: 7px 14px; cursor: pointer; border-radius: 2px; box-shadow: 0 0 14px rgba(0,0,0,.7); }
+#retruca button:hover { background: rgba(70,14,16,.9); border-color: #d66; }
+#retruca i { position: absolute; left: 10px; right: 10px; bottom: 2px; height: 2px; background: rgba(214,90,80,.8); transform-origin: left; animation: retrucaT linear forwards; }
+@keyframes retrucaT { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* alavanca escondida no escuro (abaixo da máscara do isqueiro: só aparece onde a luz passa) */
+#alavanca { position: absolute; width: 7vmax; height: 7vmax; background: center/contain no-repeat; z-index: 19; cursor: pointer; filter: brightness(.75) sepia(.3); transition: transform .3s ease; }
+#alavanca:hover { filter: brightness(1) sepia(.2); }
+#alavanca.puxada { transform: rotate(38deg) translateY(4%); pointer-events: none; }
