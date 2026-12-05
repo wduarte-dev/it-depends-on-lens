@@ -275,3 +275,7 @@ O recorte do mineiro foi descartado. Os fantasmas que não são o mineiro ou a m
 - `fantasma_cego_ataque`: estocada pro espectador, espada quebrada à frente, boca aberta.
 - `fantasma_cego_desvio`: sacando o corpo de lado num giro elegante, casaco rodando, virando fumaça.
 - `fantasma_cego_provoca`: tateando o ar com a mão livre, sorriso de lado, espada girando de leve.
+
+### 3F. `espelho_vivo_provoca` (substitui)
+O `provoca` atual tem outro túnel (carrinho de mão, lanterna) e outro corpo (espetado, com sorriso de caveira); as outras 3 poses dividem o mesmo cenário e o corpo liso sem rosto. **Referência obrigatória: `img/espelho_vivo_idle.jpg`.**
+> The exact same scene, creature and camera as the reference image: same mine tunnel with the ore cart on the rails at left, pickaxe and shovel leaning at right, blood stain on the right wall, same lighting and exposure. Same smooth faceless humanoid body made of cracked mirror shards, with no spikes and no skull face. Only the pose changes: taunting, arms spread wide open palms up as if inviting the viewer to attack, head tilted to one side, one knee slightly bent, weight shifted, a slow mocking posture. Full body, centered, ground at 72% height. No glow, no light rays.
