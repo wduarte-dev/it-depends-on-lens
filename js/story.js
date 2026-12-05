@@ -150,7 +150,7 @@ const Story = {
       Flow.bump(); clearChoices(); Text.clear(); Modal.close();
       const t = $('title'); $('title-run').textContent = sub + ' · finais: ' + new Set(Memory.data.endings).size + '/4';
       t.classList.remove('gone');
-      t.addEventListener('click', () => { t.classList.add('gone'); Game.newRun(); }, { once: true });
+      // o clique no título (main.js) já abre os saves
     });
   }
 };

@@ -15,7 +15,7 @@ const Game = {
   newRun() {
     Flow.bump(); V.busy = false; Text.auto = false; Mus.mood = null; Mem.hide();
     if (typeof Combat !== 'undefined' && Combat.cleanupFx) Combat.cleanupFx();
-    Memory.data.runs++; Memory.save();
+    Memory.data.runs++; delete Memory.data.suspend; Memory.save();
     const cp = CFG.player;
     P = { run: Memory.data.runs, hp: cp.hp, hpmax: cp.hp, weapon: 'Soco', xp: 0, hasLens: false, perception: 0, depth: 0,
       lensRefusals: 0, obedience: 0, hints: 0, notes: [], bag: { curativo: 0 }, saved: false, echo: false, metRat: false,
@@ -27,6 +27,23 @@ const Game = {
     if (typeof Biome !== 'undefined') Biome.apply('pedra');
     document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
     this.rollStart(); Profile.start(); this.hud(); this.intro();
+  },
+  // CONTINUAR (tela de saves): volta na profundidade salva, numa encruzilhada nova, com tudo que você tinha
+  async resume(snap) {
+    Flow.bump(); V.busy = false; Text.auto = false; Mus.mood = null; Mem.hide(); clearChoices(); Text.clear();
+    if (typeof Combat !== 'undefined' && Combat.cleanupFx) Combat.cleanupFx();
+    P = snap.P; P.dead = false; P.depth = Math.max(0, P.depth); P.lastBiome = null; // banner do bioma aparece de novo
+    if (typeof Biome !== 'undefined') Biome.apply(Biome.current());
+    const m = Profile.d(), now = Date.now(); Profile.prev = { seen: m.lastSeen || 0, quit: null, streak: m.streak || 0, day: m.streakDay };
+    m.lastSeen = now; m.inRun = { run: P.run, depth: P.depth, name: P.name, at: now }; Memory.save();
+    document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+    $('blackout').classList.add('on'); setLight(0); this.hud();
+    await spritesReady; await wait(700);
+    await narr(`Profundidade ${P.depth}. O isqueiro ainda está quente na sua mão.`);
+    if (snap.fled) await voice(Memory.fresh('volta_fuga', ['Fechar os olhos não sai do jogo. Mas tudo bem, eu espero.', 'Você fugiu no meio. A sala ainda está lá. Outra sala, na verdade. Elas se mexem.', 'Sumiu de novo? Eu guardei o seu lugar. Não o que estava atrás da porta.']));
+    else await voice(Memory.fresh('volta_save', [`De volta, ${P.name}. Eu não saí daqui.`, 'Ah. Você voltou. Continuamos de onde paramos.', 'O escuro guardou o seu lugar. Eu também.', `${P.name}. A caverna lembrou de você.`]));
+    setLight(this.lightR());
+    return this.next();
   },
 
   // Começo de cada run: lente + rato sempre, mas onde, quando e em que ordem muda. 1ª run = o clássico (baú, depois rato).
@@ -168,6 +185,7 @@ const Game = {
       $('blackout').classList.add('on'); await wait(500);
     }
     if (P.start === 'voz' && (await LensFind.thrown())) return;
+    Saves.checkpoint();
     const plan = this.planCross();
     this.renderCross(plan);
     document.querySelectorAll('.scene').forEach(s => s.classList.toggle('active', s.id === 'scene-' + (plan.img ? 'fork' : 'cross')));
@@ -294,6 +312,7 @@ const Game = {
   },
   async crossroads(plan) {
     if (!plan) {
+      Saves.checkpoint(); // save automático: CONTINUAR volta aqui
       if (P.depth + 1 >= CFG.throneDepth) return this.throneApproach();
       plan = this.planCross();
       await goScene(plan.img ? 'fork' : 'cross', () => this.renderCross(plan));
@@ -369,6 +388,7 @@ const Game = {
   next() { return this.crossroads(null); },
 
   async room(type, e) {
+    if (Memory.data.suspend && !Memory.data.suspend.fled) { Memory.data.suspend.fled = true; Memory.save(); }
     if (type === 'special') P.sinceEvent = 0;
     else if (type !== 'lens' && type !== 'throne') P.sinceEvent = (P.sinceEvent || 0) + 1;
     if (type === 'special') return Special.run((e && e.sp) || pickSpecial([], !P.hasLens) || 'acampamento');

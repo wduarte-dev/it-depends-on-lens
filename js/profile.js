@@ -16,7 +16,7 @@ const Profile = {
   },
   progress() { const m = this.d(); if (m.inRun && P) { m.inRun.depth = P.depth; m.inRun.name = P.name; Memory.save(); } },
   over(kind, cause) { // morte ou final: fecha a run e atualiza a ficha do nome
-    const m = this.d(); m.inRun = null; if (kind === 'dead') m.streak = (m.streak || 0) + 1;
+    const m = this.d(); m.inRun = null; delete m.suspend; if (kind === 'dead') m.streak = (m.streak || 0) + 1;
     const p = this.person(P.name); if (p) { p.best = Math.max(p.best || 0, P.depth); if (kind === 'dead') p.deaths = (p.deaths || 0) + 1; else (p.endings = p.endings || []).push(kind); p.lastCause = cause || p.lastCause; }
     m.lastG = P.g; Memory.save();
     if (typeof AI !== 'undefined') AI.over(kind, cause);
