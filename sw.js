@@ -1,7 +1,7 @@
 // Service worker do jogo.
 // - Casca (html/css/js): rede primeiro, cache de reserva (atualiza sozinho quando há internet, funciona sem).
 // - Imagens e sons: cache primeiro; entram no cache conforme você joga, ou todos de uma vez pelo botão OFFLINE.
-const VER = 'idol-v1.2.3', SHELL = 'idol-shell-' + VER, MEDIA = 'idol-media-' + VER; // mídia troca junto com a versão (sprite substituído com o mesmo nome)
+const VER = 'idol-v1.2.4', SHELL = 'idol-shell-' + VER, MEDIA = 'idol-media-' + VER; // mídia troca junto com a versão (sprite substituído com o mesmo nome)
 const CORE = ['./', 'index.html', 'css/style.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'js/config.js', 'js/core.js', 'js/biomes.js', 'js/names.js', 'js/gender.js', 'js/profile.js', 'js/ai.js', 'js/voz.js', 'js/eventos.js', 'js/carrasco.js', 'js/audio.js', 'js/music.js', 'js/visual.js', 'js/draw.js', 'js/data.js', 'js/game.js', 'js/rooms.js', 'js/qte.js', 'js/combat.js',
   'js/encounters.js', 'js/throne.js', 'js/story.js', 'js/special.js', 'js/pwa.js', 'js/saves.js', 'js/debug.js', 'js/main.js'];

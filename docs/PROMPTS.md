@@ -258,3 +258,20 @@ O código já procura esses 4. Se existirem, ela aparece com rosto (hoje ela é 
 - `fantasma_menina_provoca`: hiding half behind the lantern, giggling, beckoning with one finger, like playing hide and seek.
 
 Depois de pôr os arquivos: `python3 tools/pwa.py` e recortar com a skill `separar-sprite` se for usar a esquiva "o escuro engole".
+
+### 3E. Fantasmas que ainda são silhueta (pedido de 05/dez)
+O recorte do mineiro foi descartado. Os fantasmas que não são o mineiro ou a menina aparecem como vulto borrado até ganharem sprite próprio. O código já procura os arquivos abaixo (4 poses cada) e usa sozinho quando existirem. **Referência:** `img/fantasma.jpg` (mineiro novo) pra manter o mesmo túnel, estilo de traço e enquadramento. Fazer o idle primeiro e usar de referência nas outras 3.
+
+**`fantasma_eco`**: o eco do jogador (você de uma run passada). Neutro, sem rosto definido, igual ao `final_eco_n`.
+> Ghost of a lost traveler, a person in a hooded dusty coat with the face deep in shadow, gender not visible, tattered 1890s miner clothes, leather satchel, empty hands in fists. Pale translucent cold-blue body, lower legs dissolving into thin smoke. Same collapsed mine tunnel as the reference. Full body, centered, about 70% of the image height, ground at 72% height. No glow, no light rays, no flat background.
+- `fantasma_eco`: de pé, ombros caídos, capuz baixo, parado.
+- `fantasma_eco_ataque`: correndo pro espectador com os punhos erguidos, capuz voando.
+- `fantasma_eco_desvio`: de lado, corpo virando fumaça, um braço jogado pra trás.
+- `fantasma_eco_provoca`: cabeça inclinada, uma mão chamando "vem", como quem conhece o jogador.
+
+**`fantasma_cego`**: O Homem Sem Olhos. Luta como espadachim.
+> Ghost of a tall gaunt man, hollow empty eye sockets with no eyes, torn good-quality 1890s coat, holding a broken sword with a snapped blade. Pale translucent cold-grey skin, lower legs dissolving into thin smoke. Same collapsed mine tunnel as the reference. Full body, centered, about 70% of the image height, ground at 72% height. No glow, no light rays, no flat background.
+- `fantasma_cego`: de pé, espada quebrada apontada pro chão, cabeça virada de lado como quem escuta.
+- `fantasma_cego_ataque`: estocada pro espectador, espada quebrada à frente, boca aberta.
+- `fantasma_cego_desvio`: sacando o corpo de lado num giro elegante, casaco rodando, virando fumaça.
+- `fantasma_cego_provoca`: tateando o ar com a mão livre, sorriso de lado, espada girando de leve.
