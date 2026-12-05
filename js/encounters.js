@@ -34,6 +34,10 @@ const Ghost = {
         await ghostSay(who, extra); Game.note(extra);
         if (!P.knowsName && (P.depth >= 4 || chance(.35))) { P.knowsName = true; await ghostSay(who, `O nome dele... era *${CFG.manName}*. Antes de virar voz. Diga o nome dele quando chegar lá.`); Game.note(`O nome dele era ${CFG.manName}.`); }
         await voice(pick(['Não dê ouvidos aos mortos. Eles erraram. Por isso estão mortos.', 'Ele está confuso. A morte faz isso.']));
+        const pi = Story.nextPage(); // às vezes o morto lembra onde deixou uma página do diário
+        if (pi >= 0 && !P.ghostPage && chance(.35)) { P.ghostPage = true;
+          await ghostSay(who, pick(['Debaixo daquela pedra solta. Eu nunca tive coragem de ler até o fim.', 'Eu guardei uma folha no forro do casaco. Pega. Eu não preciso mais.']));
+          await narr(`Você acha uma folha amarelada, dobrada em quatro. (página ${pi + 1}/${DIARY.length})`); await Story.readPage(pi); }
         continue;
       }
       if (c === 'l') {
@@ -119,6 +123,7 @@ const SHOP = [
   { name: 'Curativo (+3 HP)', icon: 2, cost: .5, buy() { P.bag.curativo++; } },
   { name: 'Coração de rato (+2 HP máx)', icon: 7, cost: .8, buy() { P.hpmax += 2; P.hp += 2; } },
   { name: 'Óleo de isqueiro (luz maior)', icon: 6, cost: .4, buy() { P.lightBonus += 7; } },
+  { name: 'Página do diário (folha velha)', cost: 1.6, buy() { P.pageBuy = Story.nextPage(); }, ok: () => Story.nextPage() >= 0 && P.pageBuy == null }, // lida quando fecha a loja
   { name: 'Olho de vidro (+1 percepção)', icon: 5, cost: 1.2, buy() { P.perception = Math.min(4, P.perception + 1); }, ok: () => P.perception < 4 }
 ];
 const Shop = {
@@ -147,6 +152,7 @@ const Shop = {
         ...stock.map(it => ({ icon: it.icon, cls: it.cls, label: `${it.name} — ${it.cost} XP`, disabled: it.sold || P.xp < it.cost, fn: () => { P.xp = n2(P.xp - it.cost); it.sold = true; Game.equip(it.w); Audio2.tone(520, .2, 'triangle', .05); return `Agora você usa: ${it.w}.\n"${WEAPONS[it.w].desc}"\nSua XP: ${n2(P.xp)}`; } })),
         { label: '[ Fechar ]', close: true }
       ]);
+      if (P.pageBuy != null) { const pi = P.pageBuy; P.pageBuy = null; await Text.say('MERCADOR', 'Achei no bolso de um que não precisava mais. Letra bonita, história feia.'); await Story.readPage(pi); }
       await voice(pick(['Gastou? Coisas pesadas te deixam lento.', 'Ele te vendeu lixo. Mas tudo bem.']));
     }
     return Game.next();

@@ -11,7 +11,7 @@ const ITEMS = {
   vela:     { icon: 15, name: 'Vela da capela',   desc: 'Acender: mais luz, e sombras não se escondem.', use: true }
 };
 
-// ---------- Diário de Elias (HISTORIA.md §1). 10 páginas, em ordem, no máximo 2 por run. Persistente entre runs ----------
+// ---------- Diário de Elias (HISTORIA.md §1). 10 páginas, em ordem, no máximo 3 por run (sala do diário, que pode repetir; fantasma; mercador). Persistente entre runs ----------
 // Flashback (cut) só nas páginas-chave. Entre uma página e outra, riscos nas paredes (WALL_LORE) completam a história.
 const DIARY = [
   { title: '14 DE AGOSTO DE 1897', text:

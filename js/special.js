@@ -37,7 +37,7 @@ function pickSpecial(taken = [], physicalOnly = false) {
   const used = P.usedSp || (P.usedSp = []);
   const bio = typeof Biome !== 'undefined' ? Biome.current() : 'pedra';
   let pool = Object.keys(SPECIAL).filter(k => { const s = SPECIAL[k];
-    return s.w > 0 && !used.includes(k) && !taken.includes(k) && (!physicalOnly || PHYSICAL_SPECIAL.has(k)) && P.depth >= s.minD && P.depth <= (s.maxD || 99) && (!s.need || s.need()); });
+    return s.w > 0 && (!used.includes(k) || (k === 'diario' && Story.nextPage() >= 0)) && !taken.includes(k) && (!physicalOnly || PHYSICAL_SPECIAL.has(k)) && P.depth >= s.minD && P.depth <= (s.maxD || 99) && (!s.need || s.need()); });
   if (!pool.length && physicalOnly) {
     pool = Object.keys(SPECIAL).filter(k => SPECIAL[k].w > 0 && PHYSICAL_SPECIAL.has(k) && !taken.includes(k) && P.depth >= SPECIAL[k].minD);
   }
