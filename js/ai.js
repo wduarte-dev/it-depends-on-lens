@@ -5,6 +5,8 @@
 const AI = {
   // false = matar/morrer NÃO deixa os bichos mais fortes (nêmesis x1.25 por morte; diretor puxando bichos de profundidade acima). true = comportamento antigo.
   SCALE: false,
+  // false = sem nêmesis (quem te matou não volta caçando você) e a espécie que te matou não fica mais agressiva. Desligado até o balanceamento
+  NEMESIS: false,
   d() {
     const m = Memory.data;
     m.species = m.species || {}; m.log = m.log || []; m.reads = m.reads || { hit: 0, miss: 0 }; m.dir = m.dir || { t: .5 };
@@ -110,6 +112,7 @@ const AI = {
 
   // nêmesis aparece na sala de luta (game.js room)
   pickNemesis() {
+    if (!this.NEMESIS) return null;
     const n = this.d().nemesis; if (!n || !P.metRat || P.metNem || P.depth < (n.depth || 1) - 1 || !chance(.3) || !CFG.enemies[n.key] || !(CFG.enemies[n.key].w > 0) || CFG.enemies[n.key].boss) { if (n && CFG.enemies[n.key] && CFG.enemies[n.key].boss) { this.d().nemesis = null; Memory.save(); } return null; } // save antigo com chefe de nêmesis: limpa
     P.metNem = true; return n.key;
   },
@@ -119,7 +122,7 @@ const AI = {
     // temperamento (bosses nunca covardes)
     C.temper = weighted(['covarde', 'berserker', 'ardiloso', 'paciente'], C.boss ? [0, 3, 3, 3] : [2, 3, 3, 2]);
     // memória da espécie
-    C.attitude = s.k >= 6 && s.k >= 3 * (s.d + 1) ? 'medo' : s.d >= 2 && s.d * 2 >= s.k ? 'confiante' : null;
+    C.attitude = s.k >= 6 && s.k >= 3 * (s.d + 1) ? 'medo' : this.NEMESIS && s.d >= 2 && s.d * 2 >= s.k ? 'confiante' : null;
     // diário: a luta vira "um cultista" na lembrança
     const tr = P.trail || [], last = tr[tr.length - 1]; if (last && last.d === P.depth && last.what === 'uma luta') last.what = C.nm.replace(/^o /, 'um ').replace(/^a /, 'uma ');
     // nêmesis
@@ -178,7 +181,7 @@ const AI = {
     this.sp(key).d++;
     const n = m.nemesis;
     if (n && n.key === key && C.nemesis) { n.kills++; n.run = P.run; n.move = C.ea; }
-    else if ((CFG.enemies[key] || {}).w > 0 && !C.boss) m.nemesis = { key, name: pick(this.EPITHETS), scar: pick(['o seu sangue seco na boca', 'um pedaço da sua roupa preso nos dentes', 'a marca da sua arma no rosto', 'um olho fechado pela sua última pancada']), move: C.ea, kills: 1, run: P.run, depth: P.depth, temper: C.temper };
+    else if (this.NEMESIS && (CFG.enemies[key] || {}).w > 0 && !C.boss) m.nemesis = { key, name: pick(this.EPITHETS), scar: pick(['o seu sangue seco na boca', 'um pedaço da sua roupa preso nos dentes', 'a marca da sua arma no rosto', 'um olho fechado pela sua última pancada']), move: C.ea, kills: 1, run: P.run, depth: P.depth, temper: C.temper };
     Memory.save();
   },
   // bicho morto some do sorteio na mesma run e nas 2 seguintes; volta a partir da 3ª (bosses fora: o portão depende deles)
