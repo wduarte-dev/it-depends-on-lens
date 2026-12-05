@@ -128,7 +128,7 @@ const SFX = {
     this.amb.spot = name ? this.ambEl(name) : null; if (name) this.fade(this.amb.spot, vol, 1500);
   },
   volAll() { [this.amb.a, this.amb.spot].forEach(a => { if (a && !a._g) a.volume = Audio2.on ? +a.dataset.v : 0; }); if (typeof Mus !== 'undefined' && Mus.cur && !Mus.cur.g) Mus.cur.a.volume = Audio2.on ? Mus.cur.to || 0 : 0; },
-  ambAvail: new Set(['amb_pedra', 'amb_catacumba', 'amb_inundado', 'amb_fungo', 'amb_trono']),
+  ambAvail: new Set(['amb_pedra', 'amb_catacumba', 'amb_inundado', 'amb_fungo', 'amb_magico', 'amb_infernal', 'amb_trono']),
   forScene(id) { // chamado a cada troca de cena
     if (!P) return;
     const bio = (id === 'throne' || P.depth >= CFG.throneDepth) ? 'trono' : (typeof Biome !== 'undefined' ? Biome.current() : 'pedra');

@@ -35,8 +35,8 @@
 - [x] **6 eventos dinâmicos novos** (`roleta_coronel`, `fenda_viva`, `mae_ouro`, `gas_grisu`, `mesa_brandt`, `fogueira_falsa`) + prompts de sala em `docs/PROMPTS.md`.
 - [x] **5 lutas diferentes** (`cego_lamparina`, `espelho_vivo`, `afogado_mare`, `gigante_fungo`, `sino_brasa`) + prompts (4 poses cada + músicas) enviados em bloco copiável.
 - [x] **Assets da expansão v1.1 integrados em `wip/v1.1-expansao`**: 5 bichos novos (4 poses cada, 20 `.jpg`), 6 salas novas, 10 painéis novos (36 sprites em `img/` + ajuste em `Combat.BODY`) e 17 músicas novas niveladas em `mus/` + `mus/index.json` + `assets.json` (440 arquivos).
-- [x] **Áudio parcial v1.1 integrado (ElevenLabs)**: ambiente `amb_inundado` + SFX `clique` e `explosao` gerados e convertidos para `sfx/*.ogg` + `.mp3` (6 arquivos novos), ligados em `SFX.ambAvail` / `SFX.files` / `js/special.js` e `assets.json` (446 arquivos).
-- [ ] **Pendente antes de mesclar na `main`**: ambientes `amb_magico` e `amb_infernal` (a serem gerados pelo dono no Google Flow Music), script Python antigo dos ícones nos botões e aprovação/liberação do dono para mesclar `wip/v1.1-expansao` na `main`.
+- [x] **Áudio v1.1 completo integrado**: 3 ambientes (`amb_inundado` ElevenLabs + `amb_magico` e `amb_infernal` Flow Music) e 2 SFX (`clique`, `explosao` ElevenLabs) em `sfx/*.ogg` + `.mp3` (104 arquivos em `sfx/`), ligados em `SFX.ambAvail` (7 biomas) / `SFX.files` / `js/special.js`, `assets.json` (`450` arquivos) e `sw.js`/`js/pwa.js` em `v1.1` com `js/biomes.js` no cache offline — expansão v1.1 pronta e mesclada na `main`.
+- [ ] **Pendente futuro (opcional)**: script Python antigo dos ícones nos botões quando o dono mandar.
 
 ## Testes
 - Robôs por `file://` (Playwright), em `tools/robo/` (ver README de lá): `ai_test.js` (3 perfis: obediente, rebelde, leitor) e `qte.js` (QTEs sem turbo, esconder o título antes de clicar).
