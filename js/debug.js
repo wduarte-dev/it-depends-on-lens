@@ -3,9 +3,10 @@
 // localStorage, então sobrevive a "salvar e sair"/recarregar. No modo dev (?dev): SALVAR DEBUG baixa um .json com o log,
 // o P atual, o save do slot e as imagens que não carregaram; CARREGAR DEBUG abre um .json desses e continua daquela run.
 const Dbg = {
-  K: 'idol_dbg', N: 400, log: [], t: null,
+  K: 'idol_dbg', KR: 'idol_dbg_runs', N: 1500, runs: [], cur: null, log: [], t: null,
   init() {
     try { this.log = JSON.parse(localStorage.getItem(this.K)) || []; } catch (e) { this.log = []; }
+    try { this.runs = JSON.parse(localStorage.getItem(this.KR)) || []; } catch (e) { this.runs = []; }
     this.add('boot', location.search || '-');
     addEventListener('error', e => this.add('ERRO', `${e.message} @ ${(e.filename || '').split('/').pop()}:${e.lineno}`));
     addEventListener('unhandledrejection', e => this.add('ERRO', 'promise: ' + ((e.reason && (e.reason.stack || e.reason.message)) || e.reason)));
@@ -15,12 +16,22 @@ const Dbg = {
     const gs = window.goScene; window.goScene = (id, setup) => { this.add('cena', id); return gs(id, setup); };
     wrap(Game, 'room', (type, e) => this.add('sala', type + (e && e.sp ? ':' + e.sp : '') + (e && e.boss ? ':' + e.boss : '')));
     wrap(Combat, 'start', def => this.add('luta', `${def.key || def.name} hp ${def.hp}`));
+    const cs = Combat.start, self = this; // resultado de cada luta (vitória/morte/fuga) e HP antes -> depois
+    Combat.start = async function (def) { const h0 = P ? P.hp : 0, d0 = P ? P.depth : -1, t0 = Date.now(); let r; try { r = await cs.apply(this, arguments); } finally { self.fight(def, r, h0, d0, t0); } return r; };
     wrap(Saves, 'checkpoint', () => this.add('save', P ? `prof ${P.depth} hp ${P.hp}/${P.hpmax}` : '-'));
     wrap(Game, 'resume', s => this.add('continuar', s && s.P ? `prof ${s.P.depth}${s.P.atThrone ? ' (trono)' : ''}${s.fled ? ' (fugiu)' : ''}` : '-'));
-    wrap(Game, 'newRun', () => this.add('run nova', String(Memory.data.runs + 1)));
+    wrap(Game, 'newRun', () => { this.endRun(); this.add('run nova', String(Memory.data.runs + 1)); });
     wrap(Game, 'die', c => this.add('morte', c));
     wrap(Game, 'throneApproach', () => this.add('trono', 'aproximação'));
   },
+  fight(def, r, h0, d0, t0) { // resumo compacto por run: fica mesmo quando o log de 1500 eventos já passou
+    if (!this.cur) this.cur = { run: Memory.data.runs, t: Date.now(), fights: [] };
+    this.cur.fights.push([d0, def.key || def.name, r, h0, P ? P.hp : null, P ? P.weapon : null, Math.round((Date.now() - t0) / 1000)]);
+    this.add('luta fim', `${def.key || def.name} ${r} hp ${h0}->${P ? P.hp : '?'}`); this.keep();
+  },
+  endRun() { if (!P) return; const c = this.cur || { run: P.run, t: Date.now(), fights: [] }; Object.assign(c, { depth: P.depth, dead: !!P.dead, weapon: P.weapon, hpmax: P.hpmax, perc: P.perception, cur: P.bag && P.bag.curativo });
+    this.runs.push(c); this.runs = this.runs.slice(-30); this.cur = null; this.keep(); },
+  keep() { try { localStorage.setItem(this.KR, JSON.stringify(this.cur ? [...this.runs, this.cur] : this.runs)); } catch (e) {} },
   add(k, v) {
     this.log.push([Date.now(), P ? P.depth : -1, k, v]); if (this.log.length > this.N) this.log.splice(0, this.log.length - this.N);
     clearTimeout(this.t); this.t = setTimeout(() => { try { localStorage.setItem(this.K, JSON.stringify(this.log)); } catch (e) {} }, k === 'ERRO' ? 0 : 400);
@@ -30,6 +41,7 @@ const Dbg = {
     return { quando: new Date().toISOString(), url: location.href, ua: navigator.userAgent, slot: SLOT, cena: V.scene, flowTok: Flow.tok, busy: V.busy,
       texto: $('text').innerText, opcoes: [...document.querySelectorAll('#choices .choice')].map(b => b.textContent),
       spritesFaltando: all.filter(n => !SPR[n]), P, C: C && C.active ? { key: C.key, hp: C.hp, maxHp: C.maxHp, turn: C.turn } : null, memoria: Memory.data,
+      runsResumo: this.cur ? [...this.runs, this.cur] : this.runs,
       log: this.log.map(([t, d, k, v]) => `${new Date(t).toLocaleTimeString()} p${d} ${k}: ${v}`) };
   },
   save() {
@@ -49,6 +61,6 @@ const Dbg = {
     };
     inp.click();
   },
-  clear() { this.log = []; try { localStorage.removeItem(this.K); } catch (e) {} }
+  clear() { this.log = []; this.runs = []; this.cur = null; try { localStorage.removeItem(this.K); localStorage.removeItem(this.KR); } catch (e) {} }
 };
 Dbg.init();

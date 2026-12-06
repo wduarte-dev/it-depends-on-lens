@@ -38,6 +38,13 @@
 - [x] **Áudio v1.1 completo integrado**: 3 ambientes (`amb_inundado` ElevenLabs + `amb_magico` e `amb_infernal` Flow Music) e 2 SFX (`clique`, `explosao` ElevenLabs) em `sfx/*.ogg` + `.mp3` (104 arquivos em `sfx/`), ligados em `SFX.ambAvail` (7 biomas) / `SFX.files` / `js/special.js`, `assets.json` (`450` arquivos) e `sw.js`/`js/pwa.js` em `v1.1` com `js/biomes.js` no cache offline — expansão v1.1 pronta e mesclada na `main`.
 - [ ] **Pendente futuro (opcional)**: script Python antigo dos ícones nos botões quando o dono mandar.
 
+## Rumo à publicação (dez/2026) — ver `docs/PUBLICACAO.md`
+- [ ] **HISTÓRIA (dono vai escrever, leva uns dias):** o miolo atual (Elias, Ídolo, Doze, Brandt, A Coisa, diário, A Saída) é de autoria do Claude. Claude NÃO mexe em texto de história. Quando o dono pedir: mandar uma ficha por item da seção 1.2 (manter / trocar / cortar) e ele escreve em cima.
+- [ ] Balanceamento: `node tools/robo/run_stats.js` (0% chegam ao trono; Capataz no 1º portão mata ~55%). Aguardando debug do dono (jogar 2-3 runs com `?dev`, SALVAR DEBUG) antes de ajustar.
+- [ ] Mochila: slots clássicos, usar itens na luta, consumíveis novos, bolsos extras como upgrade (propor lista de itens antes).
+- [ ] Meta-progresso/nêmesis invertida: decidir depois do simulador.
+- Dono ajuda com sprites, música (API ElevenLabs), debug e testes rápidos no PC/celular: Claude pode pedir sem cerimônia.
+
 ## Ideias pro futuro (NÃO fazer agora)
 - **Nêmesis invertida (quando o jogo virar ROGUELITE, com progresso que fica entre runs):** hoje a nêmesis está desligada (`AI.NEMESIS = false`, morrer pro bicho não deixa ele mais forte). Ideia do dono: o contrário. Quando você **mata** um bicho, ele some por 2 runs (já existe: `AI.cooled`) e, a partir da 3ª, volta um pouco mais forte (ex.: +1% de ataque e força por morte, talvez mais), escalonando e **lembrando de você** (fala, cicatriz, a jogada que você usou pra matar). Só faz sentido junto com o jogador ficando mais forte entre runs, senão desbalanceia. Decidir os números no balanceamento.
 
