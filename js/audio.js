@@ -76,7 +76,8 @@ const SFX = {
   gain: 1, // volume dos efeitos (menu CONFIG)
   files: ['isqueiro', 'passo_1', 'passo_2', 'passo_3', 'golpe_1', 'golpe_2', 'acerto_1', 'acerto_2', 'acerto_3', 'dano_1', 'dano_2', 'critico', 'tiro', 'esquiva',
     'morte', 'batida', 'cura', 'bau', 'lente', 'pagina', 'sino', 'correntes', 'vidro', 'dados', 'forja', 'agua', 'armadilha', 'queda', 'pedra', 'vitoria', 'mentira',
-    'rato', 'besta_1', 'besta_2', 'inseto', 'morto', 'coisa', 'chefe', 'fantasma', 'sussurro_1', 'sussurro_2', 'sussurro_3', 'clique', 'explosao'],
+    'rato', 'besta_1', 'besta_2', 'inseto', 'morto', 'coisa', 'chefe', 'fantasma', 'sussurro_1', 'sussurro_2', 'sussurro_3', 'clique', 'explosao',
+    'stinger_vitoria_1', 'stinger_vitoria_2', 'stinger_chefe_morto_1', 'stinger_chefe_morto_2', 'stinger_descer_1', 'stinger_descer_2', 'stinger_bau_raro_1', 'stinger_bau_raro_2', 'stinger_alerta_1', 'stinger_alerta_2', 'stinger_morte_2_1', 'stinger_morte_2_2', 'stinger_morte_chefe_1', 'stinger_morte_chefe_2'],
   buf: {}, el: {}, last: {}, amb: { cur: null, a: null, spot: null },
   load() { // fetch+decode (servidor) ou <audio> (abrindo o index.html direto do disco)
     this.files.forEach(f => {
@@ -140,6 +141,7 @@ const SFX = {
   creature(def) { // grito da criatura no começo da luta
     const k = def.key, n = def.boss ? 'chefe' : def.kind === 'ghost' ? 'fantasma' : def.kind === 'rat' ? 'rato' : ['aranha', 'centopeia', 'enxame', 'rainha_aranha', 'caranguejo'].includes(k) ? 'inseto'
       : def.kind === 'beast' || def.kind === 'bat' || def.kind === 'orc' || def.kind === 'goblin' ? 'besta' : def.kind === 'human' ? 'morto' : 'coisa';
+    if (def.boss) this.play('stinger_alerta', .5, { exact: true }); // chefe: aviso antes do rugido
     return this.play(n, .75);
   }
 };

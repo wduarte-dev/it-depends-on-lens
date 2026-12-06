@@ -84,6 +84,7 @@ const Game = {
   async offerWeapon(w, intro) { // mostra a arma achada e pergunta se troca
     const a = WEAPONS[w], cur = WEAPONS[P.weapon];
     await narr(`${intro || 'Você encontra'}: *${w}*! (dano ${a.dmg}${weaponTraits(w) ? ' · ' + weaponTraits(w) : ''})\n"${a.desc || ''}"\nAtual: ${P.weapon} (dano ${n2(cur.dmg + P.wpnBonus)})`);
+    if (a.rarity && typeof SFX !== 'undefined') SFX.play('stinger_bau_raro', .6, { exact: true }); // item raro/lendário
     if (a.rarity === 'lendario') { flash('rgba(255,200,80,.35)', 600, .4); Audio2.tone(660, .9, 'triangle', .07, true); }
     const sh = typeof a.icon === 'number' && SPR[['itens', 'itens_2', 'itens_3', 'itens_4', 'itens_5', 'itens_6'][Math.floor(a.icon / 8)]]; // o ícone do item flutua na tela
     if (sh) { const ic = document.createElement('div'), k = a.icon % 8; ic.id = 'item-pop'; ic.style.backgroundImage = `url(${sh})`; ic.style.backgroundPosition = `${(k % 4) * 33.333}% ${Math.floor(k / 4) * 100}%`; $('stage').appendChild(ic); }
@@ -481,7 +482,9 @@ const Game = {
   async die(cause, img) {
     P.dead = true; Mem.hide(); Saves.clear(); Profile.d().inRun = null; Memory.save(); if (typeof Combat !== 'undefined' && Combat.cleanupFx) Combat.cleanupFx();
     if (SPR[img || 'morte']) { setSrc($('room-img'), SPR[img || 'morte']); await goScene('room', () => roomSet(img || 'morte')); } shake(28); flash('rgba(190,0,0,.85)', 900, .7); Audio2.hit(1.6); Audio2.tone(42, 2.2, 'sawtooth', .12);
-    Audio2.heartbeat(0); setLight(9); SFX.play('morte', .9, { exact: true }); SFX.ambient(null);
+    Audio2.heartbeat(0); setLight(9); SFX.ambient(null);
+    const byBoss = typeof C !== 'undefined' && C && C.boss && cause && String(cause).startsWith(C.name); // morte pro chefe tem som próprio
+    if (!SFX.play(byBoss ? 'stinger_morte_chefe' : Math.random() < .5 ? 'stinger_morte_2' : 'morte', .9, { exact: true })) SFX.play('morte', .9, { exact: true });
     await narr('Sua visão escurece.');
     const vm = Voz.pick('morte', { kn: (cause || '').split(',')[0], same: (Memory.data.deaths || []).filter(x => (x.cause || '').split(',')[0] === (cause || '').split(',')[0]).length + 1, rec: P.depth > (Memory.data.bestDepth || 0) && (Memory.data.bestDepth || 0) > 0 });
     if (vm) await voice(vm); else await voice(Memory.fresh('morte', ['Mais um.', 'Que pena. Você estava indo tão bem.', 'Eu te avisei.', 'Tudo bem. Sempre cai outro.', `Durma, ${P.name}. Eu guardo o seu lugar.`, 'Shhh. Já passou.', 'Anotado. Profundidade ' + P.depth + '. Próximo.', G('Você vai ficar bonito na parede.', 'Você vai ficar bonita na parede.', 'Você vai combinar com a parede.'), 'Eu quase gostei de você.']));

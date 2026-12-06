@@ -148,20 +148,8 @@ Se gostar, eu ligo: cada uma tocaria só enquanto a sala está aberta, abaixando
 
 ---
 
-## 6. STINGERS (⚠ sem gancho; 3 a 8 segundos, tocam UMA vez)
-Servem pra dar peso a momentos do jogo. Peça **duração exata** e termine com "cuts off cleanly". Vale gerar 2 variações de cada.
-
-| Arquivo | Duração | Prompt |
-|---|---|---|
-| `stinger_vitoria` | 5 s | **Win a fight.** A single low viola caipira chord ringing out, a dry bone click, stone reverb tail, relief but not triumph. |
-| `stinger_chefe_morto` | 8 s | **Boss defeated.** A deep slow bell stroke, a sustained cello note falling a half step, the cave exhaling, silence at the end. |
-| `stinger_descer` | 6 s | **Going deeper.** A downward string glissando, a distant stone thud, a drone swelling then dropping out. |
-| `stinger_lente` | 4 s | **The Lens awakens.** A cold glass bowed harmonic rising, a tiny brass lens click, a faint sub heartbeat. |
-| `stinger_bau_raro` | 4 s | **Rare find.** A soft music-box phrase of four notes, slightly wrong, with a faint cold echo. |
-| `stinger_mentira` | 3 s | **The lie is caught.** A dry detuned string snap and a low thud, stone reverb, instant silence. |
-| `stinger_alerta` | 3 s | **Danger near.** A very low pulsing sub, a single high cracked bell, cuts off. |
-| `stinger_morte_2` | 15 s | **Death, variation.** Heartbeat slowing and stopping, a solo cello note fading into stone reverb, one drip, silence. |
-| `stinger_morte_chefe` | 18 s | **Death by a boss.** One heavy impact, the bell of the boss's theme sounding once, a long low drone dying into silence. |
+## 6. STINGERS (feito: não gerar aqui)
+Gerados pelo ElevenLabs de efeitos (`tools/audio/sons.py`, nomes `stinger_*`) e ligados no jogo: vitória, chefe morto, descer (troca de bioma), item raro, alerta (início de chefe), morte e morte pra chefe. `lente` e `mentira` foram descartados (saíram vazios).
 
 ---
 

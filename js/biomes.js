@@ -77,6 +77,7 @@ const Biome = {
     if (!P || P.lastBiome === k) return;
     P.lastBiome = k;
     if (typeof TURBO !== 'undefined' && TURBO > 1) return;
+    if (P.depth > 1 && typeof SFX !== 'undefined') SFX.play('stinger_descer', .6, { exact: true }); // troca de bioma: queda
     const el = $('biome-banner'), info = BIOMES[k], bi = BIOME_IN[k] || ['a', ['']];
     if (!el || !info) return;
     el.innerHTML = `<em></em><small>PROFUNDIDADE ${P.depth}</small><b></b>`;

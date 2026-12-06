@@ -280,7 +280,7 @@ const Combat = {
     C.active = false; Text.auto = false; Mem.hide(); this.cleanupFx(); P.xp = n2(P.xp + C.xp);
     if (C.useImgs) { this.setPose('idle'); const vis = document.querySelector('#scene-rat .pose.visible'); if (vis) vis.classList.add('dead'); GFX.pop('gfx_poeira', 'scr', { size: 70, y: 20, rot: 0, hold: 900, op: .8 }); if (/esqueleto|guardiao|carnical|bispo/.test(C.key || '')) GFX.pop('gfx_ossos', 'mul', { size: 60, hold: 500 }); }
     else this.setPose('dodge');
-    flash('rgba(255,225,130,.3)', 400); if (!SFX.play('vitoria', .7)) Audio2.tone(300, .9, 'triangle', .08);
+    flash('rgba(255,225,130,.3)', 400); if (!SFX.play(C.boss ? 'stinger_chefe_morto' : 'stinger_vitoria', .7, { exact: true }) && !SFX.play('vitoria', .7)) Audio2.tone(300, .9, 'triangle', .08);
     if (P.hasLens && P.perception < 2) P.perception = 2;
     Game.hud();
     await narr(`VITÓRIA! (+${C.xp} XP)`);
