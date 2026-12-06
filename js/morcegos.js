@@ -17,7 +17,7 @@ const Bats = {
   },
   spawn(hideMs) {
     const el = document.createElement('div'); el.className = 'bat';
-    const x = 12 + Math.random() * 76, y = 7 + Math.random() * 8; /* teto: as garras ficam coladas no alto da tela */ el.style.left = x + '%'; el.style.top = y + '%';
+    const x = 5 + Math.random() * 77, y = 0; /* agarrado na borda de cima da tela; x evita o menu do canto superior direito (MOCHILA/CONFIG, único lugar não clicável) */ el.style.left = x + '%'; el.style.top = '-1.4vmin';
     el.innerHTML = SPR.morcego_noite ? `<img src="${SPR.morcego_noite}" alt="" draggable="false">` + (el.classList.add('sprite'), '') :
       `<svg viewBox="0 0 120 80"><g class="wings"><path d="M60 40 C40 10 15 12 2 28 C14 28 20 36 24 48 C34 40 44 44 60 56Z"/><path d="M60 40 C80 10 105 12 118 28 C106 28 100 36 96 48 C86 40 76 44 60 56Z"/></g>` +
       `<ellipse cx="60" cy="46" rx="12" ry="16"/><path d="M50 32 L47 18 L57 28Z M70 32 L73 18 L63 28Z"/><circle class="eye" cx="55" cy="40" r="2.6"/><circle class="eye" cx="65" cy="40" r="2.6"/></svg>`;
