@@ -75,6 +75,7 @@ const Game = {
     for (let d = 1; d <= td; d++) h += `<i class="${d < P.depth ? 'past' : d === P.depth ? 'now' : ''}" ${d <= P.depth ? `data-b="${Biome.current(d)}"` : ''}></i>`;
     return h + '</div>';
   },
+  yellowOn() { return ((P.st && P.st.kills) || 0) >= 3; }, // a Lente só sinaliza amarelo depois de ~3 bichos mortos na run
   lightR() { return Math.max(18, 40 + P.perception * 2 + P.lightBonus + ((WEAPONS[P.weapon] || {}).light || 0)); },
   equip(w) { // troca de arma: zera melhorias da forja, recarrega usos/balas
     P.weapon = w; P.wpnBonus = 0; const a = WEAPONS[w] || {}; P.wpnUses = a.uses || 0; P.ammo = a.ammo || 0; this.hud();
@@ -263,7 +264,7 @@ const Game = {
     // Se a lente/o rato ainda não saíram, o chefe fica devendo e aparece na próxima encruzilhada.
     let gate = null;
     if (typeof Biome !== 'undefined' && !P.devBiome) {
-      const nxt = Biome.current(P.depth + 1), owed = P.bossOwed, here = P.depth >= 3 && P.depth + 1 < CFG.throneDepth && nxt !== bio ? bio : null, gb = owed || here;
+      const nxt = Biome.current(P.depth + 1), owed = P.bossOwed, here = P.depth >= 4 && P.depth + 1 < CFG.throneDepth && nxt !== bio ? bio : null, gb = owed || here;
       P.gates = P.gates || [];
       if (gb && !P.gates.includes(gb)) {
         if (P.metRat && P.hasLens) {
@@ -282,12 +283,12 @@ const Game = {
       ents.forEach(e => {
         const sg = e.sp && SPECIAL[e.sp].glow;
         if (sg === 'red' && chance(acc * .7)) { e.glow = 'red'; return; }
-        if (sg === 'yellow' && P.perception >= 2 && chance(acc * .7)) { e.glow = 'yellow'; return; }
+        if (sg === 'yellow' && this.yellowOn() && chance(acc * .7)) { e.glow = 'yellow'; return; }
         const danger = e.room === 'combat' || e.room === 'ghost' || e.room === 'boss';
         if (e.room === 'boss') { e.glow = 'red'; return; } // o guardião não se esconde
         if (danger) e.glow = chance(acc) ? 'red' : '';
         else if (chance(miss)) e.glow = 'red';
-        if (!e.glow && P.perception >= 2) {
+        if (!e.glow && this.yellowOn()) {
           if (e.room === 'shop') e.glow = chance(acc) ? 'yellow' : '';
           else if (!danger && chance(miss * .6)) e.glow = 'yellow';
         }
@@ -358,6 +359,7 @@ const Game = {
       plan = this.planCross();
       await goScene(plan.img ? 'fork' : 'cross', () => this.renderCross(plan));
     }
+    Bats.start(plan); // morcegos no escuro (em segundo plano; nada trava o clique neles)
     if (P.lieNote) { const ln = P.lieNote; P.lieNote = null; SFX.play('mentira', .7); await narr(`(Ele disse que lá tinha ${ln}. Não tinha.)`); if (P.caught === 2) { GFX.pop('gfx_rosto', 'scr', { size: 70, x: 15, y: 0, rot: 0, hold: 1100, op: .55 }); await voice('Você está prestando atenção demais.'); } }
     if (plan.gate) { // portão de bioma: todas as entradas dão no mesmo lugar
       const en = CFG.enemies[plan.gate.key];
@@ -366,7 +368,7 @@ const Game = {
     } else if (await Evento.cruz(plan), await Carrasco.warn(), !(await Voz.cross(plan))) { await AI.crossLines(plan); await Voz.flush(); } // silêncio do 'cala a boca' / humor + lembranças / comentário da trajetória
     if (P.depth === 9 && P.hasLens && P.perception < 3) { P.perception = 3; this.hud(); await narr('Seus olhos se acostumam ao escuro. A Lente parece mais nítida.'); }
     const anyGlow = plan.ents.some(e => e.glow);
-    if (anyGlow && !P.toldGlow && Memory.once('dicaBrilho')) { P.toldGlow = true; await voice('Vermelho é conflito. Amarelo é comércio. *Provavelmente.*'); }
+    if (anyGlow && !P.toldGlow && Memory.once('dicaBrilho')) { P.toldGlow = true; await voice(this.yellowOn() ? 'Vermelho é conflito. Amarelo é comércio. *Provavelmente.*' : 'Vermelho é conflito. *Provavelmente.*'); }
     if (plan.ents.some(e => e.echo)) await ghostSay('ECO', 'Uma lembrança que não é sua acende uma das entradas.');
     if (plan.voicePick >= 0) {
       const e = plan.ents[plan.voicePick], k = plan.ents.length, side = k < 2 ? '' : plan.voicePick === 0 ? ', à esquerda' : plan.voicePick === k - 1 ? ', à direita' : ', no meio';
@@ -392,7 +394,7 @@ const Game = {
       'O chão aqui tem marcas de unha. Apontam pra todo lado.', 'A chama do isqueiro deita, como se fugisse de algo.', 'Ninguém te diz nada. Pela primeira vez, a escolha é só sua.',
       'Ao longe, alguém ri baixinho. Depois para.']));
     const pl = plan.gate || P.silent > 0 ? null : Profile.predict(plan); if (pl) await voice(pl);
-    const idx = await this.pickEntrance(plan);
+    const idx = await this.pickEntrance(plan); Bats.stop();
     const e = plan.ents[idx];
     await Profile.afterPick(plan, Profile.side(idx, plan.ents.length));
     await AI.afterPick(plan, idx, e);

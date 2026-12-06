@@ -13,10 +13,12 @@ const Combat = {
   CUTS: new Set('afogado aranha bispo cao capataz caranguejo carnical centopeia cultista eco_faminto enxame esqueleto faminto guardiao imitador lagarto limo mineiro olho rainha_aranha ratazana sanguessuga sapo sombra toupeira verme'.split(' ')),
   cleanupFx() {
     const lv = document.getElementById('alavanca'); if (lv) lv.remove();
+    if (typeof Bats !== 'undefined') Bats.stop();
     ['scene-rat', 'scene-room'].forEach(id => { const s = $(id); if (s) s.classList.remove('dark-fight', 'ember-warm', 'ember-hot', 'ember-cracked'); });
     const to = $('tide-overlay'); if (to) to.style.height = '0%';
     const db = $('duo-badge'); if (db) db.classList.remove('on', 'stun', 'rage');
-    if (P && V && V.lightTarget > 5) setLight(Game.lightR());
+    // luz do Cego da Lamparina: 'apagar o isqueiro' põe a luz em 5. O teste era '> 5', então vencer/fugir no escuro deixava a luz presa em 5 pra run inteira
+    if (P && V && (V.lightTarget >= 5 || (C && C.dark))) setLight(Game.lightR());
   },
   updateEmberCss() {
     if (!C) return;
@@ -75,7 +77,7 @@ const Combat = {
     P.hp = n2(P.hp - d); shake(14 + 8 * heavy); flash('rgba(195,15,15,.65)', 340); Audio2.hit(heavy);
     GFX.pop(heavy > 1.15 || C.boss ? 'gfx_impacto' : 'gfx_garras', 'mul', { size: 56, op: .9 });
     if (d >= 1.5 || P.hp <= 1) GFX.pop('gfx_rachadura', 'mul', { size: 100, x: 0, y: -10, rot: (Math.random() - .5) * 20, hold: 900, op: .75 }); // golpe pesado racha a visão
-    if (C.special === 'leech') { C.hp = Math.min(C.maxHp, n2(C.hp + .5)); C.after.push(`${cap(C.nm)} incha com o seu sangue. (Ela se cura.)`); }
+    if (C.special === 'leech') { C.hp = Math.min(C.maxHp, n2(C.hp + .5)); C.after.push(`${cap(C.nm)} incha com o seu sangue.`); }
     if (C.special === 'eye' && P.perception > 1 && chance(.4)) { P.perception--; C.after.push('O olhar dele entra no seu. A Lente escurece. (-1 percepção)'); }
     Game.hud();
   },
@@ -216,18 +218,18 @@ const Combat = {
       C.ea = this.think();
       if (C.special === 'mirror') C.ea = C.turn === 1 ? '2' : (C.lastPa || '2');
       if (C.special === 'duo' && C.enraged) C.ea = '1';
-      if (C.read && !C.toldRead) { C.toldRead = true; C.after.push(pick([`${cap(C.nm)} inclina a cabeça. Está estudando seus movimentos.`, `${cap(C.nm)} parou de reagir no instinto. Ele está *aprendendo* você.`, 'Você repetiu demais. Ele percebeu.'])); }
+      if (C.read && !C.toldRead) { C.toldRead = true; C.after.push(pick([`${cap(C.nm)} inclina a cabeça. Está estudando seus movimentos.`, `${cap(C.nm)} parece estar se acostumando com o seu estilo...`, `Você repetiu demais. ${C.nm.startsWith('a ') ? 'Ela' : 'Ele'} percebeu.`])); }
       this.setPose('idle');
       const hidden = C.special === 'shadow' && P.perception < 3 && !P.vela;
       document.querySelectorAll('#scene-rat .pose').forEach(e => e.classList.toggle('shadowy', hidden));
-      if (C.stunned) { C.stunned = false; C.ea = '3'; await this.clue(C.special === 'ember' && C.heat === -1 ? 'O sino está trincado e aberto! Agora é a hora de bater (3x dano)!' : `${cap(C.nm)} ainda está tonto. A guarda está aberta.`); }
+      if (C.stunned) { C.stunned = false; C.ea = '3'; await this.clue(C.special === 'ember' && C.heat === -1 ? 'O sino está trincado e aberto!' : `${cap(C.nm)} ainda está tonto. A guarda está aberta.`); }
       else if (hidden) await this.clue(pick(['Você não vê nada. Só sente o frio chegando mais perto.', 'A escuridão se mexe. Pra onde?', 'Sem a Lente afiada, ela é só um arrepio.']));
       else if (C.special === 'lightfight' && C.dark) {
         await this.clue({ '1': 'No breu, o gancho corta o ar às cegas perto de você.', '2': 'Passos tateiam a pedra, perdidos no escuro.', '3': 'Ele inclina o rosto costurado tentando te ouvir respirar.' }[C.ea]);
       } else if (C.special === 'mirror') {
         C.shown = C.ea;
         const md = { '1': 'avançar, copiando a sua última investida', '2': 'recuar no mesmo ritmo da sua última esquiva', '3': 'abrir os braços exatamente como você provocou' }[C.ea];
-        await this.clue(C.turn === 1 ? 'O Espelho Vivo permanece imóvel, guardando a forma. (No 1º turno, ele recua.)' : `O Espelho Vivo reflete o turno anterior e vai ${md}.`);
+        await this.clue(C.turn === 1 ? 'O Espelho Vivo permanece imóvel, guardando a forma.' : `O Espelho Vivo reflete o turno anterior e vai ${md}.`);
       } else if (C.special === 'duo' && C.enraged) {
         C.shown = '1';
         await this.clue('O Colosso bate às cegas, sem parar! Ele vai atacar com toda fúria!');
@@ -235,12 +237,12 @@ const Combat = {
         const bl = CFG.bluff, bp = Math.min(.5, bl.base + bl.perDepth * P.depth + (C.boss ? bl.boss : 0)) * (Memory.data.runs <= 1 && P.depth <= 2 ? .3 : 1) * AI.bluffMul();
         const shown = C.shown = (C.special === 'ember' && C.heat === 2) || chance(bp) ? pick(['1', '2', '3'].filter(x => x !== C.ea)) : C.ea;
         await this.clue(`${C.name} ${pick((DIALOGUES[kind] || DIALOGUES.rat)[shown])}`
-          + (C.special === 'ember' && C.heat === 2 ? '\n(O sino está incandescente! Esquiva perfeita ou provocação pode trincar o ferro.)' : '')
-          + (shown !== C.ea && !C.blind && (P.perfectLens || (P.perception >= 3 && chance(bl.lensSees))) ? '\n(A Lente treme. Ele está *fingindo*.)' : ''));
+          + (C.special === 'ember' && C.heat === 2 ? '\n(O sino está incandescente!)' : '')
+          + (shown !== C.ea && !C.blind && (P.perfectLens || (P.perception >= 3 && chance(bl.lensSees))) ? `\n(A Lente treme. ${C.nm.startsWith('a ') ? 'Ela' : 'Ele'} pode estar *fingindo*.)` : ''));
       }
       const opts = [
         { label: '[1] Atacar', id: '1', cls: 'danger' }, { label: '[2] Esquivar', id: '2' }, { label: '[3] Provocar', id: '3' },
-        { label: '[4] STATUS', id: '4' }, ...(C.boss || C.noFlee ? [] : [{ label: '[5] Fugir', id: '5' }])
+        { label: '[4] STATUS', id: '4' }, { label: '[5] Fugir', id: '5', disabled: !!(C.boss || C.noFlee), cls: C.boss || C.noFlee ? 'struck' : '' }
       ];
       if (P.bag.curativo) opts.push({ label: `[6] Curativo (${P.bag.curativo})`, id: '6' });
       if (C.charge >= 3) opts.push({ label: '[*] Ataque Imprevisível', id: '*', cls: 'special' });
@@ -248,7 +250,14 @@ const Combat = {
       if (C.special === 'tide') opts.push({ label: `[F] Tomar fôlego (ar: ${C.air}/3)`, id: 'F', cls: C.air <= 1 ? 'danger' : 'ghostc' });
       if (C.special === 'duo' && C.impHp > 0) opts.push({ label: '[S] Atordoar o Sininho', id: 'S', cls: 'ghostc' }, { label: '[K] Golpear o Sininho', id: 'K', cls: 'danger' });
       let pa = await choose(opts);
-      while (pa === '4') {
+      while (pa === '4' || (pa === '5' && C.special !== 'hunter')) {
+        if (pa === '5') { // segunda tela: a Lente dá um palpite (certo na maioria das vezes) e a rolagem já fica decidida
+          C.fleeRoll = chance(CFG.fleeChance + (hasItem('dados') ? .2 : 0));
+          const open = chance(.75 + .05 * P.perception) ? C.fleeRoll : !C.fleeRoll;
+          await this.clue(open ? 'O caminho parece estar aberto.' : 'Não parece seguro.');
+          if (await choose([{ label: '[ Fugir ]', id: 'y', cls: open ? '' : 'danger' }, { label: '[ Voltar ]', id: 'n' }]) === 'y') break;
+          C.fleeRoll = null; pa = await choose(opts); continue;
+        }
         if (C.special === 'mirror' && !C.mirrorStat) { C.mirrorStat = true; C.dmg = n2(C.dmg * 1.08); C.after.push('Enquanto você mede a imagem, o Espelho lê você de volta. Ele sorri com o seu rosto.'); }
         await this.status(); if (P.hp <= 0) break; pa = await choose(opts);
       }
@@ -284,10 +293,11 @@ const Combat = {
     if (C.boss) await narr(pick(['O corpo enorme desaba. O chão demora a parar de tremer.', 'Silêncio. Por um momento, até a Voz fica quieta.']));
     if (C.drop && chance(C.boss ? 1 : .35)) await Game.offerWeapon(makeWeapon(C.drop, rollRarity(C.boss ? 3 : 0)), 'Ele deixa cair');
     else if (!C.drop && chance(C.boss ? 1 : .08)) await Game.offerWeapon(Game.rollLoot(C.boss ? 3 : 0), 'Entre os restos');
-    if (C.key === 'olho' && !hasItem('chave') && chance(.6)) { addItem('chave'); await narr('Dentro do olho, onde devia ter pupila, uma chave de ferro com um olho gravado. (+chave do olho)'); }
+    if (C.key === 'olho' && !hasItem('chave') && chance(.6)) addItem('chave');
     else if (C.kind === 'beast' && chance(.22)) { addItem('dente'); await narr(`Você arranca um dente ${C.nm.startsWith('a ') ? 'dela' : 'dele'}. Alguém lá embaixo aceita dentes. (+1 dente)`); }
     if (C.key === 'rainha_aranha') P.tookEgg = false;
     await AI.won(); stat('kills');
+    if (P.hasLens && P.st.kills === 3) await narr('A Lente brilha, parece ter sido polida.');
     return 'win';
   },
   // IA: personalidade do bicho + leitura dos seus hábitos + vida baixa + medo do seu combo. Bosses e fundo da mina leem mais rápido.
@@ -448,7 +458,8 @@ const Combat = {
     } else if (pa === '5' && C.special === 'hunter') { // fugir do carrasco SEMPRE dá certo... e cobra depois
       Audio2.step(85); await Carrasco.fled(); return 'flee';
     } else if (pa === '5') {
-      if (chance(CFG.fleeChance + (hasItem('dados') ? .2 : 0))) { Audio2.step(85); await narr('Você desliza pelas sombras e escapa!'); return 'flee'; }
+      const fl = C.fleeRoll != null ? C.fleeRoll : chance(CFG.fleeChance + (hasItem('dados') ? .2 : 0)); C.fleeRoll = null;
+      if (fl) { Audio2.step(85); await narr('Você desliza pelas sombras e escapa!'); return 'flee'; }
       this.setPose('attack'); this.hurtPlayer(1.5);
       msg = `Você tropeça nas rochas... ${nm} te acerta enquanto você tenta fugir!`;
     } else if (pa === '6') {
@@ -457,7 +468,7 @@ const Combat = {
       else msg = 'Você enfaixa a ferida enquanto ele hesita.';
     } else if (pa === '*' && (ea === '2' || ea === '3')) {
       this.setPose('dodge'); C.hp = n2(C.hp - 2 * C.plyrDmg); shake(16); flash('rgba(255,215,90,.45)', 300); Audio2.tone(360, .35, 'triangle', .1);
-      C.charge = 0; C.antiDodge = 0;
+      C.charge = 0; C.antiDodge = 0; await wait(520); shake(22); // hitstop: o golpe pesa
       msg = `Ataque imprevisível! Você lê o movimento e acerta em cheio!`;
     } else if (pa === '1' && ea === '1' && this.ranged()) { // arma de longe: atire antes de ele chegar em você
       C.antiDodge = 0; C.charge = 0; const r = await this.aim('race');
@@ -483,7 +494,7 @@ const Combat = {
       if (chance(C.reaction)) { setTimeout(() => this.setPose('attack'), 280); this.hurtPlayer(1.5); msg = `Você ataca, ${nm} se esquiva e contra-ataca antes de você se recompor!`; }
       else { Audio2.tone(180, .2, 'sine', .05); msg = `Você ataca, mas ${nm} se esquiva. Você se recompõe rápido.`; }
     } else if (pa === '1' && ea === '3') { // a provocação abre tempo; errar o tempo ou o alvo perde a brecha
-      C.antiDodge = 0; const r = await (chance(.6) ? this.aim('taunt') : QTE.target(2)); this.setPose('taunt');
+      C.antiDodge = 0; if (Memory.once('dicaBrecha')) await voice('Todos têm seu ponto fraco. Um golpe certeiro pode fazê-lo sentir mais a dor.'); const r = await (chance(.6) ? this.aim('taunt') : QTE.target(2)); this.setPose('taunt');
       if (r === 'weak') { this.hurtEnemy(2.5); msg = `${cap(nm)} te provoca... e você acerta exatamente onde dói.`; }
       else if (r === 'hit') { this.hurtEnemy(1.25); msg = `${cap(nm)} te provoca... você aproveita a brecha e acerta com toda força!`; }
       else { this.wasted(); C.dmg = n2(C.dmg * 1.025); msg = r === 'late' ? `Você hesita. A brecha fecha, e ${nm} ri de você.` : `Você erra o golpe. ${cap(nm)} ri e fica mais confiante.`; }
@@ -492,7 +503,7 @@ const Combat = {
       const r = await this.parry();
       if (r === 'perfect') {
         this.setPose('dodge'); stat('perfect'); C.perfects = (C.perfects || 0) + 1; vib([18, 40, 18]);
-        if (C.special === 'ember' && C.heat === 2) { C.heat = -1; C.heatTurns = 0; this.updateEmberCss(); C.after.push('O sino racha com o choque térmico! A brecha está aberta pro golpe (3x dano)!'); }
+        if (C.special === 'ember' && C.heat === 2) { C.heat = -1; C.heatTurns = 0; this.updateEmberCss(); C.after.push('O sino racha com o choque térmico!'); }
         if (chance(Math.min(.95, this.pReact() + .35))) { this.hurtEnemy(1.5); msg = `*Esquiva perfeita!* ${Nm} acerta o vazio e você revida antes que ele se recomponha!`; }
         else { Audio2.tone(150, .25, 'sine', .06); msg = `*Esquiva perfeita!* ${Nm} passa raspando por você.`; }
       } else if (r === 'early') { this.setPose('attack'); this.hurtPlayer(1); msg = `Você se joga cedo demais. ${Nm} espera você cair e acerta.`; }
@@ -509,12 +520,12 @@ const Combat = {
       C.antiDodge = 0; C.charge = 0; this.setPose('attack'); this.hurtPlayer(1.25, 1.1);
       msg = `Você provoca, mas ${nm} parte pra cima e te acerta com toda força!`;
     } else if (pa === '3' && ea === '2') {
-      C.antiDodge = 0; C.charge++; this.setPose('dodge'); C.plyrDmg = n2(C.plyrDmg * 1.025); Audio2.tone(220, .3, 'triangle', .07);
-      if (C.special === 'ember' && C.heat === 2) { C.heat = -1; C.heatTurns = 0; this.updateEmberCss(); C.after.push('O sino racha com o próprio badalo! A brecha está aberta pro golpe (3x dano)!'); }
+      C.antiDodge = 0; C.charge++; if (C.charge === 3 && Memory.once('dicaImprev')) C.after.push('*Quem provoca se torna mais confiante. Blefe e sentirá o efeito.*'); this.setPose('dodge'); C.plyrDmg = n2(C.plyrDmg * 1.025); Audio2.tone(220, .3, 'triangle', .07);
+      if (C.special === 'ember' && C.heat === 2) { C.heat = -1; C.heatTurns = 0; this.updateEmberCss(); C.after.push('O sino racha com o próprio badalo!'); }
       msg = `Você provoca enquanto ${nm} recua! Seus ataques ficam mais fortes (${Math.min(C.charge, 3)}/3).`;
     } else if (pa === '3' && ea === '3') {
       C.antiDodge = 0; C.charge++; this.setPose('taunt'); C.plyrDmg = n2(C.plyrDmg * 1.025); C.dmg = n2(C.dmg * 1.025); Audio2.tone(190, .35, 'triangle', .07);
-      if (C.special === 'ember' && C.heat === 2) { C.heat = -1; C.heatTurns = 0; this.updateEmberCss(); C.after.push('O sino racha com o próprio badalo! A brecha está aberta pro golpe (3x dano)!'); }
+      if (C.special === 'ember' && C.heat === 2) { C.heat = -1; C.heatTurns = 0; this.updateEmberCss(); C.after.push('O sino racha com o próprio badalo!'); }
       msg = `Ambos se provocam e se fortalecem no calor da luta! (${Math.min(C.charge, 3)}/3)`;
     }
     await narr(msg);
@@ -529,16 +540,13 @@ const Combat = {
     }
     if (sp === 'sermon') await Text.say(def.name.toUpperCase(), pick(SERMONS));
     if (sp === 'shadow' && P.vela) await narr('A vela preta não deixa ela se esconder. Você vê a sombra inteira.');
-    else if (sp === 'shadow' && P.perception < 3) await narr('Você sente que tem algo aqui. Mas a Lente ainda não é afiada o bastante pra ver. (percepção < 3)');
+    else if (sp === 'shadow' && P.perception < 3) await narr('Você sente que tem algo aqui. Mas a Lente ainda não é afiada o bastante pra ver.');
     if (sp === 'nofist' && P.weapon === 'Soco') await narr('Piche vivo. Bater nisso com a mão nua não vai dar certo.');
     if (sp === 'hunter') { const st = $('stage'); st.classList.add('patrol');
-      await narr(def.hunt ? 'Ele não anda mais de um lado pro outro. Agora ele só olha pra você.' : 'Ele anda de um lado pro outro, sem pressa. Dizem que fugir dele é fácil. *Dizem.*');
+      await narr(def.hunt ? 'Ele não anda mais de um lado pro outro. Agora ele só olha pra você.' : 'Ele anda de um lado pro outro, sem pressa. Dizem que fugir dele é fácil. Mas não recomendo.');
       st.classList.remove('patrol'); }
-    if (sp === 'lightfight') await narr('Ele é cego, mas escuta a chama e enxerga o calor do isqueiro. Apagar o fogo vira o jogo.');
-    if (sp === 'mirror') await narr('Ele não pensa antes de agir: copia exatamente a ação que você usou no turno anterior.');
-    if (sp === 'tide') await narr('A água sobe a cada turno. Fique de olho no ar — e tome fôlego antes de afogar.');
-    if (sp === 'ember') await narr('Quando o ferro ficar incandescente, bater direto queima. Use esquiva perfeita ou provocação pra rachar o sino.');
-    if (sp === 'duo') await narr('O Colosso é cego e bate forte. O Sininho no ombro guia os golpes — atordoar ajuda; matar o Sininho deixa o gigante em fúria cega.');
+    if (sp === 'lightfight') await narr('Ele é cego, mas escuta a chama e enxerga o calor do isqueiro.');
+    if (sp === 'mirror') await narr('Ele não pensa antes de agir, te copia na cara dura.');
     if (key === 'capataz' && P.depth >= CFG.throneDepth) { await Text.say('BENTO FERRAZ', 'Onze foram pro trono. Eu fiquei. Alguém tinha que guardar a *coroa*.'); Game.note('Bento Ferraz guardava a última passagem: o último dos Doze.'); }
     else if (key === 'capataz') { await Text.say('BENTO FERRAZ', 'O lanterneiro... cadê o lanterneiro? Ele desceu com a luz. Voltou com a *coroa*.'); Game.note('O capataz procura o lanterneiro que voltou com a coroa.'); }
     if (key === 'rainha_aranha' && P.tookEgg) await narr('Ela fareja o ovo na sua mochila. Ela veio buscar.');
@@ -550,7 +558,8 @@ const Combat = {
       if (ns.length) await ghostSay('ECOS', ns.map(n => `${n}...`).join(' ') + '\nNós também chegamos aqui.');
     }
   },
-  status() { // STATUS: informação custa caro. O que você descobre fica gravado na HUD (a sua memória), e envelhece
+  async status() { // STATUS: informação custa caro. O que você descobre fica gravado na HUD (a sua memória), e envelhece
+    if (Memory.once('dicaStatus')) await voice('Serve para verificar o que está oculto, mas nada nessa caverna é de graça.');
     const bare = P.weapon === 'Soco'; // de mão vazia soca; com arma, testa a arma
     const ok = (m, ic) => { C.statusCount++; setTimeout(() => Mem.fly(ic), 60); return m; }; // o valor voa do texto até a memória
     return Modal.open('-=-=-=-= STATUS =-=-=-=-', () => 'O que deseja consultar?', () => [

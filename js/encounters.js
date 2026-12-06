@@ -49,7 +49,7 @@ const Ghost = {
         if (r === 'dead') return;
         if (r === 'win') {
           await ghostSay(who, 'Obrigado... agora eu lembro do caminho.');
-          P.echo = true; await narr('Você absorve a memória dele.\n(Eco: na próxima encruzilhada, uma entrada mostra a verdade.)');
+          P.echo = true; await narr('Você absorve a memória dele.');
         }
         return Game.next();
       }
@@ -120,11 +120,11 @@ const NPC = {
 
 // ---------- 17. Loja ----------
 const SHOP = [
-  { name: 'Dente de ouro (o barqueiro aceita)', icon: 9, cost: .6, buy() { addItem('dente'); } },
-  { name: 'Vela preta (luz, revela sombras)', icon: 15, cost: .5, buy() { addItem('vela'); } },
+  { name: 'Dente de ouro, inútil.', icon: 9, cost: .6, buy() { addItem('dente'); } },
+  { name: 'Vela preta', icon: 15, cost: .5, buy() { addItem('vela'); } },
   { name: 'Curativo (+3 HP)', icon: 2, cost: .5, buy() { P.bag.curativo++; } },
-  { name: 'Coração de rato (+2 HP máx)', icon: 7, cost: .8, buy() { P.hpmax += 2; P.hp += 2; } },
-  { name: 'Óleo de isqueiro (luz maior)', icon: 6, cost: .4, buy() { P.lightBonus += 7; } },
+  { name: 'Coração de rato (+2 HP máx)', icon: 7, get cost() { return n2(.8 + .4 * ((P && P.hearts) || 0)); }, buy() { P.hpmax += 2; P.hp += 2; P.hearts = (P.hearts || 0) + 1; } }, // preço sobe +0,4 XP a cada compra na run (decisão do dono: antes era infinito a 0,8)
+  { name: 'Óleo de isqueiro', icon: 6, cost: .4, buy() { P.lightBonus += 7; } },
   { name: 'Página do diário (folha velha)', cost: 1.6, buy() { P.pageBuy = Story.nextPage(); }, ok: () => Story.nextPage() >= 0 && P.pageBuy == null }, // lida quando fecha a loja
   { name: 'Olho de vidro (+1 percepção)', icon: 5, cost: 1.2, buy() { P.perception = Math.min(4, P.perception + 1); }, ok: () => P.perception < 4 }
 ];

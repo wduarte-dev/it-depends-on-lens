@@ -86,6 +86,8 @@ Joga o jogo real em turbo, 60 runs em paralelo (~80 s). Resultado (bot que lê a
 - Afogado da Maré (prof. 7) ≈ 45%, Colosso e Espelho Vivo também altos. Cego da Lamparina era 58% mas era erro do bot (acendia o isqueiro à toa); com a regra certa fica em 10–28%.
 - Limites do bot: não usa loja/forja com inteligência e acerta QTE sempre. Número absoluto não vale, a **comparação antes/depois de cada ajuste** vale.
 
+**Calibração com humano (run completa do dono, `runs/completas/`):** venceu as 8 lutas da run e terminou o trono vivo com 29,5/36 HP. O bot não compra na loja, e **a loja é o motor da facilidade**: "Coração de rato" custa 0,8 XP e dá +2 HP máx permanente, sem limite e sem custo crescente; os 25 XP da run viraram +24 HP máx (12 → 36). Só 8 lutas em 21 profundidades (a run é feita de salas e eventos). Pra o simulador valer, o bot precisa comprar.
+
 Ajustes propostos (aguardando OK): (1) chefe do 1º portão = só os fracos (Cego, Rato Rei...), Capataz vira chefe de catacumba/prof. ≥6; (2) escalar HP/dano de chefe pela profundidade; (3) mais cura (fogueira/curativo) no meio da run; (4) rever Afogado da Maré.
 
 ## 5. Antes de publicar (checklist)

@@ -42,8 +42,18 @@
 - [ ] **HISTÓRIA (dono vai escrever, leva uns dias):** o miolo atual (Elias, Ídolo, Doze, Brandt, A Coisa, diário, A Saída) é de autoria do Claude. Claude NÃO mexe em texto de história. Quando o dono pedir: mandar uma ficha por item da seção 1.2 (manter / trocar / cortar) e ele escreve em cima.
 - [ ] Balanceamento: `node tools/robo/run_stats.js` (0% chegam ao trono; Capataz no 1º portão mata ~55%). Aguardando debug do dono (jogar 2-3 runs com `?dev`, SALVAR DEBUG) antes de ajustar.
 - [ ] Mochila: slots clássicos, usar itens na luta, consumíveis novos, bolsos extras como upgrade (propor lista de itens antes).
+- [x] **Coração de rato: +0,4 XP a cada compra na run** (decisão do dono, v1.2.10; `P.hearts`). Morcegos aprovados pelo dono.
 - [ ] Meta-progresso/nêmesis invertida: decidir depois do simulador.
+- **`runs/`**: debugs mandados pelo dono (trilha de como humanos jogam), com índice em `runs/README.md`. Todo `.json` novo vai pra lá e ganha uma linha no índice.
 - Dono ajuda com sprites, música (API ElevenLabs), debug e testes rápidos no PC/celular: Claude pode pedir sem cerimônia.
+
+## Morcegos no escuro (v1.2.9, `js/morcegos.js`) — feito, aguardando teste do dono
+- Chance de 18% por encruzilhada (prof. ≥ 2, nunca no portão de chefe). 1 morcego até a prof. 6, depois 1-2, depois 1-3.
+- Pendurados no teto, só o rosto (olhos) fraco no escuro. Luz do isqueiro em cima: contornado, 3 s pra clicar (some). Sem luz: ~5 s e ele voa (-1 HP). Luz e nada: ataca igual.
+- Roda em segundo plano: diálogo não trava o clique. Clique só vale com o morcego iluminado (no celular o toque leva a luz junto).
+- Raio de "luz em cima" cresce com a lanterna (liga com percepção). 1ª vez da vida: 8 s e uma dica na tela.
+- **Sprite:** dono faz `img/morcego_noite.webp` (transparente, paradinho no ar, asas levantadas); sem o arquivo desenha por código (placeholder SVG).
+- Números pra balancear depois: `Bats.CFG` (chance, hideMs, litMs, dmg).
 
 ## Ideias pro futuro (NÃO fazer agora)
 - **Nêmesis invertida (quando o jogo virar ROGUELITE, com progresso que fica entre runs):** hoje a nêmesis está desligada (`AI.NEMESIS = false`, morrer pro bicho não deixa ele mais forte). Ideia do dono: o contrário. Quando você **mata** um bicho, ele some por 2 runs (já existe: `AI.cooled`) e, a partir da 3ª, volta um pouco mais forte (ex.: +1% de ataque e força por morte, talvez mais), escalonando e **lembrando de você** (fala, cicatriz, a jogada que você usou pra matar). Só faz sentido junto com o jogador ficando mais forte entre runs, senão desbalanceia. Decidir os números no balanceamento.

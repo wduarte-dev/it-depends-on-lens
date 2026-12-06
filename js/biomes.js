@@ -28,7 +28,7 @@ const Biome = {
   rollRoute() {
     const td = (typeof CFG !== 'undefined' && CFG.throneDepth) || 21;
     const route = new Array(td + 1).fill('pedra');
-    route[0] = route[1] = route[2] = route[3] = 'pedra';
+    route[0] = route[1] = route[2] = route[3] = route[4] = 'pedra'; // Nível de Pedra: 0-4 (1º portão na prof. 4)
     route[td] = 'trono';
     const sizes = (Math.random() < 0.25 ? [5, 6, 6] : [4, 4, 4, 5]).slice().sort(() => Math.random() - .5);
     const chosen = this.POOL.slice().sort(() => Math.random() - .5).slice(0, sizes.length);
@@ -44,7 +44,7 @@ const Biome = {
         [chosen[0], chosen[j]] = [chosen[j], chosen[0]];
       }
     }
-    let d = 4;
+    let d = 5;
     for (let i = 0; i < chosen.length && d < td; i++) {
       for (let k = 0; k < sizes[i] && d < td; k++) route[d++] = chosen[i];
     }
@@ -57,7 +57,7 @@ const Biome = {
     const td = (typeof CFG !== 'undefined' && CFG.throneDepth) || 21;
     if (d >= td) return 'trono';
     if (P && P.route && P.route[d]) return P.route[d];
-    return d <= 3 ? 'pedra' : d <= 6 ? 'catacumba' : d <= 10 ? 'inundado' : d <= 14 ? 'fungo' : d <= 17 ? 'magico' : 'infernal';
+    return d <= 4 ? 'pedra' : d <= 6 ? 'catacumba' : d <= 10 ? 'inundado' : d <= 14 ? 'fungo' : d <= 17 ? 'magico' : 'infernal';
   },
   apply(key) {
     const k = BIOMES[key] ? key : 'pedra';
