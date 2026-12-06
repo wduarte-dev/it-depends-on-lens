@@ -38,7 +38,7 @@ const Dbg = {
   },
   dump() {
     const all = [...SPRITE_LIST, ...SPRITE_EXTRA];
-    return { quando: new Date().toISOString(), url: location.href, ua: navigator.userAgent, slot: SLOT, cena: V.scene, flowTok: Flow.tok, busy: V.busy,
+    return { build: (document.getElementById('title-ver') || { dataset: {} }).dataset.build, quando: new Date().toISOString(), url: location.href, ua: navigator.userAgent, slot: SLOT, cena: V.scene, flowTok: Flow.tok, busy: V.busy,
       texto: $('text').innerText, opcoes: [...document.querySelectorAll('#choices .choice')].map(b => b.textContent),
       spritesFaltando: all.filter(n => !SPR[n]), P, C: C && C.active ? { key: C.key, hp: C.hp, maxHp: C.maxHp, turn: C.turn } : null, memoria: Memory.data,
       runsResumo: this.cur ? [...this.runs, this.cur] : this.runs,

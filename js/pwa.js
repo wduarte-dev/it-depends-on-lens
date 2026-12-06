@@ -5,7 +5,17 @@ const PWA = {
   ios: /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
   sw: null,
   ver: (document.getElementById('title-ver') || {}).textContent || '', // versão escrita no título (index.html)
+  build: (document.getElementById('title-ver') || { dataset: {} }).dataset.build || '',
+  async checkBuild() { // compara a versão carregada com a publicada: ✓ ATUALIZADO ou aviso pra recarregar
+    const el = $('title-ver'); if (!el || !this.build || !location.protocol.startsWith('http')) return;
+    try {
+      const j = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json();
+      if (j.build === this.build) { el.textContent = 'v' + this.build + ' ✓ ATUALIZADO'; el.title = 'Você está na versão mais nova publicada.'; el.classList.add('ok'); }
+      else { el.textContent = 'v' + this.build + ' ⚠ há versão nova (v' + j.build + '): recarregue (Ctrl+F5)'; el.title = 'Recarregue a página sem cache.'; el.classList.add('old'); }
+    } catch (e) { el.textContent = 'v' + this.build + ' (offline)'; }
+  },
   init() {
+    this.checkBuild();
     if (location.protocol.startsWith('http') && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').then(r => { this.sw = r; $('off-btn').style.display = ''; }).catch(() => {});
       // versão nova publicada: o service worker novo assume -> recarrega (se ainda está no título) e o selo mostra "atualizado"
