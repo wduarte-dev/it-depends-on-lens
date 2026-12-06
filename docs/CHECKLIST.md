@@ -43,6 +43,7 @@
 - [ ] Balanceamento: `node tools/robo/run_stats.js` (0% chegam ao trono; Capataz no 1º portão mata ~55%). Aguardando debug do dono (jogar 2-3 runs com `?dev`, SALVAR DEBUG) antes de ajustar.
 - [ ] Mochila: slots clássicos, usar itens na luta, consumíveis novos, bolsos extras como upgrade (propor lista de itens antes).
 - [ ] Meta-progresso/nêmesis invertida: decidir depois do simulador.
+- **`runs/`**: debugs mandados pelo dono (trilha de como humanos jogam), com índice em `runs/README.md`. Todo `.json` novo vai pra lá e ganha uma linha no índice.
 - Dono ajuda com sprites, música (API ElevenLabs), debug e testes rápidos no PC/celular: Claude pode pedir sem cerimônia.
 
 ## Ideias pro futuro (NÃO fazer agora)
