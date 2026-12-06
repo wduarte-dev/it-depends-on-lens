@@ -45,7 +45,8 @@ async function worker(b, id, quota, out) {
       if (st.cut) { await pg.evaluate(() => Cut.next()); continue; }
       if (st.qte) { await pg.evaluate(() => { const t = document.querySelector('#qte .tg') || document.getElementById('qte'); t.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }); continue; }
       if (st.name) { await pg.fill('#name-in', 'Sim' + id); await pg.press('#name-in', 'Enter'); continue; }
-      if (st.modal) { await pg.evaluate(() => { const bs = [...document.querySelectorAll('#modal-grid .choice')].filter(b => !b.disabled); (Math.random() < .5 ? bs[0] : bs[bs.length - 1]).click(); }); continue; }
+      if (st.modal) { await pg.evaluate(() => { const bs = [...document.querySelectorAll('#modal-grid .choice')].filter(b => !b.disabled), f = re => bs.find(b => re.test(b.textContent)); // compra como gente: coração, olho de vidro, curativo; senão fecha
+        const b = f(/Coração de rato/) || f(/Olho de vidro/) || f(/Curativo/) || bs[bs.length - 1]; b.click(); }); continue; }
       if (st.ch.length) {
         await pg.evaluate(() => {
           const bs = [...document.querySelectorAll('#choices .choice')].filter(b => !b.disabled), L = bs.map(b => b.textContent), f = re => L.findIndex(t => re.test(t)), skill = window.__skill;
