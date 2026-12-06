@@ -75,6 +75,7 @@ const Game = {
     for (let d = 1; d <= td; d++) h += `<i class="${d < P.depth ? 'past' : d === P.depth ? 'now' : ''}" ${d <= P.depth ? `data-b="${Biome.current(d)}"` : ''}></i>`;
     return h + '</div>';
   },
+  yellowOn() { return ((P.st && P.st.kills) || 0) >= 3; }, // a Lente só sinaliza amarelo depois de ~3 bichos mortos na run
   lightR() { return Math.max(18, 40 + P.perception * 2 + P.lightBonus + ((WEAPONS[P.weapon] || {}).light || 0)); },
   equip(w) { // troca de arma: zera melhorias da forja, recarrega usos/balas
     P.weapon = w; P.wpnBonus = 0; const a = WEAPONS[w] || {}; P.wpnUses = a.uses || 0; P.ammo = a.ammo || 0; this.hud();
@@ -282,12 +283,12 @@ const Game = {
       ents.forEach(e => {
         const sg = e.sp && SPECIAL[e.sp].glow;
         if (sg === 'red' && chance(acc * .7)) { e.glow = 'red'; return; }
-        if (sg === 'yellow' && P.perception >= 2 && chance(acc * .7)) { e.glow = 'yellow'; return; }
+        if (sg === 'yellow' && this.yellowOn() && chance(acc * .7)) { e.glow = 'yellow'; return; }
         const danger = e.room === 'combat' || e.room === 'ghost' || e.room === 'boss';
         if (e.room === 'boss') { e.glow = 'red'; return; } // o guardião não se esconde
         if (danger) e.glow = chance(acc) ? 'red' : '';
         else if (chance(miss)) e.glow = 'red';
-        if (!e.glow && P.perception >= 2) {
+        if (!e.glow && this.yellowOn()) {
           if (e.room === 'shop') e.glow = chance(acc) ? 'yellow' : '';
           else if (!danger && chance(miss * .6)) e.glow = 'yellow';
         }
@@ -367,7 +368,7 @@ const Game = {
     } else if (await Evento.cruz(plan), await Carrasco.warn(), !(await Voz.cross(plan))) { await AI.crossLines(plan); await Voz.flush(); } // silêncio do 'cala a boca' / humor + lembranças / comentário da trajetória
     if (P.depth === 9 && P.hasLens && P.perception < 3) { P.perception = 3; this.hud(); await narr('Seus olhos se acostumam ao escuro. A Lente parece mais nítida.'); }
     const anyGlow = plan.ents.some(e => e.glow);
-    if (anyGlow && !P.toldGlow && Memory.once('dicaBrilho')) { P.toldGlow = true; await voice('Vermelho é conflito. Amarelo é comércio. *Provavelmente.*'); }
+    if (anyGlow && !P.toldGlow && Memory.once('dicaBrilho')) { P.toldGlow = true; await voice(this.yellowOn() ? 'Vermelho é conflito. Amarelo é comércio. *Provavelmente.*' : 'Vermelho é conflito. *Provavelmente.*'); }
     if (plan.ents.some(e => e.echo)) await ghostSay('ECO', 'Uma lembrança que não é sua acende uma das entradas.');
     if (plan.voicePick >= 0) {
       const e = plan.ents[plan.voicePick], k = plan.ents.length, side = k < 2 ? '' : plan.voicePick === 0 ? ', à esquerda' : plan.voicePick === k - 1 ? ', à direita' : ', no meio';

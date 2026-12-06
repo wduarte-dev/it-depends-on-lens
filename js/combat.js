@@ -290,6 +290,7 @@ const Combat = {
     else if (C.kind === 'beast' && chance(.22)) { addItem('dente'); await narr(`Você arranca um dente ${C.nm.startsWith('a ') ? 'dela' : 'dele'}. Alguém lá embaixo aceita dentes. (+1 dente)`); }
     if (C.key === 'rainha_aranha') P.tookEgg = false;
     await AI.won(); stat('kills');
+    if (P.hasLens && P.st.kills === 3) await narr('A Lente esquenta. Agora ela também enxerga o que *troca* de mãos: AMARELO.');
     return 'win';
   },
   // IA: personalidade do bicho + leitura dos seus hábitos + vida baixa + medo do seu combo. Bosses e fundo da mina leem mais rápido.
