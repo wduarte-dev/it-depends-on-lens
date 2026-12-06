@@ -396,7 +396,7 @@ html, body { touch-action: manipulation; overscroll-behavior: none; -webkit-tap-
 .bat:not(.atk) svg { transform: scaleY(-1); } /* pendurado de cabeça pra baixo no teto (o sprite do dono dispensa isso) */
 .bat svg { transition: transform .2s; }
 /* sprite do morcego (3 poses: idle dormindo, alerta, ataque). Pendurado: o topo do elemento é o teto */
-.bat.sprite { margin: 0; transform: translateX(-50%); width: auto; opacity: .2; }
+.bat.sprite { margin: 0; transform: translateX(-50%); width: auto; opacity: .2; animation: none; } /* parado: a animação batfloat (só do placeholder) sobrescrevia o translateX e o morcego "sambava" */
 .bat.sprite img { height: 13vmin; width: auto; }
 .bat.sprite.on { opacity: 1; }
 .bat.sprite.warn { opacity: .85; }
