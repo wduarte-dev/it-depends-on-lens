@@ -510,12 +510,12 @@ const Game = {
       const pg = (Memory.data.pages || []).length;
       const its = Object.keys(P.items).filter(k => P.items[k] > 0 && ITEMS[k] && !ITEMS[k].use).map(k => `${ITEMS[k].name}${P.items[k] > 1 ? ' x' + P.items[k] : ''}`).join(', ');
       return `Arma: ${P.weapon} (dano ${Game.pDmg()})${tr ? '\n' + tr : ''}${extra}\nCurativos: ${P.bag.curativo} · XP: ${n2(P.xp)}${its ? '\nItens: ' + its : ''}${pg ? `\nPáginas do diário: ${pg}/${DIARY.length}` : ''}\n\nRecados dos mortos:\n${notes}`;
-    }, () => [
+    }, () => { const pg = (Memory.data.pages || []).length; return [
       { icon: 2, label: `[ Usar curativo (+3 HP) ]`, disabled: !P.bag.curativo || (C && C.active), fn: () => { P.bag.curativo--; P.hp = Math.min(P.hpmax, n2(P.hp + 3)); this.hud(); if (!SFX.play('cura', .7)) Audio2.tone(330, .5, 'sine', .06); return 'Você enfaixa as feridas. A respiração fica mais leve.'; } },
       ...Object.keys(ITEMS).filter(k => ITEMS[k].use && P.items[k] > 0).map(k => ({ icon: ITEMS[k].icon, cls: 'item', label: `[ ${k === 'vela' ? 'Acender' : 'Comer'}: ${ITEMS[k].name} (${P.items[k]}) ]`, disabled: (C && C.active) || V.busy, fn: () => this.useItem(k) })),
       ...(pg ? [{ icon: 11, label: '[ Reler o diário ]', disabled: C && C.active, fn: () => { Modal.close(); (async () => { for (const i of Memory.data.pages.slice().sort()) await Page.show(i); })(); return ''; } }] : []),
       { label: '[ Fechar ]', close: true }
-    ]);
+    ]; });
   },
   useItem(k) {
     P.items[k]--;
