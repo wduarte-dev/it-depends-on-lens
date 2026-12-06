@@ -13,6 +13,7 @@ Cada `.json` aqui é um **debug** (botão SALVAR DEBUG do menu DEV) mandado pelo
 - `build`: versão do jogo que gerou (arquivos antigos não têm).
 - `runsResumo`: uma linha por run (profundidade, morte, arma, HP, lutas com resultado). **Comece por aqui.** Só existe a partir da v1.2.6.
 - `log`: o que aconteceu, com horário, profundidade, escolhas e falas.
+- `comentarios`: o que o dono digitou na caixinha "digite mensagem" (só no `?dev`, embaixo da tela) com o momento exato (cena, texto, HP, luz). Use pra bug visual.
 - `P`: estado do jogador no momento de salvar.
 
 ## Índice

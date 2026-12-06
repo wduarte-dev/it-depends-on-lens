@@ -358,6 +358,7 @@ const Game = {
       plan = this.planCross();
       await goScene(plan.img ? 'fork' : 'cross', () => this.renderCross(plan));
     }
+    Bats.start(plan); // morcegos no escuro (em segundo plano; nada trava o clique neles)
     if (P.lieNote) { const ln = P.lieNote; P.lieNote = null; SFX.play('mentira', .7); await narr(`(Ele disse que lá tinha ${ln}. Não tinha.)`); if (P.caught === 2) { GFX.pop('gfx_rosto', 'scr', { size: 70, x: 15, y: 0, rot: 0, hold: 1100, op: .55 }); await voice('Você está prestando atenção demais.'); } }
     if (plan.gate) { // portão de bioma: todas as entradas dão no mesmo lugar
       const en = CFG.enemies[plan.gate.key];
@@ -392,7 +393,7 @@ const Game = {
       'O chão aqui tem marcas de unha. Apontam pra todo lado.', 'A chama do isqueiro deita, como se fugisse de algo.', 'Ninguém te diz nada. Pela primeira vez, a escolha é só sua.',
       'Ao longe, alguém ri baixinho. Depois para.']));
     const pl = plan.gate || P.silent > 0 ? null : Profile.predict(plan); if (pl) await voice(pl);
-    const idx = await this.pickEntrance(plan);
+    const idx = await this.pickEntrance(plan); Bats.stop();
     const e = plan.ents[idx];
     await Profile.afterPick(plan, Profile.side(idx, plan.ents.length));
     await AI.afterPick(plan, idx, e);

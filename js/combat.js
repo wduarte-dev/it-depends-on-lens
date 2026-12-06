@@ -13,6 +13,7 @@ const Combat = {
   CUTS: new Set('afogado aranha bispo cao capataz caranguejo carnical centopeia cultista eco_faminto enxame esqueleto faminto guardiao imitador lagarto limo mineiro olho rainha_aranha ratazana sanguessuga sapo sombra toupeira verme'.split(' ')),
   cleanupFx() {
     const lv = document.getElementById('alavanca'); if (lv) lv.remove();
+    if (typeof Bats !== 'undefined') Bats.stop();
     ['scene-rat', 'scene-room'].forEach(id => { const s = $(id); if (s) s.classList.remove('dark-fight', 'ember-warm', 'ember-hot', 'ember-cracked'); });
     const to = $('tide-overlay'); if (to) to.style.height = '0%';
     const db = $('duo-badge'); if (db) db.classList.remove('on', 'stun', 'rage');

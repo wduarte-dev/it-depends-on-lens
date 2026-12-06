@@ -234,6 +234,7 @@ const SPRITE_LIST = ['caverna_0', 'caverna_1', 'caverna_2', 'caverna_maos', 'cav
   ...['ratazana', 'morcego', 'goblin', 'orc'].flatMap(e => ['idle', 'ataque', 'desvio', 'provoca'].map(p => e + '_' + p))];
 // O resto (inimigos novos, painéis, salas, história, GFX, folhas de ícone futuras, mãos) carrega em segundo plano, sem travar o título
 const SPRITE_EXTRA = [
+  'morcego_noite', // sprite do morcego do escuro (js/morcegos.js); sem ele desenha por código
   ...['aranha', 'verme', 'cao', 'esqueleto', 'mineiro', 'sanguessuga', 'toupeira', 'sapo', 'limo', 'cultista', 'centopeia', 'carnical', 'sombra', 'afogado', 'olho',
     'imitador', 'lagarto', 'bispo', 'enxame', 'caranguejo', 'faminto', 'rainha_aranha', 'capataz', 'guardiao', 'eco_faminto'].map(e => e + '_idle'),
   ...['agua', 'boca', 'costelas', 'desabada', 'escada', 'fenda', 'grade', 'maos', 'olhos', 'poco', 'porta', 'raizes', 'rosto', 'runas', 'teias', 'velas'].map(e => 'entrada_' + e),
