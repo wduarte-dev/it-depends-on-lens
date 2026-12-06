@@ -1,5 +1,6 @@
 # Lista de sons do jogo (ElevenLabs sound-generation). Uso: python3 tools/audio/gerar.py  (pula o que já existe em tools/audio/raw)
 S = 'Dry, close-mic, no music, no voice, no words, dark horror game sound effect, exactly {d} seconds long, cuts off cleanly at the end'
+M = 'Cave stone reverb, dark folk horror stinger, instrumental, no vocals, no words, no drum kit, exactly {} seconds long, cuts off cleanly at the end'
 SONS = {
   # ---- ambientes (loop) ----
   'amb_pedra':     (22, 'Deep underground cave ambience: 0-22s continuous low rumble drone, distant water drops echoing, faint cold wind through tunnels, occasional tiny pebble falling. Seamless, steady, no sudden events, no music, no voice, horror game ambience loop, exactly 22 seconds long'),
@@ -56,4 +57,24 @@ SONS = {
   'sussurro_1':    (1.4, 'Chorus of several overlapping breathy whispers, sibilant hissing consonants, unintelligible, no real words, airy and high, ghostly, slowly fading tail. Dry, no music, no low rumble, horror game'),
   'sussurro_2':    (1.4, 'Single cold intimate whisper right next to the ear, sharp s and sh sounds, unintelligible gibberish, no real words, breathy exhale at the end. Dry, no music, no bass, horror game'),
   'sussurro_3':    (1.6, 'Distant layered ghostly whispers of many people at once, airy hiss, unintelligible, no real words, rising then fading. Dry, no music, no bass, horror game'),
+
+  # ---- stingers (lote 2; ver docs/PROMPTS_MUSICA.md): 2 variações cada ----
+  'stinger_vitoria_1': (5, 'Relief after a fight: 0.0-0.3s single low plucked viola caipira chord, 0.3-0.8s dry bone click, 0.8-5.0s stone reverb tail ringing out slowly. Relieved but not triumphant. ' + M.format(5)),
+  'stinger_vitoria_2': (5, 'Relief after a fight: 0.0-0.3s single low plucked viola caipira chord, 0.3-0.8s dry bone click, 0.8-5.0s stone reverb tail ringing out slowly. Relieved but not triumphant. ' + M.format(5)),
+  'stinger_chefe_morto_1': (8, 'Boss defeated: 0.0-0.5s deep slow bell stroke, 0.5-5.0s sustained cello note falling a half step, 5.0-8.0s cave exhaling into silence. ' + M.format(8)),
+  'stinger_chefe_morto_2': (8, 'Boss defeated: 0.0-0.5s deep slow bell stroke, 0.5-5.0s sustained cello note falling a half step, 5.0-8.0s cave exhaling into silence. ' + M.format(8)),
+  'stinger_descer_1': (4, 'Going deeper into the mine: 0.0-2.5s downward string glissando, 2.5-2.8s distant heavy stone thud, 2.8-4.0s low drone swelling then dropping out. ' + M.format(4)),
+  'stinger_descer_2': (4, 'Going deeper into the mine: 0.0-2.5s downward string glissando, 2.5-2.8s distant heavy stone thud, 2.8-4.0s low drone swelling then dropping out. ' + M.format(4)),
+  'stinger_lente_1': (4, 'The Lens awakens: 0.0-0.3s tiny brass lens click, 0.3-3.0s cold glass bowed harmonic rising, 0.3-4.0s faint sub heartbeat underneath. ' + M.format(4)),
+  'stinger_lente_2': (4, 'The Lens awakens: 0.0-0.3s tiny brass lens click, 0.3-3.0s cold glass bowed harmonic rising, 0.3-4.0s faint sub heartbeat underneath. ' + M.format(4)),
+  'stinger_bau_raro_1': (4, 'Rare find: 0.0-3.0s soft music-box phrase of four notes, slightly wrong in tuning, 3.0-4.0s faint cold echo. ' + M.format(4)),
+  'stinger_bau_raro_2': (4, 'Rare find: 0.0-3.0s soft music-box phrase of four notes, slightly wrong in tuning, 3.0-4.0s faint cold echo. ' + M.format(4)),
+  'stinger_mentira_1': (3, 'The lie is caught: 0.0-0.2s dry detuned string snap, 0.2-0.5s low thud, 0.5-3.0s stone reverb then instant silence. ' + M.format(3)),
+  'stinger_mentira_2': (3, 'The lie is caught: 0.0-0.2s dry detuned string snap, 0.2-0.5s low thud, 0.5-3.0s stone reverb then instant silence. ' + M.format(3)),
+  'stinger_alerta_1': (3, 'Danger near: 0.0-2.5s very low pulsing sub throb, 0.5-0.7s single high cracked bell hit, 2.5-3.0s cuts off. ' + M.format(3)),
+  'stinger_alerta_2': (3, 'Danger near: 0.0-2.5s very low pulsing sub throb, 0.5-0.7s single high cracked bell hit, 2.5-3.0s cuts off. ' + M.format(3)),
+  'stinger_morte_2_1': (15, 'Death: 0.0-0.3s dull impact, 0.3-8.0s heartbeat slowing down and stopping, 3.0-13.0s solo cello note fading into stone reverb, one water drip at 11s, silence at the end. ' + M.format(15)),
+  'stinger_morte_2_2': (15, 'Death: 0.0-0.3s dull impact, 0.3-8.0s heartbeat slowing down and stopping, 3.0-13.0s solo cello note fading into stone reverb, one water drip at 11s, silence at the end. ' + M.format(15)),
+  'stinger_morte_chefe_1': (18, 'Death by a boss: 0.0-0.3s one heavy crushing impact, 0.3-2.0s a huge bell stroke sounding once, 2.0-18.0s long low drone dying slowly into silence. ' + M.format(18)),
+  'stinger_morte_chefe_2': (18, 'Death by a boss: 0.0-0.3s one heavy crushing impact, 0.3-2.0s a huge bell stroke sounding once, 2.0-18.0s long low drone dying slowly into silence. ' + M.format(18)),
 }
