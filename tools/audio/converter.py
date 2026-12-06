@@ -21,7 +21,11 @@ for name, (dur, _) in SONS.items():
         r = np.linspace(0, 1, x)[:, None]; body[:x] = body[:x] * r + tail * (1 - r); a = body
     else:
         lvl = np.abs(a).max(1); th = 10 ** (-45 / 20) * max(lvl.max(), 1e-9); idx = np.argmax(lvl > th); a = a[max(0, idx - 64):]
-        a = a[:int(dur * SR)]; f = min(len(a), int(.03 * SR)); a[-f:] *= np.linspace(1, 0, f)[:, None]
+        a = a[:int(dur * SR)]
+        if name.startswith('stinger_'):  # stingers: o ElevenLabs completa com silêncio; corta onde o som acaba (abaixo de -38 dB do pico) + 0,15 s de cauda
+            lv = np.abs(a).max(1); on = np.where(lv > 10 ** (-38 / 20) * max(lv.max(), 1e-9))[0]
+            if len(on): a = a[:min(len(a), on[-1] + int(.15 * SR))]
+        f = min(len(a), int((.12 if name.startswith('stinger_') else .03) * SR)); a[-f:] *= np.linspace(1, 0, f)[:, None]
     if name.startswith('amb'):  # ambientes: mesma sensação de volume (RMS -24 dB), sem estourar
         rms = np.sqrt((a ** 2).mean()) or 1; a = a / rms * 10 ** (-24 / 20); pk = np.abs(a).max()
         if pk > .89: a = a / pk * .89

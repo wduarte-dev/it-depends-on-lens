@@ -376,5 +376,287 @@
 "xf": 4.2,
 "hard": false,
 "one": false
+},
+"capela_2.mp3": {
+"d": 145.5,
+"xf": 3.8,
+"hard": true,
+"one": false
+},
+"catacumba_5.mp3": {
+"d": 177.4,
+"xf": 4.1,
+"hard": true,
+"one": false
+},
+"catacumba_6.mp3": {
+"d": 154.1,
+"xf": 3.8,
+"hard": true,
+"one": false
+},
+"cemiterio_2.mp3": {
+"d": 147.3,
+"xf": 4.4,
+"hard": true,
+"one": false
+},
+"chefe_4.mp3": {
+"d": 145.9,
+"xf": 5.1,
+"hard": true,
+"one": false
+},
+"chefe_5.mp3": {
+"d": 147.9,
+"xf": 3.1,
+"hard": true,
+"one": false
+},
+"chefe_6.mp3": {
+"d": 145.2,
+"xf": 4.1,
+"hard": true,
+"one": false
+},
+"chefe_afogado_mare.mp3": {
+"d": 142.9,
+"xf": 5.1,
+"hard": false,
+"one": false
+},
+"chefe_capataz_2.mp3": {
+"d": 146.6,
+"xf": 3.7,
+"hard": true,
+"one": false
+},
+"chefe_cego_lamparina.mp3": {
+"d": 143.4,
+"xf": 3.7,
+"hard": false,
+"one": false
+},
+"chefe_espelho_vivo.mp3": {
+"d": 147.8,
+"xf": 4.3,
+"hard": true,
+"one": false
+},
+"chefe_guardiao_2.mp3": {
+"d": 148.0,
+"xf": 3.1,
+"hard": true,
+"one": false
+},
+"fantasma_2.mp3": {
+"d": 116.8,
+"xf": 4.9,
+"hard": true,
+"one": false
+},
+"fogueira_2.mp3": {
+"d": 146.9,
+"xf": 9.0,
+"hard": true,
+"one": false
+},
+"fogueira_3.mp3": {
+"d": 143.7,
+"xf": 3.5,
+"hard": true,
+"one": false
+},
+"fungo_5.mp3": {
+"d": 175.6,
+"xf": 3.8,
+"hard": false,
+"one": false
+},
+"fungo_6.mp3": {
+"d": 144.0,
+"xf": 7.0,
+"hard": true,
+"one": false
+},
+"infernal_4.mp3": {
+"d": 177.8,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"infernal_5.mp3": {
+"d": 172.2,
+"xf": 3.6,
+"hard": false,
+"one": false
+},
+"infernal_6.mp3": {
+"d": 174.5,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"inundado_4.mp3": {
+"d": 176.3,
+"xf": 3.0,
+"hard": false,
+"one": false
+},
+"inundado_5.mp3": {
+"d": 170.9,
+"xf": 5.9,
+"hard": true,
+"one": false
+},
+"inundado_6.mp3": {
+"d": 146.4,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"loja_2.mp3": {
+"d": 117.6,
+"xf": 4.9,
+"hard": true,
+"one": false
+},
+"loja_3.mp3": {
+"d": 118.4,
+"xf": 3.3,
+"hard": false,
+"one": false
+},
+"luta_5.mp3": {
+"d": 115.3,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"luta_6.mp3": {
+"d": 116.0,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"luta_catacumba_3.mp3": {
+"d": 116.7,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"luta_fungo_3.mp3": {
+"d": 115.1,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"luta_infernal_3.mp3": {
+"d": 116.0,
+"xf": 3.1,
+"hard": true,
+"one": false
+},
+"luta_inundado_3.mp3": {
+"d": 116.0,
+"xf": 3.2,
+"hard": true,
+"one": false
+},
+"luta_magico_3.mp3": {
+"d": 117.4,
+"xf": 6.0,
+"hard": true,
+"one": false
+},
+"luta_pedra_3.mp3": {
+"d": 118.8,
+"xf": 3.4,
+"hard": true,
+"one": false
+},
+"luta_pedra_4.mp3": {
+"d": 118.1,
+"xf": 4.3,
+"hard": true,
+"one": false
+},
+"luta_trono_1.mp3": {
+"d": 144.5,
+"xf": 3.4,
+"hard": true,
+"one": false
+},
+"luta_trono_2.mp3": {
+"d": 148.4,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"magico_4.mp3": {
+"d": 141.2,
+"xf": 3.2,
+"hard": false,
+"one": false
+},
+"magico_5.mp3": {
+"d": 173.9,
+"xf": 5.3,
+"hard": true,
+"one": false
+},
+"magico_6.mp3": {
+"d": 142.6,
+"xf": 4.5,
+"hard": false,
+"one": false
+},
+"npc_2.mp3": {
+"d": 116.1,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"pedra_5.mp3": {
+"d": 146.9,
+"xf": 3.1,
+"hard": false,
+"one": false
+},
+"pedra_6.mp3": {
+"d": 147.2,
+"xf": 3.0,
+"hard": true,
+"one": false
+},
+"titulo_2.mp3": {
+"d": 176.5,
+"xf": 3.2,
+"hard": true,
+"one": false
+},
+"titulo_3.mp3": {
+"d": 175.8,
+"xf": 4.3,
+"hard": false,
+"one": false
+},
+"trono_4.mp3": {
+"d": 172.3,
+"xf": 5.7,
+"hard": false,
+"one": false
+},
+"trono_5.mp3": {
+"d": 176.7,
+"xf": 3.2,
+"hard": false,
+"one": false
+},
+"trono_6.mp3": {
+"d": 167.5,
+"xf": 3.0,
+"hard": false,
+"one": false
 }
 }
