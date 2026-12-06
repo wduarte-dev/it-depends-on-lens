@@ -16,7 +16,8 @@ const Combat = {
     ['scene-rat', 'scene-room'].forEach(id => { const s = $(id); if (s) s.classList.remove('dark-fight', 'ember-warm', 'ember-hot', 'ember-cracked'); });
     const to = $('tide-overlay'); if (to) to.style.height = '0%';
     const db = $('duo-badge'); if (db) db.classList.remove('on', 'stun', 'rage');
-    if (P && V && V.lightTarget > 5) setLight(Game.lightR());
+    // luz do Cego da Lamparina: 'apagar o isqueiro' põe a luz em 5. O teste era '> 5', então vencer/fugir no escuro deixava a luz presa em 5 pra run inteira
+    if (P && V && (V.lightTarget >= 5 || (C && C.dark))) setLight(Game.lightR());
   },
   updateEmberCss() {
     if (!C) return;

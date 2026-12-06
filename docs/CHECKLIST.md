@@ -46,6 +46,9 @@
 - **`runs/`**: debugs mandados pelo dono (trilha de como humanos jogam), com índice em `runs/README.md`. Todo `.json` novo vai pra lá e ganha uma linha no índice.
 - Dono ajuda com sprites, música (API ElevenLabs), debug e testes rápidos no PC/celular: Claude pode pedir sem cerimônia.
 
+## Ideia do dono (a desenhar com ele): morcegos no escuro
+Só o rosto dos morcegos aparece na tela escura; se o jogador não tocar neles em ~3 s, eles pulam e arrancam vida. Com lanterna boa eles aparecem na luz, contornados. Mecânica de **percepção/luz** (lanterna boa = vantagem). Perguntar: onde entra (evento de sala, sala própria ou dentro de luta), dano, se usa rosto de sprite ou olhos por código.
+
 ## Ideias pro futuro (NÃO fazer agora)
 - **Nêmesis invertida (quando o jogo virar ROGUELITE, com progresso que fica entre runs):** hoje a nêmesis está desligada (`AI.NEMESIS = false`, morrer pro bicho não deixa ele mais forte). Ideia do dono: o contrário. Quando você **mata** um bicho, ele some por 2 runs (já existe: `AI.cooled`) e, a partir da 3ª, volta um pouco mais forte (ex.: +1% de ataque e força por morte, talvez mais), escalonando e **lembrando de você** (fala, cicatriz, a jogada que você usou pra matar). Só faz sentido junto com o jogador ficando mais forte entre runs, senão desbalanceia. Decidir os números no balanceamento.
 
