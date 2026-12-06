@@ -234,7 +234,7 @@ const SPRITE_LIST = ['caverna_0', 'caverna_1', 'caverna_2', 'caverna_maos', 'cav
   ...['ratazana', 'morcego', 'goblin', 'orc'].flatMap(e => ['idle', 'ataque', 'desvio', 'provoca'].map(p => e + '_' + p))];
 // O resto (inimigos novos, painéis, salas, história, GFX, folhas de ícone futuras, mãos) carrega em segundo plano, sem travar o título
 const SPRITE_EXTRA = [
-  'morcego_noite', // sprite do morcego do escuro (js/morcegos.js); sem ele desenha por código
+  'morcego_noite', 'morcego_noite_alerta', 'morcego_noite_ataque', // sprite do morcego do escuro (js/morcegos.js); sem ele desenha por código
   ...['aranha', 'verme', 'cao', 'esqueleto', 'mineiro', 'sanguessuga', 'toupeira', 'sapo', 'limo', 'cultista', 'centopeia', 'carnical', 'sombra', 'afogado', 'olho',
     'imitador', 'lagarto', 'bispo', 'enxame', 'caranguejo', 'faminto', 'rainha_aranha', 'capataz', 'guardiao', 'eco_faminto'].map(e => e + '_idle'),
   ...['agua', 'boca', 'costelas', 'desabada', 'escada', 'fenda', 'grade', 'maos', 'olhos', 'poco', 'porta', 'raizes', 'rosto', 'runas', 'teias', 'velas'].map(e => 'entrada_' + e),
@@ -252,7 +252,7 @@ const SPRITE_EXTRA = [
 // efeitos (gfx_) e mãos (mao_) vêm em .webp com transparência de verdade (sem fundo branco/preto); o resto é .jpg
 // BAD: arquivos com defeito (mao_lanca tem fundo bege, não transparente). Tirar daqui quando chegar o novo.
 const BAD = new Set([]);
-const probe = name => new Promise(res => { if (BAD.has(name)) return res(); const exts = /^(gfx|mao|status)_/.test(name) ? ['webp', 'jpg'] : ['jpg'];
+const probe = name => new Promise(res => { if (BAD.has(name)) return res(); const exts = /^(gfx|mao|status|morcego_noite)/.test(name) ? ['webp', 'jpg'] : ['jpg'];
   const tryExt = i => { if (i >= exts.length) return res(); const im = new Image(); im.onload = () => { SPR[name] = im.src; res(); }; im.onerror = () => tryExt(i + 1); im.src = 'img/' + name + '.' + exts[i]; }; tryExt(0); });
 const spritesReady = Promise.all(SPRITE_LIST.map(probe)).then(() => { if (SPR.titulo) $('title-bg').style.backgroundImage = `url(${SPR.titulo})`; });
 const extrasReady = spritesReady.then(async () => { for (let i = 0; i < SPRITE_EXTRA.length; i += 6) await Promise.all(SPRITE_EXTRA.slice(i, i + 6).map(probe)); });
