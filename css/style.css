@@ -144,6 +144,7 @@
   #choices { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
   .choice { background: rgba(10,9,8,.86); border: 1px solid rgba(215,205,185,.38); color: #ebe4d5; font-family: inherit; font-size: 13px; padding: 8px 15px; cursor: pointer; letter-spacing: 1px; transition: all .18s; opacity: 0; animation: fadeIn .35s forwards; }
   .choice:hover { background: rgba(42,36,30,.95); border-color: #f5edd8; transform: translateY(-1px); }
+  .choice.struck { text-decoration: line-through; }
   .choice:disabled { opacity: .35 !important; cursor: not-allowed; transform: none; }
   .choice.struck { color: rgba(180,170,155,.5); text-decoration: line-through; border-color: rgba(150,140,130,.2); }
   .choice.danger { border-color: rgba(200,50,50,.7); color: #ff9c9c; }

@@ -64,7 +64,7 @@ function mushroomEffect() { // efeito aleatório do cogumelo (sala ou mochila); 
   const r = weighted(['cura', 'veneno', 'visao', 'alucina'], [35, 25, 25, 15]);
   if (r === 'cura') { heal(4); flash('rgba(200,255,200,.3)', 500); return 'Gosto de terra e mel. As feridas fecham sozinhas. (+4 HP)'; }
   if (r === 'veneno') { hurt(2); return 'Amargo. O estômago vira do avesso. Você vomita algo preto. (-2 HP)'; }
-  if (r === 'visao') { P.peek = true; flash('rgba(140,190,255,.35)', 700); return 'As paredes ficam transparentes por um segundo. Você vê através das entradas.\n(Na próxima encruzilhada, todas mostram a verdade.)'; }
+  if (r === 'visao') { P.peek = true; flash('rgba(140,190,255,.35)', 700); return 'As paredes ficam transparentes por um segundo. Você vê através das entradas.'; }
   P.perception = Math.min(4, P.perception + 1); hurt(1); return 'Tudo gira. As cores ficam altas demais. Quando passa, a Lente parece mais nítida. (+1 percepção, -1 HP)';
 }
 const fight = key => Combat.start(Object.assign({}, CFG.enemies[key]));
@@ -138,7 +138,7 @@ const Special = {
     const c = await choose([{ label: '[ Quebrar e levar um caco ]', id: 'q', cls: 'ghostc' }, { label: '[ Seguir ]', id: 'n' }]);
     if (c === 'q') {
       if (!SFX.play('vidro', .8)) Audio2.noise(.6, .5, 3200, .7); shake(10); hurt(.5);
-      addItem('caco', 3); await narr('O vidro corta seus dedos. O caco fica quente quando a Voz fala.\n(Caco de espelho: embaça quando ela mente. 3 usos)');
+      addItem('caco', 3); await narr('O vidro corta seus dedos. O caco fica quente quando a Voz fala, deve revelar a verdade.');
       await voice('Devolva isso.');
     }
   },
@@ -404,7 +404,7 @@ const Special = {
     if (c === 'l') { heal(1); await narr('Você lava o sangue do rosto. Melhora um pouco. (+1 HP)'); return; }
     if (c !== 'b') return;
     P.hp = P.hpmax; Game.hud(); flash('rgba(40,0,60,.6)', 800);
-    await narr('Gosto de ferro e de nada. As feridas fecham todas. (vida cheia)');
+    await narr('Gosto de ferro e de nada. As feridas fecham todas.');
     if (chance(.5) && P.perception > 1) { P.perception--; Game.hud(); await narr('Mas a Lente embaça. Algo ficou turvo. (-1 percepção)'); }
     else { P.curse = (P.curse || 0) + 1; P.hpmax = Math.max(4, P.hpmax - 1); P.hp = Math.min(P.hp, P.hpmax); Game.hud(); await narr('Mas algo frio fica no seu peito. Uma maldição pequena. (-1 HP máx)'); }
     await voice('Água da mina. Agora você é um pouco mais *daqui*.');
@@ -440,7 +440,7 @@ const Special = {
     if (!pool.length) pool = Object.entries(CFG.enemies).filter(([k, e]) => e.w > 0 && !e.boss);
     const key = weighted(pool.map(x => x[0]), pool.map(x => x[1].w)), def = Object.assign({}, CFG.enemies[key]); def.xp = n2(def.xp * 1.6);
     const r = await Combat.start(def); if (r === 'dead') return 'dead';
-    if (r === 'win') await narr('Quem chama o perigo aprende mais com ele. (XP extra)');
+    if (r === 'win') await narr('Quem chama o perigo aprende mais com ele.');
   },
 
   // ---- 22. Roleta do Coronel (estilo Buckshot Roulette) ----
@@ -540,7 +540,7 @@ const Special = {
     } else if (c === 'r') {
       setLight(2); await wait(500);
       P.hp = P.hpmax; P.peekTurns = 2; Game.hud(); setLight(Game.lightR()); flash('rgba(255,220,140,.4)', 600);
-      await narr('Você apaga a chama e abaixa a cabeça. A esfera passa por você sem queimar, fechando suas feridas e iluminando os dois próximos caminhos. (Vida cheia + visão por 2 andares)');
+      await narr('Você apaga a chama e abaixa a cabeça. A esfera passa por você sem queimar, fechando suas feridas e iluminando os dois próximos caminhos.');
     }
   },
 
@@ -590,7 +590,7 @@ const Special = {
     if (c === 'f') {
       hurt(1); if (!(await survive('Cirurgia na mesa de Brandt'))) return 'dead';
       P.perception = 4; P.perfectLens = true; P.lightBonus -= 14; Game.hud();
-      await narr('As pinças encaixam o aro direto no osso da órbita. Sua chama parece menor, mas nenhuma criatura consegue mais mentir pra você. (Percepção 4, detecta todo blefe, -luz)');
+      await narr('As pinças encaixam o aro direto no osso da órbita. Sua chama parece menor, mas nenhuma criatura consegue mais mentir pra você.');
     } else if (c === 'b') {
       P.hpmax -= 2; P.hp = Math.min(P.hp, P.hpmax); P.dmgMult = n2(P.dmgMult * 1.35); Game.hud();
       flash('rgba(160,0,0,.6)', 500); Audio2.hit(1.1);

@@ -264,7 +264,7 @@ const Game = {
     // Se a lente/o rato ainda não saíram, o chefe fica devendo e aparece na próxima encruzilhada.
     let gate = null;
     if (typeof Biome !== 'undefined' && !P.devBiome) {
-      const nxt = Biome.current(P.depth + 1), owed = P.bossOwed, here = P.depth >= 3 && P.depth + 1 < CFG.throneDepth && nxt !== bio ? bio : null, gb = owed || here;
+      const nxt = Biome.current(P.depth + 1), owed = P.bossOwed, here = P.depth >= 4 && P.depth + 1 < CFG.throneDepth && nxt !== bio ? bio : null, gb = owed || here;
       P.gates = P.gates || [];
       if (gb && !P.gates.includes(gb)) {
         if (P.metRat && P.hasLens) {

@@ -10,7 +10,7 @@ const Bats = {
   start(plan) {
     if (!P || P.dead || plan.gate || P.depth < this.CFG.minDepth || !chance(this.CFG.chance)) return;
     this.stop(); const n = this.count(), first = !Memory.data.seen || !Memory.data.seen.morcegos;
-    if (first) { (Memory.data.seen = Memory.data.seen || {}).morcegos = 1; Memory.save(); this.hint('algo bate asas no escuro: aponte a luz e clique'); }
+    if (first) { (Memory.data.seen = Memory.data.seen || {}).morcegos = 1; Memory.save(); this.hint('algo bate asas no escuro: aponte a luz e afaste-o'); }
     this.iv = setInterval(() => this.tick(), 80); // (spawns agendados ficam em this.tm: stop() cancela, senão o morcego nascia na cena seguinte)
     for (let i = 0; i < n; i++) this.tm.push(setTimeout(() => { if (P && !P.dead && this.iv) this.spawn(first ? this.CFG.firstMs : this.CFG.hideMs); }, 900 + i * 1100 + Math.random() * 500));
     if (typeof Dbg !== 'undefined') Dbg.add('morcegos', 'n=' + n + (first ? ' (1ª vez)' : ''));
